@@ -305,5 +305,5 @@ URLs and redistribution notes are maintained in [THIRD_PARTY_LICENSES.md](THIRD_
 
 Enjoying this project? Instead of buying me a coffee, please consider supporting LÖSEV (Foundation for Children with Leukemia) with a donation.
 
-- [Donate to LÖSEV (English)](https://www.losev.org.tr/v6/en)
+- [Donate to LÖSEV (English)](https://www.losev.org.tr/en)
 - [Donate to LÖSEV (Direct Page — TR)](https://www.losev.org.tr/bagis)
