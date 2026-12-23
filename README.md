@@ -298,3 +298,12 @@ First-party code is licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE),
 FabGL Studio depends on Fabrizio Di Vittorio's FabGL project and Olimex's open hardware/software
 work, plus Qt, CMake, Ninja, MinGW, Arduino CLI and Arduino-ESP32. Exact versions, licenses, source
 URLs and redistribution notes are maintained in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).
+
+---
+
+## Support / Donate
+
+Enjoying this project? Instead of buying me a coffee, please consider supporting LÖSEV (Foundation for Children with Leukemia) with a donation.
+
+- [Donate to LÖSEV (English)](https://www.losev.org.tr/v6/en)
+- [Donate to LÖSEV (Direct Page — TR)](https://www.losev.org.tr/bagis)
