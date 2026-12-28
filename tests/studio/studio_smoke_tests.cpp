@@ -928,7 +928,11 @@ void StudioSmokeTests::modelsExternalCommandsAsProgramAndArgumentVectors() {
     const auto pcBuild =
         WorkflowCommands::pcBuild(repositoryRoot.absolutePath(), project, QStringLiteral("Debug"));
     QVERIFY(pcBuild.isValid());
+#ifdef Q_OS_WIN
     QVERIFY(pcBuild.program.endsWith(QStringLiteral("powershell.exe"), Qt::CaseInsensitive));
+#else
+    QCOMPARE(pcBuild.program, QStringLiteral("pwsh"));
+#endif
     QCOMPARE(pcBuild.arguments.at(pcBuild.arguments.indexOf(QStringLiteral("-Configuration")) + 1),
              QStringLiteral("Debug"));
     QVERIFY(pcBuild.arguments.join(QLatin1Char('\n'))

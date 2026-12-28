@@ -58,9 +58,9 @@ enum class PropertyFlags : std::uint32_t {
 };
 
 constexpr PropertyFlags operator|(PropertyFlags lhs, PropertyFlags rhs) noexcept {
-    return static_cast<PropertyFlags>(
-        static_cast<std::uint32_t>(lhs) |
-        static_cast<std::uint32_t>(rhs)); // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+    return static_cast<PropertyFlags>(static_cast<std::uint32_t>(lhs) |
+                                      static_cast<std::uint32_t>(rhs));
 }
 
 constexpr bool hasFlag(PropertyFlags value, PropertyFlags flag) noexcept {

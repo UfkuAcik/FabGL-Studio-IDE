@@ -499,6 +499,10 @@ MainWindow::MainWindow(QWidget* parent, StudioLaunchOptions options)
 }
 
 MainWindow::~MainWindow() {
+    if (m_playSession != nullptr) {
+        m_playSession->shutdown();
+        m_playSession.reset();
+    }
     QString extensionError;
     if (!deactivateProjectExtensions(extensionError) && !extensionError.isEmpty() &&
         m_console != nullptr) {

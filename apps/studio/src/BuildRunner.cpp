@@ -24,14 +24,16 @@ BuildRunner::BuildRunner(QObject* parent) : QObject(parent) {
     connect(&m_process, &QProcess::readyReadStandardError, this, &BuildRunner::readStandardError);
     connect(&m_process, &QProcess::started, this, [this]() { emit runningChanged(true); });
     connect(&m_process, &QProcess::errorOccurred, this, &BuildRunner::processError);
-    connect(&m_process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
-            [this](const int exitCode, const QProcess::ExitStatus exitStatus) {
-                readStandardOutput();
-                readStandardError();
-                flushPendingDiagnostics();
-                emit buildFinished(exitCode, exitStatus);
-                emit runningChanged(false);
-            });
+    connect(
+        &m_process, qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
+        [this](const int exitCode, const QProcess::ExitStatus exitStatus) {
+            readStandardOutput();
+            readStandardError();
+            flushPendingDiagnostics();
+            emit runningChanged(false);
+            emit buildFinished(exitCode, exitStatus);
+        },
+        Qt::QueuedConnection);
 }
 
 bool BuildRunner::isRunning() const {

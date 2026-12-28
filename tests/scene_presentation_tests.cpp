@@ -165,7 +165,7 @@ FGL_TEST(project_asset_library_resolves_material_texture_and_lowpoly_uvs_end_to_
     fabgl::assets::IndexedImage image;
     image.width = 2;
     image.height = 2;
-    image.palette = {{18U, 204U, 74U, 255U}};
+    image.palette.push_back({18U, 204U, 74U, 255U});
     image.indices = {0U, 0U, 0U, 0U};
     const auto imageBytes = fabgl::assets::encodeIndexedImage(image);
     FGL_CHECK(fabgl::assets::writeBinaryFileAtomic(directory.path() + "/Assets/Texture.fgli",
@@ -277,7 +277,7 @@ FGL_TEST(project_asset_library_resolves_real_tileset_pixels_layers_collision_and
     tileset.tileHeight = 2U;
     tileset.tileCount = 2U;
     tileset.columns = 2U;
-    tileset.collisionTiles = {1U};
+    tileset.collisionTiles.push_back(1U);
     const auto tilesetBytes = fabgl::assets::encodeTileset(tileset);
     FGL_CHECK(tilesetBytes);
     FGL_CHECK(fabgl::assets::writeBinaryFileAtomic(directory.path() + "/Assets/Tiles.fgltileset",

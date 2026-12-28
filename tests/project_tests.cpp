@@ -283,7 +283,7 @@ FGL_TEST(project_manifest_v2_round_trips_input_packages_targets_and_builds_runti
     fabgl::project::ProjectAssetEntry sky(skyGuid, "Assets/Sky.fgli", "image");
     sky.importSettings = R"json({"alphaThreshold":95,"dither":true,"paletteSize":8})json";
     sky.esp32Target = fabgl::assets::AssetTarget::Esp32Psram;
-    sky.dependencies = {trackGuid};
+    sky.dependencies.push_back(trackGuid);
     sky.hasImportMetadata = true;
     manifest.assets = {std::move(track), std::move(sky)};
 
@@ -1422,7 +1422,7 @@ FGL_TEST(project_prepare_rejects_unknown_canonical_tilemap_dependencies) {
     fabgl::assets::Tilemap tilemap;
     tilemap.width = 1U;
     tilemap.height = 1U;
-    tilemap.tiles = {0U};
+    tilemap.tiles.push_back(0U);
     tilemap.guid = tilemapGuid;
     fabgl::assets::TilemapTilesetReference reference;
     reference.tileset =

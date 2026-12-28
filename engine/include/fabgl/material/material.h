@@ -29,16 +29,16 @@ enum class RendererCompatibility : std::uint32_t {
 
 [[nodiscard]] constexpr RendererCompatibility operator|(RendererCompatibility lhs,
                                                         RendererCompatibility rhs) noexcept {
-    return static_cast<RendererCompatibility>(
-        static_cast<std::uint32_t>(lhs) |
-        static_cast<std::uint32_t>(rhs)); // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+    return static_cast<RendererCompatibility>(static_cast<std::uint32_t>(lhs) |
+                                              static_cast<std::uint32_t>(rhs));
 }
 
 [[nodiscard]] constexpr RendererCompatibility operator&(RendererCompatibility lhs,
                                                         RendererCompatibility rhs) noexcept {
-    return static_cast<RendererCompatibility>(
-        static_cast<std::uint32_t>(lhs) &
-        static_cast<std::uint32_t>(rhs)); // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
+    // NOLINTNEXTLINE(clang-analyzer-optin.core.EnumCastOutOfRange)
+    return static_cast<RendererCompatibility>(static_cast<std::uint32_t>(lhs) &
+                                              static_cast<std::uint32_t>(rhs));
 }
 
 enum class MaterialColorMode : std::uint8_t {

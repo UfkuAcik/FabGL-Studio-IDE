@@ -330,7 +330,7 @@ FGL_TEST(tileset_v1_round_trips_guid_metadata_and_collision_table_strictly) {
     FGL_CHECK(!unsupported && unsupported.error().code() == fabgl::ErrorCode::UnsupportedVersion);
     tileset.collisionTiles = {5U, 1U};
     FGL_CHECK(!fabgl::assets::encodeTileset(tileset));
-    tileset.collisionTiles = {1U};
+    tileset.collisionTiles.assign(1U, 1U);
     tileset.name = std::string("Bad\xC2\x80", 5U);
     FGL_CHECK(!fabgl::assets::encodeTileset(tileset));
 }
