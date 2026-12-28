@@ -35,6 +35,11 @@
 #define FABGL_STUDIO_HAS_PROJECT_PAYLOAD 0
 #endif
 
+#if FABGL_STUDIO_HAS_PROJECT_PAYLOAD
+#include "FirmwareLifecycle.h"
+#include "ProjectAssetSdAdapter.h"
+#endif
+
 #if defined(__has_include)
 #if __has_include("ProjectScriptConfig.h")
 #include "ProjectScriptConfig.h"
@@ -119,14 +124,19 @@ ProgramPayloadReader projectReader;
 fabgl_project_runtime::RuntimeProject projectRuntime;
 fabgl_project_runtime::Failure projectFailure;
 fabgl_project_scripts::Runtime projectScriptRuntime;
+fabgl_project_assets::SdStorageAdapter projectExternalAssetStorage(SD);
+constexpr std::size_t kExternalAssetWindowBytes =
+    (fabgl_project_payload::kExternalAssetCount > 0U) ? 1024U : 64U;
+fabgl_firmware_lifecycle::RuntimeController<ProgramPayloadReader, kExternalAssetWindowBytes>
+    projectLifecycle;
 fabgl_project_save::SdStorageAdapter projectSaveStorage(SD);
 fabgl_project_save::SaveService projectSaveService(
     projectSaveStorage.callbacks(), "/fabglstudio/saves",
     fabgl_project_save::kDefaultSchemaVersion);
-fabgl_project_save::Document projectSaveDocument;
-// The scratch codec bytes are overwritten on every operation and do not need normal DRAM. Keep
-// them in the ESP32's bounded RTC slow-memory region so VGA/audio/project state retain internal
-// RAM. The 4 KiB size is asserted by the save codec and fits the 8 KiB RTC slow-memory budget.
+// Keep both the save document and scratch codec buffer in RTC slow memory (8 KiB total) so
+// internal DMA-capable DRAM remains available for FabGL's 320x192 VGA framebuffer.
+RTC_NOINIT_ATTR alignas(fabgl_project_save::Document)
+    std::uint8_t projectSaveDocumentStorage[sizeof(fabgl_project_save::Document)];
 RTC_NOINIT_ATTR std::uint8_t projectSaveBuffer[fabgl_project_save::kMaximumFileBytes];
 fabgl_project_save::Error projectSaveError = fabgl_project_save::Error::None;
 std::uint32_t projectSaveSequence = 1U;
@@ -346,23 +356,6 @@ void reportProjectPayload() {
     emitCheck("project_payload", valid, detail);
 }
 
-bool initializeProjectRuntime() {
-    const bool loaded = fabgl_project_runtime::loadProject(
-        projectReader, fabgl_project_payload::kAssetCount,
-        fabgl_project_payload::kPayloadChecksum, fabgl_project_payload::kPackBuildChecksum,
-        board_profile::kProfileId, projectRuntime, projectFailure);
-    char detail[224]{};
-    snprintf(detail, sizeof(detail),
-             "loaded=%s;entities=%u;manifestAssets=%u;bindings=%u;error=%u;offset=%u;detail=%s",
-             loaded ? "true" : "false",
-             static_cast<unsigned int>(projectRuntime.scene.entityCount),
-             static_cast<unsigned int>(projectRuntime.manifest.assetCount),
-             static_cast<unsigned int>(projectRuntime.manifest.inputBindingCount),
-             static_cast<unsigned int>(projectFailure.code),
-             static_cast<unsigned int>(projectFailure.offset), projectFailure.detail);
-    emitCheck("project_runtime", loaded, detail);
-    return loaded;
-}
 #else
 void reportProjectPayload() {
     emitRecord("MANUAL", "project_payload",
@@ -434,11 +427,22 @@ const char* projectRenderMode() {
     return "2d";
 }
 
-void drawIndexedSprite(const fabgl_project_runtime::Entity& entity) {
+void drawIndexedSprite(const fabgl_project_runtime::Entity& entity,
+                       const std::size_t entityIndex) {
+    const auto* asset = projectRuntime.findAsset(entity.sprite);
+    if (asset != nullptr && asset->external() &&
+        !projectLifecycle.spritePrefetched(entityIndex)) {
+        // Never trigger physical SD I/O from the rendering hot path.
+        canvas.setBrushColor(projectColor(entity.tint));
+        canvas.fillRectangle(static_cast<int>(entity.x), static_cast<int>(entity.y),
+                             static_cast<int>(entity.x) + 7, static_cast<int>(entity.y) + 7);
+        return;
+    }
+    const auto routed = projectLifecycle.routedReader();
     fabgl_project_runtime::IndexedImageView image;
     fabgl_project_runtime::Failure failure;
-    if (!fabgl_project_runtime::inspectIndexedImage(projectReader, projectRuntime, entity.sprite,
-                                                    image, failure)) {
+    if (!fabgl_project_runtime::inspectIndexedImage(routed, projectRuntime, entity.sprite, image,
+                                                    failure)) {
         canvas.setBrushColor(projectColor(entity.tint));
         canvas.fillRectangle(static_cast<int>(entity.x), static_cast<int>(entity.y),
                              static_cast<int>(entity.x) + 7, static_cast<int>(entity.y) + 7);
@@ -451,19 +455,19 @@ void drawIndexedSprite(const fabgl_project_runtime::Entity& entity) {
     std::uint8_t paletteIndex = 0U;
     for (std::uint32_t pixel = 0U; pixel < image.pixelCount; ++pixel) {
         if (runRemaining == 0U) {
-            runRemaining = projectReader.byte(runOffset++);
-            paletteIndex = projectReader.byte(runOffset++);
+            runRemaining = routed.byte(runOffset++);
+            paletteIndex = routed.byte(runOffset++);
         }
         --runRemaining;
         if (paletteIndex == image.transparentIndex)
             continue;
         const auto palette = image.paletteOffset + static_cast<std::uint32_t>(paletteIndex) * 4U;
         const auto red = static_cast<std::uint8_t>(
-            static_cast<unsigned>(projectReader.byte(palette)) * entity.tint.red / 255U);
+            static_cast<unsigned>(routed.byte(palette)) * entity.tint.red / 255U);
         const auto green = static_cast<std::uint8_t>(
-            static_cast<unsigned>(projectReader.byte(palette + 1U)) * entity.tint.green / 255U);
+            static_cast<unsigned>(routed.byte(palette + 1U)) * entity.tint.green / 255U);
         const auto blue = static_cast<std::uint8_t>(
-            static_cast<unsigned>(projectReader.byte(palette + 2U)) * entity.tint.blue / 255U);
+            static_cast<unsigned>(routed.byte(palette + 2U)) * entity.tint.blue / 255U);
         const auto x = static_cast<int>(pixel % image.width);
         const auto y = static_cast<int>(pixel / image.width);
         canvas.setBrushColor(fabgl::RGB888(red, green, blue));
@@ -471,6 +475,71 @@ void drawIndexedSprite(const fabgl_project_runtime::Entity& entity) {
                              static_cast<int>(entity.y) + y * scale,
                              static_cast<int>(entity.x) + (x + 1) * scale - 1,
                              static_cast<int>(entity.y) + (y + 1) * scale - 1);
+    }
+}
+
+void renderProjectParticles() {
+    const auto width = canvas.getWidth();
+    const auto height = canvas.getHeight();
+    for (std::size_t index = 0U; index < fabgl_project_runtime::kMaximumParticles; ++index) {
+        const auto& particle = projectRuntime.particles[index];
+        if (!particle.active || particle.owner >= projectRuntime.scene.entityCount)
+            continue;
+        const auto& owner = projectRuntime.scene.entities[particle.owner];
+        const float lifetime = std::max(0.001F, particle.lifetime);
+        const float t = std::max(0.0F, std::min(1.0F, particle.age / lifetime));
+        const auto lerpByte = [t](const std::uint8_t a, const std::uint8_t b) {
+            return static_cast<std::uint8_t>(
+                std::lround(static_cast<float>(a) + (static_cast<float>(b) - static_cast<float>(a)) * t));
+        };
+        const int x = static_cast<int>(std::lround(particle.x));
+        const int y = static_cast<int>(std::lround(particle.y));
+        if (x < -1 || y < -1 || x >= width || y >= height)
+            continue;
+        canvas.setBrushColor(fabgl::RGB888(
+            lerpByte(owner.particleStartColor.red, owner.particleEndColor.red),
+            lerpByte(owner.particleStartColor.green, owner.particleEndColor.green),
+            lerpByte(owner.particleStartColor.blue, owner.particleEndColor.blue)));
+        canvas.fillRectangle(std::max(0, x), std::max(0, y), std::min(width - 1, x + 1),
+                             std::min(height - 1, y + 1));
+    }
+}
+
+void renderProjectUi() {
+    const auto width = canvas.getWidth();
+    const auto height = canvas.getHeight();
+    canvas.selectFont(&fabgl::FONT_8x8);
+    for (std::size_t index = 0U; index < projectRuntime.scene.entityCount; ++index) {
+        const auto& entity = projectRuntime.scene.entities[index];
+        if (!entity.active || (entity.components & fabgl_project_runtime::Component::RuntimeUi) == 0U ||
+            !entity.uiVisible) {
+            continue;
+        }
+        const int left = std::max(0, std::min(width - 1, static_cast<int>(std::lround(entity.uiLeft))));
+        const int top = std::max(0, std::min(height - 1, static_cast<int>(std::lround(entity.uiTop))));
+        const int right = std::max(left, std::min(width - 1, static_cast<int>(std::lround(entity.uiRight))));
+        const int bottom = std::max(top, std::min(height - 1, static_cast<int>(std::lround(entity.uiBottom))));
+        if (entity.uiWidgetType == 0) {
+            canvas.setBrushColor(fabgl::RGB888(28, 36, 52));
+            canvas.fillRectangle(left, top, right, bottom);
+            canvas.setPenColor(fabgl::RGB888(180, 198, 220));
+            canvas.drawRectangle(left, top, right, bottom);
+        } else if (entity.uiWidgetType == 2) {
+            canvas.setPenColor(fabgl::BrightWhite);
+            canvas.drawTextFmt(left, top, "%.63s", entity.uiText.value);
+        } else if (entity.uiWidgetType == 6) {
+            canvas.setBrushColor(fabgl::RGB888(24, 28, 36));
+            canvas.fillRectangle(left, top, right, bottom);
+            const float span = std::max(0.0001F, entity.uiMaximum - entity.uiMinimum);
+            const float ratio = std::max(0.0F, std::min(1.0F, (entity.uiValue - entity.uiMinimum) / span));
+            const int innerRight = left + static_cast<int>(std::lround(static_cast<float>(right - left) * ratio));
+            if (innerRight > left) {
+                canvas.setBrushColor(fabgl::BrightGreen);
+                canvas.fillRectangle(left, top, innerRight, bottom);
+            }
+            canvas.setPenColor(fabgl::BrightWhite);
+            canvas.drawRectangle(left, top, right, bottom);
+        }
     }
 }
 
@@ -483,7 +552,7 @@ void renderProject2d() {
             continue;
         if ((entity.components & fabgl_project_runtime::Component::Sprite) != 0U &&
             !entity.sprite.isNil()) {
-            drawIndexedSprite(entity);
+            drawIndexedSprite(entity, index);
         } else if ((entity.components & fabgl_project_runtime::Component::Character) != 0U) {
             canvas.setBrushColor(fabgl::BrightYellow);
             canvas.fillRectangle(static_cast<int>(entity.x), static_cast<int>(entity.y) - 12,
@@ -579,6 +648,8 @@ void renderProjectFrame() {
         renderProjectRacer();
     else
         renderProject2d();
+    renderProjectParticles();
+    renderProjectUi();
     canvas.selectFont(&fabgl::FONT_8x8);
     canvas.setPenColor(fabgl::BrightWhite);
     canvas.drawTextFmt(3, 3, "%.30s", projectRuntime.manifest.name.value);
@@ -630,7 +701,7 @@ void drawStaticDiagnostics() {
     canvas.waitCompletion(false);
 }
 
-void initializeVga() {
+bool initializeVgaDisplay() {
     displayController.begin(board_profile::kVgaR1, board_profile::kVgaR0, board_profile::kVgaG1,
                             board_profile::kVgaG0, board_profile::kVgaB1, board_profile::kVgaB0,
                             board_profile::kVgaHSync, board_profile::kVgaVSync);
@@ -651,38 +722,43 @@ void initializeVga() {
              "signal=320x200@75Hz;viewport=%dx%d;pins=22,21,19,18,5,4,23,15;visual=manual",
              canvas.getWidth(), canvas.getHeight());
     emitCheck("vga_init", dimensionsValid, vgaDetail);
-    if (dimensionsValid) {
-        if (projectMode) {
+    return dimensionsValid;
+}
+
+void renderInitialVgaFrame(const bool vgaReady) {
+    if (!vgaReady) {
+        return;
+    }
+    if (projectMode) {
 #if FABGL_STUDIO_HAS_PROJECT_PAYLOAD
-            renderProjectFrame();
-            char projectDetail[224]{};
-            snprintf(projectDetail, sizeof(projectDetail),
-                     "mode=%s;entities=%u;sprites=%u;characters=%u;vehicles=%u;"
-                     "raycastMaps=%u;firstPerson=%u;trackSegments=%u;renders=%lu;visual=manual",
-                     projectRenderMode(),
-                     static_cast<unsigned int>(projectRuntime.scene.entityCount),
-                     static_cast<unsigned int>(countProjectComponents(
-                         fabgl_project_runtime::Component::Sprite)),
-                     static_cast<unsigned int>(countProjectComponents(
-                         fabgl_project_runtime::Component::Character)),
-                     static_cast<unsigned int>(countProjectComponents(
-                         fabgl_project_runtime::Component::Vehicle)),
-                     static_cast<unsigned int>(countProjectComponents(
-                         fabgl_project_runtime::Component::RaycastMap)),
-                     static_cast<unsigned int>(countProjectComponents(
-                         fabgl_project_runtime::Component::FirstPerson)),
-                     static_cast<unsigned int>(projectRuntime.racerTrack.segmentCount),
-                     static_cast<unsigned long>(projectRenderCount));
-            emitCheck("project_renderer", projectRenderCount > 0U, projectDetail);
-            emitCheck("renderer_2d", true,
-                      "source=embedded-scene;fallback=diagnostics;visual=manual");
+        renderProjectFrame();
+        char projectDetail[224]{};
+        snprintf(projectDetail, sizeof(projectDetail),
+                 "mode=%s;entities=%u;sprites=%u;characters=%u;vehicles=%u;"
+                 "raycastMaps=%u;firstPerson=%u;trackSegments=%u;renders=%lu;visual=manual",
+                 projectRenderMode(),
+                 static_cast<unsigned int>(projectRuntime.scene.entityCount),
+                 static_cast<unsigned int>(countProjectComponents(
+                     fabgl_project_runtime::Component::Sprite)),
+                 static_cast<unsigned int>(countProjectComponents(
+                     fabgl_project_runtime::Component::Character)),
+                 static_cast<unsigned int>(countProjectComponents(
+                     fabgl_project_runtime::Component::Vehicle)),
+                 static_cast<unsigned int>(countProjectComponents(
+                     fabgl_project_runtime::Component::RaycastMap)),
+                 static_cast<unsigned int>(countProjectComponents(
+                     fabgl_project_runtime::Component::FirstPerson)),
+                 static_cast<unsigned int>(projectRuntime.racerTrack.segmentCount),
+                 static_cast<unsigned long>(projectRenderCount));
+        emitCheck("project_renderer", projectRenderCount > 0U, projectDetail);
+        emitCheck("renderer_2d", true,
+                  "source=embedded-scene;fallback=diagnostics;visual=manual");
 #endif
-        } else {
-            drawStaticDiagnostics();
-            emitCheck("renderer_2d", true,
-                      "color-bars=8;checkerboard=8px;sprite=animated;visual=manual");
-            emitRecord("MANUAL", "vga_visual", "confirm-stable-sync;color-bars;text;checkerboard");
-        }
+    } else {
+        drawStaticDiagnostics();
+        emitCheck("renderer_2d", true,
+                  "color-bars=8;checkerboard=8px;sprite=animated;visual=manual");
+        emitRecord("MANUAL", "vga_visual", "confirm-stable-sync;color-bars;text;checkerboard");
     }
 }
 
@@ -708,24 +784,6 @@ void initializeAudio() {
 }
 
 #if FABGL_STUDIO_HAS_PROJECT_PAYLOAD
-bool initializeProjectScripts() {
-    fabgl_project_scripts::GetModuleFunction getModule = nullptr;
-    if (fabglProjectGetEsp32ScriptsV1 != nullptr)
-        getModule = &fabglProjectGetEsp32ScriptsV1;
-    const bool initialized = projectScriptRuntime.initialize(
-        getModule, projectRuntime, FABGL_STUDIO_HAS_PROJECT_SCRIPTS != 0);
-    char detail[160]{};
-    snprintf(detail, sizeof(detail),
-             "required=%s;files=%u;scripts=%u;error=%u;abi=%u",
-             FABGL_STUDIO_HAS_PROJECT_SCRIPTS != 0 ? "true" : "false",
-             static_cast<unsigned int>(FABGL_STUDIO_PROJECT_SCRIPT_FILE_COUNT),
-             static_cast<unsigned int>(projectScriptRuntime.count()),
-             static_cast<unsigned int>(projectScriptRuntime.error()),
-             static_cast<unsigned int>(fabgl_project_scripts::kAbiVersion));
-    emitCheck("project_scripts", initialized, detail);
-    return initialized;
-}
-
 bool saveProjectSlot(void*, fabgl_project_runtime::RuntimeProject& runtime, const char* slot,
                      const fabgl_project_runtime::Guid* player,
                      fabgl_project_save::Document* gameplayState) noexcept {
@@ -734,7 +792,9 @@ bool saveProjectSlot(void*, fabgl_project_runtime::RuntimeProject& runtime, cons
         emitRecord("FAIL", "project_save", "reason=sd-not-mounted;write=false");
         return false;
     }
-    auto& document = gameplayState == nullptr ? projectSaveDocument : *gameplayState;
+    auto& document = gameplayState == nullptr
+                         ? *new (projectSaveDocumentStorage) fabgl_project_save::Document()
+                         : *gameplayState;
     // The no-document convenience call captures runtime state only. An explicit caller-owned
     // document retains its bounded primitive/scene/player fields across runtime capture.
     if (gameplayState == nullptr) {
@@ -772,7 +832,9 @@ bool loadProjectSlot(void*, fabgl_project_runtime::RuntimeProject& runtime, cons
         emitRecord("FAIL", "project_load", "reason=sd-not-mounted;read=false");
         return false;
     }
-    auto& document = gameplayState == nullptr ? projectSaveDocument : *gameplayState;
+    auto& document = gameplayState == nullptr
+                         ? *new (projectSaveDocumentStorage) fabgl_project_save::Document()
+                         : *gameplayState;
     fabgl_project_save::LoadInfo info;
     const auto loaded = projectSaveService.load(slot, document, projectSaveBuffer,
                                                 sizeof(projectSaveBuffer), &info);
@@ -810,19 +872,115 @@ void bindProjectPersistence() noexcept {
     projectRuntime.bindPersistence(&projectSaveService, &saveProjectSlot, &loadProjectSlot,
                                    &projectPersistenceError);
 }
+
+bool lifecycleBindPersistence(void*) noexcept {
+    bindProjectPersistence();
+    return true;
+}
+
+bool lifecycleOpenExternalPack(void*, fabgl_bounded_storage::Source& source) noexcept {
+    if (!sdMounted || !projectExternalAssetStorage.open(board_profile::kExternalAssetPackPath))
+        return false;
+    source = projectExternalAssetStorage.source();
+    return source.read != nullptr && source.size != 0U;
+}
+
+void lifecycleCloseExternalPack(void*) noexcept {
+    projectExternalAssetStorage.close();
+}
+
+bool lifecycleRender(void*) noexcept {
+    renderProjectFrame();
+    return true;
+}
+
+void lifecyclePhaseTrace(void*, const fabgl_lifecycle::Phase phase, double) noexcept {
+    if (phase == fabgl_lifecycle::Phase::VariableUpdate)
+        ++projectUpdateCount;
+}
+
+fabgl_firmware_lifecycle::Callbacks makeLifecycleCallbacks() noexcept {
+    fabgl_firmware_lifecycle::Callbacks callbacks;
+    callbacks.onBindPersistence = &lifecycleBindPersistence;
+    callbacks.onOpenExternalPack = &lifecycleOpenExternalPack;
+    callbacks.onCloseExternalPack = &lifecycleCloseExternalPack;
+    callbacks.onRender = &lifecycleRender;
+    callbacks.onPhaseTrace = &lifecyclePhaseTrace;
+    return callbacks;
+}
+
+bool initializeProjectLifecycle() {
+    projectRuntime.~RuntimeProject();
+    new (&projectRuntime) fabgl_project_runtime::RuntimeProject();
+    projectScriptRuntime = fabgl_project_scripts::Runtime();
+    projectFailure = {};
+    fabgl_project_scripts::GetModuleFunction getModule = nullptr;
+    if (fabglProjectGetEsp32ScriptsV1 != nullptr)
+        getModule = &fabglProjectGetEsp32ScriptsV1;
+    fabgl_firmware_lifecycle::ExternalPackExpectation external;
+    external.expectedAssetCount = fabgl_project_payload::kExternalAssetCount;
+    external.expectedPayloadChecksum = fabgl_project_payload::kExternalPayloadChecksum;
+    external.expectedBuildChecksum = fabgl_project_payload::kExternalPackBuildChecksum;
+    fabgl_lifecycle::Config config;
+    const bool initialized = projectLifecycle.initialize(
+        config, projectReader, fabgl_project_payload::kAssetCount,
+        fabgl_project_payload::kPayloadChecksum, fabgl_project_payload::kPackBuildChecksum,
+        board_profile::kProfileId, external, projectRuntime, projectScriptRuntime, getModule,
+        FABGL_STUDIO_HAS_PROJECT_SCRIPTS != 0, makeLifecycleCallbacks(), projectFailure);
+
+    char runtimeDetail[224]{};
+    snprintf(runtimeDetail, sizeof(runtimeDetail),
+             "loaded=%s;entities=%u;manifestAssets=%u;bindings=%u;error=%u;offset=%u;detail=%s",
+             projectRuntime.loaded ? "true" : "false",
+             static_cast<unsigned int>(projectRuntime.scene.entityCount),
+             static_cast<unsigned int>(projectRuntime.manifest.assetCount),
+             static_cast<unsigned int>(projectRuntime.manifest.inputBindingCount),
+             static_cast<unsigned int>(projectFailure.code),
+             static_cast<unsigned int>(projectFailure.offset), projectFailure.detail);
+    emitCheck("project_runtime", projectRuntime.loaded, runtimeDetail);
+
+    char externalDetail[192]{};
+    if (fabgl_project_payload::kExternalAssetCount == 0U) {
+        snprintf(externalDetail, sizeof(externalDetail),
+                 "externalAssets=0;source=embedded-only;bound=false");
+        emitCheck("project_external_assets", true, externalDetail);
+    } else {
+        snprintf(externalDetail, sizeof(externalDetail),
+                 "externalAssets=%lu;bound=%s;openFailed=%s;bindFailed=%s;path=%s",
+                 static_cast<unsigned long>(fabgl_project_payload::kExternalAssetCount),
+                 projectLifecycle.externalBound() ? "true" : "false",
+                 projectLifecycle.externalOpenFailed() ? "true" : "false",
+                 projectLifecycle.externalBindFailed() ? "true" : "false",
+                 board_profile::kExternalAssetPackPath);
+        emitCheck("project_external_assets", projectLifecycle.externalBound(), externalDetail);
+    }
+
+    const bool scriptsOk = projectRuntime.loaded && !projectLifecycle.scriptInitFailed();
+    char scriptDetail[160]{};
+    snprintf(scriptDetail, sizeof(scriptDetail),
+             "required=%s;files=%u;scripts=%u;error=%u;abi=%u",
+             FABGL_STUDIO_HAS_PROJECT_SCRIPTS != 0 ? "true" : "false",
+             static_cast<unsigned int>(FABGL_STUDIO_PROJECT_SCRIPT_FILE_COUNT),
+             static_cast<unsigned int>(projectScriptRuntime.count()),
+             static_cast<unsigned int>(projectScriptRuntime.error()),
+             static_cast<unsigned int>(fabgl_project_scripts::kAbiVersion));
+    emitCheck("project_scripts", scriptsOk, scriptDetail);
+
+    char lifecycleDetail[160]{};
+    snprintf(lifecycleDetail, sizeof(lifecycleDetail),
+             "scheduler=shared-v1;fixedStepMs=%.2f;failedPhase=%s;ok=%s",
+             static_cast<double>(config.fixedStepSeconds * 1000.0),
+             fabgl_lifecycle::phaseName(projectLifecycle.lastOutcome().failedPhase),
+             initialized ? "true" : "false");
+    emitCheck("project_lifecycle", initialized, lifecycleDetail);
+    return initialized;
+}
 #endif
 
 #if FABGL_STUDIO_HAS_PROJECT_PAYLOAD && FABGL_STUDIO_SOAK_DIAGNOSTICS
 bool reloadProjectForSoak() {
-    projectRuntime.~RuntimeProject();
-    new (&projectRuntime) fabgl_project_runtime::RuntimeProject();
-    projectFailure = {};
-    const bool loaded = fabgl_project_runtime::loadProject(
-        projectReader, fabgl_project_payload::kAssetCount,
-        fabgl_project_payload::kPayloadChecksum, fabgl_project_payload::kBuildChecksum,
-        board_profile::kProfileId, projectRuntime, projectFailure);
-    if (loaded)
-        bindProjectPersistence();
+    projectLifecycle.shutdown();
+    const bool loaded = initializeProjectLifecycle();
     if (!loaded)
         ++soakReloadFailures;
     return loaded;
@@ -1004,11 +1162,15 @@ void animate2dAndReportMetrics() {
         const auto elapsed = previousProjectFrame == 0U ? 16U : now - previousProjectFrame;
         previousProjectFrame = now;
         const auto deltaSeconds =
-            static_cast<float>(std::min<std::uint32_t>(elapsed, 100U)) / 1000.0F;
-        projectScriptRuntime.update(projectRuntime, deltaSeconds);
-        projectRuntime.update(deltaSeconds);
-        ++projectUpdateCount;
-        renderProjectFrame();
+            static_cast<double>(std::min<std::uint32_t>(elapsed, 100U)) / 1000.0;
+        const auto outcome = projectLifecycle.tick(deltaSeconds);
+        if (!outcome.ok) {
+            char failDetail[128]{};
+            snprintf(failDetail, sizeof(failDetail), "phase=%s",
+                     fabgl_lifecycle::phaseName(outcome.failedPhase));
+            emitRecord("FAIL", "project_lifecycle", failDetail);
+            projectMode = false;
+        }
         ++frameCount;
     } else
 #endif
@@ -1042,7 +1204,11 @@ void animate2dAndReportMetrics() {
              static_cast<unsigned long>(ESP.getMaxAllocHeap()),
              static_cast<unsigned int>(heap_caps_get_free_size(MALLOC_CAP_DMA)),
              static_cast<unsigned long>(ESP.getFreePsram()),
+#if FABGL_STUDIO_HAS_PROJECT_PAYLOAD
              static_cast<unsigned long long>(projectSaveStorage.bytesRead()));
+#else
+             0ULL);
+#endif
     emitRecord("METRIC", "runtime", detail);
 
 #if FABGL_STUDIO_HAS_PROJECT_PAYLOAD && FABGL_STUDIO_SOAK_DIAGNOSTICS
@@ -1052,10 +1218,14 @@ void animate2dAndReportMetrics() {
 #if FABGL_STUDIO_HAS_PROJECT_PAYLOAD
     if (projectMode || kReportInactiveProjectMetrics) {
         const auto* vehicle = firstProjectComponent(fabgl_project_runtime::Component::Vehicle);
-        char projectDetail[224]{};
+        const auto& lifecycleStats = projectLifecycle.stats();
+        const auto& extStats = projectLifecycle.externalReader().stats();
+        char projectDetail[384]{};
         snprintf(projectDetail, sizeof(projectDetail),
                  "mode=%s;updates=%lu;renders=%lu;entities=%u;assets=%u;trackSegments=%u;"
-                 "vehicleSpeed=%.2f;vehicleDistance=%.2f;sceneActive=%s;scripts=%u;scriptUpdates=%lu",
+                 "vehicleSpeed=%.2f;vehicleDistance=%.2f;sceneActive=%s;scripts=%u;"
+                 "scriptUpdates=%lu;lifecycleFrames=%llu;fixedSteps=%llu;extReadCalls=%llu;"
+                 "extCacheHits=%llu;extProhibitedMisses=%llu",
                  projectRenderMode(), static_cast<unsigned long>(projectUpdateCount),
                  static_cast<unsigned long>(projectRenderCount),
                  static_cast<unsigned int>(projectRuntime.scene.entityCount),
@@ -1065,7 +1235,12 @@ void animate2dAndReportMetrics() {
                  static_cast<double>(vehicle == nullptr ? 0.0F : vehicle->z),
                  projectMode ? "true" : "false",
                  static_cast<unsigned int>(projectScriptRuntime.count()),
-                 static_cast<unsigned long>(projectScriptRuntime.updateCount()));
+                 static_cast<unsigned long>(projectScriptRuntime.updateCount()),
+                 static_cast<unsigned long long>(lifecycleStats.lifecycleFrames),
+                 static_cast<unsigned long long>(lifecycleStats.fixedStepsTotal),
+                 static_cast<unsigned long long>(extStats.physicalReadCalls),
+                 static_cast<unsigned long long>(extStats.cacheHits),
+                 static_cast<unsigned long long>(extStats.prohibitedMisses));
         emitRecord("METRIC", "project_runtime", projectDetail);
     }
 #endif
@@ -1091,16 +1266,18 @@ void setup() {
                   ESP_ARDUINO_VERSION_MAJOR, ESP_ARDUINO_VERSION_MINOR, ESP_ARDUINO_VERSION_PATCH);
     emitCheck("serial", true, "baud=115200;format=pipe-v1");
     reportProjectPayload();
-    projectMode = initializeProjectRuntime();
-    // Mount and bind persistence before script Start callbacks. Mounting is read-only from the
-    // save system's perspective; only an explicit gameplay saveSlot() call stages a write.
+    // Allocate FabGL's contiguous DMA framebuffer before SD.begin() initializes FATFS buffers.
+    const bool vgaReady = initializeVgaDisplay();
+    // Mount SD read-only before lifecycle ResourceLoading so optional external asset packs can be
+    // opened and validated during the shared scheduler's initialization phase. No write occurs.
     initializeSd();
 #if FABGL_STUDIO_HAS_PROJECT_PAYLOAD
-    if (projectMode && !initializeProjectScripts())
-        projectMode = false;
+    projectMode = initializeProjectLifecycle();
+#else
+    projectMode = initializeProjectRuntime();
 #endif
 
-    initializeVga();
+    renderInitialVgaFrame(vgaReady);
     initializeInput();
     initializeAudio();
     diagnoseMemoryProfile();

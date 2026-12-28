@@ -561,7 +561,8 @@ Result<Esp32CapabilitySummary> validateEsp32TargetCapabilities(const Manifest& m
                         .addContext("reason", known ? "known_but_not_ported" : "unknown")
                         .addContext("supported_components",
                                     "Transform, Camera, SpriteRenderer, CharacterBody2D, "
-                                    "VehicleController, RaycastMap, FirstPersonController"));
+                                    "VehicleController, RaycastMap, FirstPersonController, "
+                                    "Collider2D, Rigidbody2D, ParticleEmitter, UITransform"));
             }
             auto valid = validateSupportedComponent(manifest, *component, name, *entity);
             if (!valid)

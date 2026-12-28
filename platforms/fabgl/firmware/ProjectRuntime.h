@@ -73,13 +73,15 @@ struct Failure final {
 };
 
 template <std::size_t Capacity> struct Text final {
+    static_assert(Capacity <= 65535U, "Text capacity exceeds uint16_t length");
     char value[Capacity]{};
-    std::size_t length = 0U;
+    std::uint16_t length = 0U;
 
     bool push(const char character) noexcept {
-        if (length + 1U >= Capacity)
+        if (static_cast<std::size_t>(length) + 1U >= Capacity)
             return false;
-        value[length++] = character;
+        value[length] = character;
+        length = static_cast<std::uint16_t>(length + 1U);
         value[length] = '\0';
         return true;
     }
@@ -183,7 +185,6 @@ struct Manifest final {
     int formatVersion = 0;
     Text<64> name;
     Text<64> esp32Target;
-    ManifestAsset assets[kMaximumAssets]{};
     std::size_t assetCount = 0U;
     InputValue inputValues[kMaximumInputValues]{};
     std::size_t inputValueCount = 0U;
@@ -1387,7 +1388,9 @@ template <typename Cursor> bool parseInput(Cursor& cursor, Manifest& manifest) n
     }
 }
 
-template <typename Cursor> bool parseManifestAssets(Cursor& cursor, Manifest& manifest) noexcept {
+template <typename Cursor>
+bool parseManifestAssets(Cursor& cursor, Manifest& manifest, const PayloadView& payload,
+                         Failure& failure, const std::size_t entryOffset) noexcept {
     if (!cursor.consume('['))
         return false;
     if (cursor.consume(']'))
@@ -1428,7 +1431,19 @@ template <typename Cursor> bool parseManifestAssets(Cursor& cursor, Manifest& ma
         }
         if (!hasGuid || !hasPath || !hasType)
             return false;
-        manifest.assets[manifest.assetCount++] = asset;
+        const PackedAsset* packed = nullptr;
+        for (std::size_t index = 0U; index < payload.assetCount; ++index) {
+            if (payload.assets[index].guid == asset.guid) {
+                packed = &payload.assets[index];
+                break;
+            }
+        }
+        if (packed == nullptr || !packed->path.equals(asset.path)) {
+            failure.set(ErrorCode::MissingAsset, entryOffset,
+                        "manifest asset is missing from pack");
+            return false;
+        }
+        ++manifest.assetCount;
         if (cursor.consume(']'))
             return true;
         if (!cursor.consume(','))
@@ -1459,8 +1474,8 @@ template <typename Cursor> bool parseTargets(Cursor& cursor, Manifest& manifest)
 }
 
 template <typename Reader>
-bool parseManifest(const Reader& reader, const PackedEntry& entry, Manifest& output,
-                   Failure& failure) noexcept {
+bool parseManifest(const Reader& reader, const PackedEntry& entry, const PayloadView& payload,
+                   Manifest& output, Failure& failure) noexcept {
     JsonCursor<Reader> cursor(reader, entry.offset, entry.size, failure);
     if (!cursor.consume('{')) {
         failure.set(ErrorCode::InvalidManifest, cursor.position(), "manifest is not an object");
@@ -1481,7 +1496,7 @@ bool parseManifest(const Reader& reader, const PackedEntry& entry, Manifest& out
             if (!cursor.string(output.name))
                 break;
         } else if (key.equals("assets")) {
-            if (!parseManifestAssets(cursor, output))
+            if (!parseManifestAssets(cursor, output, payload, failure, entry.offset))
                 break;
         } else if (key.equals("input")) {
             if (!parseInput(cursor, output))
@@ -2450,7 +2465,8 @@ bool loadProject(const Reader& reader, const std::size_t expectedAssetCount,
                  RuntimeProject& output, Failure& failure) noexcept {
     if (!detail::inspectPack(reader, expectedAssetCount, expectedPayloadChecksum,
                              expectedBuildChecksum, output.payload, failure) ||
-        !detail::parseManifest(reader, output.payload.manifest, output.manifest, failure) ||
+        !detail::parseManifest(reader, output.payload.manifest, output.payload, output.manifest,
+                               failure) ||
         !detail::parseScene(reader, output.payload.scene, output.scene, failure))
         return false;
 
@@ -2459,15 +2475,6 @@ bool loadProject(const Reader& reader, const std::size_t expectedAssetCount,
         failure.set(ErrorCode::TargetMismatch, output.payload.manifest.offset,
                     "manifest ESP32 target does not match firmware profile");
         return false;
-    }
-    for (std::size_t index = 0U; index < output.manifest.assetCount; ++index) {
-        const auto& declared = output.manifest.assets[index];
-        const auto* packed = output.findAsset(declared.guid);
-        if (packed == nullptr || !packed->path.equals(declared.path)) {
-            failure.set(ErrorCode::MissingAsset, output.payload.manifest.offset,
-                        "manifest asset is missing from pack");
-            return false;
-        }
     }
 
     for (std::size_t index = 0U; index < output.scene.entityCount; ++index) {

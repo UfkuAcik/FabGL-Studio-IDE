@@ -1,20 +1,23 @@
 # FabGL Studio development handoff
 
-Evidence date: **2026-08-25**. This document is the continuation source of truth for the current
-alpha checkpoint. It intentionally distinguishes compiled software, targeted smoke evidence,
-older/stale evidence and observations that still require a human with the physical board.
+Evidence date: **2026-12-28**. This document is the continuation source of truth for the current
+checkpoint. It distinguishes compiled software, automated test/package evidence, live `COM5`
+structured serial telemetry and observations that still require a human with the physical board.
 
 ## Project State
 
-FabGL Studio is a substantial working alpha rather than a scaffold: the Qt editor and PC player
-build, the central project/scene/entity/asset/play/build workflow is connected, ten example
-projects exist, and a locked ESP32 Release build produces a real Olimex/FabGL binary. The codebase
-also contains broad engine, renderer, framework, authoring, package, recovery and security work.
+FabGL Studio is a verified end-to-end Windows alpha checkpoint: the Qt 6.8.3 / MinGW 13.1 editor,
+PC player, CLI tools, portable ZIP, NSIS installer and installed SDK consumer all build and pass
+smoke tests; **32/32** desktop and Qt CTest suites pass with warnings as errors; all seven locked
+ESP32 firmware targets compile cleanly with ~235 KiB dynamic RAM remaining (301 KiB for standalone
+diagnostics); and the connected Olimex ESP32-SBC-FabGL (`COM5`, ESP32-D0WD-V3 rev 3.0) passed
+automated boot diagnostics (`42/42` records, `0` `FAIL`, full `320×192` VGA viewport) and a 30-second
+live serial stability soak (`316.6` FPS, `meanHeapDriftBytes=0`).
 
-The final 2026-08-25 pass deliberately stopped feature expansion to preserve a buildable,
-publishable checkpoint. The most important remaining engineering gap is target parity: a shared
-lifecycle contract and external-SD pack/binder foundation exist, but the firmware does not yet use
-the shared scheduler or the bounded SD reader in its live loop.
+The previously open engineering gaps for ESP32/PC shared `LifecycleScheduler` parity, bounded SD
+asset streaming adapter wiring (`FirmwareLifecycle.h` + `ProjectAssetSdAdapter` /
+`DoubleWindowReader`), particle/UI rendering, the four `fabgl_asset_pipeline_tests` failures, and
+the `CustomWindow` Qt regression test are now closed.
 
 Branch at handoff: `main`. Intended remote:
 `https://github.com/UfkuAcik/FabGL-Studio-IDE.git`.
@@ -75,44 +78,41 @@ Ten real projects: Empty, Platformer, Top-Down, Raycast FPS, Pseudo-3D Racer, ex
 UI, Audio, Animation and Asset Streaming. They have canonical project/scene inputs and generated
 assets; target capability checks intentionally reject unsupported ESP32 content.
 
-## Partially Implemented
+## Completed Target Parity & Reliability Fixes (2026-12-28)
 
-### ESP32/PC lifecycle parity
+### ESP32/PC lifecycle parity & bounded SD asset streaming
 
-- Working: `platforms/common/LifecycleScheduler.h` defines the allocation-free phase/fixed-step
-  contract, and desktop `EngineLoop` uses it. ESP32 export copies the same header into the sketch.
-- Missing: `platforms/fabgl/firmware/firmware.ino` still runs its hand-written loop and does not
-  invoke `fabgl_lifecycle::initialize/tick/shutdown`. Phase order therefore is not yet shared in the
-  live firmware.
+- Added header-only, allocation-free `platforms/fabgl/firmware/FirmwareLifecycle.h` binding the
+  shared `platforms/common/LifecycleScheduler.h` contract to `ProjectRuntime`,
+  `ProjectScriptRuntime` and `DoubleWindowReader`.
+- Wired `FirmwareLifecycle.h` and `ProjectAssetSdAdapter` into `platforms/fabgl/firmware/firmware.ino`
+  (guarded under `#if FABGL_STUDIO_HAS_PROJECT_PAYLOAD`), prefetching active external sprites during
+  `AssetStreaming` and enforcing zero physical SD I/O during `AudioUpdate` and `Rendering`.
+- Added bounded particle and runtime-UI (`Panel`, `Text`, `Progress`) rendering in `firmware.ino`.
+- Reclaimed **20,224 B** of ESP32 static DRAM without reducing capacities (`48` entities, `64`
+  assets, `128` particles): compacted `Text<Capacity>::length` to `uint16_t`, validated manifest
+  assets inline during parsing (removing duplicate `Manifest::assets[64]`), sized external SD
+  windows to `64 B` when embedded-only (`1024 B` when SD assets exist), moved `projectSaveDocument`
+  storage to RTC slow memory alongside `projectSaveBuffer`, and allocated FabGL's `320×192` VGA DMA
+  framebuffer before `SD.begin()`.
+- Fixed latent `kBuildChecksum` soak reload typo and guarded `projectSaveStorage.bytesRead()` for
+  standalone diagnostic firmware compilation.
 
-### ESP32 SD asset streaming
+### Extension product hooks & Windows reliability
 
-- Working: deterministic `ProjectAssets.fglpak` export metadata, checksum/GUID/path fail-closed
-  binder, `BoundedStorageReader.h` double-window reader and `ProjectAssetSdAdapter.h` exist.
-- Missing: the live firmware does not include/bind `ProjectAssetSdAdapter`, open the external pack,
-  prefetch during an AssetStreaming phase, or route renderer/audio reads through the bounded
-  reader. External assets should remain capability-gated until this is wired and compiled.
+- Added `extensionCustomWindowOpenRefreshHideUnloadAndFailClosed` Qt regression coverage in
+  `tests/studio/studio_smoke_tests.cpp` using `tests/fixtures/extension_module.cpp`.
+- Added bounded Windows sharing-violation retries in `tools/asset_pipeline/src/file_io.cpp` to
+  eliminate transient `win32=32` AV-scan failures during parallel CTest runs.
+- Added Windows `subst` long-path guard for NSIS packaging in `scripts/build_desktop.ps1`, fixed
+  optional empty `-Arguments` in `packaging/smoke-test.ps1`, added opt-in `-ResetBeforeCapture` in
+  `scripts/capture_hardware_diagnostics.ps1`, and switched CH340 detection in
+  `tests/hardware/run_serial_soak.ps1` from `Win32_SerialPort` to `Win32_PnPEntity`.
 
-### ESP32 runtime component subset
+## Still Outside Stable Release Scope
 
-- Working: bounded Collider2D/Rigidbody2D, particle and runtime-UI parsing/update/render foundations
-  are present in `ProjectRuntime.h`; host capability code now accepts their supported subset.
-- Missing: capability fixtures still assert that Collider2D is unported, and hardware behavior has
-  not been revalidated. Fixed internal-DRAM gates are 48 entities, 64 assets and 128 live particles.
-
-### Extension product hooks
-
-- Working: trusted bounded `AssetImporter`, `CustomInspector` and `CustomWindow` service paths are
-  connected to the Asset Browser, Inspector and real dock lifecycle. Response size/time/schema
-  failures disable the service fail-closed.
-- Missing: a dedicated CustomWindow open/refresh/hide/unload Qt test was not completed. Treat the
-  service schema as alpha, source-extension API—not a stable binary plugin ABI.
-
-### Platform/release coverage
-
-- Working: local Windows MinGW Release builds and packaging scripts.
-- Missing: current Linux, MSVC, macOS, signed installer and independent clean-machine evidence.
-  Full portable/NSIS packaging was not rerun in the final short pass.
+- Current Linux, MSVC, macOS, signed installer and independent clean-machine evidence.
+- Manual physical human observations (see Hardware Validation Required below).
 
 ## Not Implemented
 
@@ -126,107 +126,61 @@ assets; target capability checks intentionally reject unsupported ESP32 content.
 
 ## Build Status
 
-| Target | Configuration | 2026-08-25 result |
+| Target | Configuration | 2026-12-28 result |
 | --- | --- | --- |
-| Windows portable core/player/tools | MinGW 13.1 Release, warnings-as-errors | **Built** (`out/build/root-gcc13`) |
-| Windows Qt editor | Qt 6.8.3 + MinGW 13.1 Release, warnings-as-errors | **Built** (`FabGLStudio.exe`, `out/build/root-streaming-qt`) |
-| Linux | Not run in this checkpoint | **Not validated** |
-| Windows MSVC | Not run | **Not validated** |
-| ESP32 Pseudo-3D Racer | Managed Release, PSRAM disabled | **Built** (`out/esp32-final-release-handoff-20260825`) |
-| ESP32 Debug/Size/Performance | Not rebuilt after final capacity change | **Current evidence required** |
-| Portable ZIP / NSIS installer | Scripts exist; final package gate not rerun | **Required before tagged release** |
+| Windows Qt editor, player & tools | Qt 6.8.3 + MinGW 13.1 Release, warnings-as-errors | **Built & verified** (`out/build/desktop-release`, `out/install/desktop-release`) |
+| Portable ZIP | `FabGL-Studio-0.1.0-Windows-AMD64.zip` | **Built & smoke-passed** (21,948,679 B, SHA-256 `6434474577b3452eac48794ee1cce468ff6d926c99a7cf406e4213a148a868dc`) |
+| NSIS installer | `FabGL-Studio-0.1.0-Windows-AMD64.exe` | **Built & smoke-passed** (16,757,658 B, SHA-256 `d13e55d426b95129e8ef19f66954091fd928dbe93482ff5ad451cba241e88494`) |
+| ESP32 `racer-release` | Managed Release, PSRAM disabled | **Built & COM5 PASS** (622,349 B / 19.78%, 92,540 B static RAM, 235,140 B dynamic free, bin SHA-256 `9693a227940994fa4ea4b7c7d80a54e8c3ebfad35a67e0f9aa733be90bc007e5`) |
+| ESP32 `racer-debug` | Managed Debug, PSRAM disabled | **Built** (662,257 B / 21.05%, 92,684 B static RAM, 234,996 B dynamic free, bin SHA-256 `50e4e379b233c2a172c9a0069ddd8a29263cf389bde62fc3b69e0b068488ab76`) |
+| ESP32 `racer-size` | Managed SizeOptimized, PSRAM disabled | **Built** (583,697 B / 18.56%, 92,532 B static RAM, 235,148 B dynamic free, bin SHA-256 `714d1d0f7569b9189393894bbfba88434fba1aac3f679aa7430368dd3dc31ce5`) |
+| ESP32 `racer-perf` | Managed PerformanceOptimized, PSRAM disabled | **Built** (716,577 B / 22.78%, 92,540 B static RAM, 235,140 B dynamic free, bin SHA-256 `6f0ef28c1a66ad9f2b6e3a7871f601f0724bcfa7e96a67fb2c10740c8f06a38e`) |
+| ESP32 `racer-soak` | Managed Release + `-SoakDiagnostics` | **Built** (624,297 B / 19.85%, 92,668 B static RAM, 235,012 B dynamic free, bin SHA-256 `6f212aaf6d3f271977daf350fefce085ac7a33bd97eda473f8bbfd0738abccee`) |
+| ESP32 `empty-size` | Managed SizeOptimized, PSRAM disabled | **Built** (578,501 B / 18.39%, 92,532 B static RAM, 235,148 B dynamic free, bin SHA-256 `8e9c89c6bd90361df136b852ced5434266b95a0703d7e51489d05047b7b4ad60`) |
+| ESP32 `diagnostic-release` | Standalone `platforms/fabgl/firmware`, Release | **Built** (448,749 B / 14.27%, 25,928 B static RAM, 301,752 B dynamic free, bin SHA-256 `ef9be66775286498ff320bf66db5d40f8c40987d7553d7fb032480366e12536c`) |
+| Linux / Windows MSVC | Not run locally | **Not validated** |
 
-Final ESP32 Release evidence:
-
-- project: `examples/pseudo3d_racer/Racer.fglproject` (3 entities, 2 assets);
-- payload: 7,121 bytes, SHA-256
-  `7755fd0ea6430c7be0cf36ccfe3988d10b43c5b7b574c158b5c860981b7a8721`;
-- program storage: 594,689 bytes / 3,145,728 bytes (18.905%);
-- global static RAM: 108,208 bytes; reported dynamic RAM remaining: 219,472 bytes;
-- binary: 595,056 bytes, SHA-256
-  `5e0b320f6ace2bf0491f49575eb83181e6e02f16390935159420ef4a77ac253e`;
-- `uploadPerformed=false`.
-
-The first final compile exposed a 20,624-byte DRAM overflow caused by unfinished runtime expansion.
-The target/host capacity gates were reduced together; the next managed compile passed with the
-numbers above.
+All seven ESP32 `build-result.json` files record `success=true` and `uploadPerformed=false`. Only
+`out/esp32/racer-release` was subsequently uploaded to the confirmed `COM5` fixture via
+`scripts/upload_esp32.ps1`.
 
 ## Tests Actually Run
 
-On 2026-08-25:
+On 2026-12-28:
 
-1. Incremental full Qt-independent Release build: exit 0.
-2. Incremental full Qt Release build: exit 0 after fixing one `-Wshadow` diagnostic in the new
-   CustomWindow refresh path.
-3. Eight targeted CTest cases, all passed in 31.42 seconds:
-   - `fabgl_engine_tests`
-   - `fabgl_project_build_pipeline_tests`
-   - `fabgl_hardware_diagnostic_contract_tests`
-   - `fabgl_source_package_contract_tests`
-   - `fabgl_project_extension_module_tests`
-   - `fabgl_extension_service_panel_tests`
-   - `fabgl_studio_play_session_tests`
-   - `fabgl_studio_smoke_tests`
-4. `fabgl_asset_pipeline_tests`: **49/53 passed, 4 failed**. Do not call this suite passed.
-5. Managed ESP32 Release export/compile: passed after the DRAM-capacity correction.
-6. Read-only serial detection: one `COM5` CH340 (`VID_1A86&PID_7523`) candidate; the port was not
-   opened by detection.
+1. Full Release desktop configure/build (`FGL_WARNINGS_AS_ERRORS=ON`): exit 0.
+2. Complete CTest matrix: **32/32 passed** (including fixed `fabgl_asset_pipeline_tests` with new
+   capability subset, `LifecycleScheduler` parity and zero-hot-path SD streaming tests, and
+   `fabgl_studio_smoke_tests` with `extensionCustomWindowOpenRefreshHideUnloadAndFailClosed`).
+3. `packaging/smoke-test.ps1 -RunGuiSmoke -RequireInstaller`: **PASS** (CLI smoke, example
+   validation, installed SDK consumer CMake build/run, SHA-256 checks, portable ZIP + NSIS
+   installer payloads and offscreen `FabGLStudio.exe` launch).
+4. Hardware PowerShell contract suites: `test_hardware_diagnostics.ps1`,
+   `test_esp32_build_profiles.ps1`, `test_port_detection.ps1`: all **PASS**.
+5. Repository gates: `check_required_docs.cmake` and `check_source_tree.cmake`: **PASS**.
+6. All 7 managed ESP32 targets compiled and linked with verified hashes.
+7. Live `COM5` upload + 15s `-ResetBeforeCapture` diagnostic capture (`out/hardware-diagnostics/racer-release`):
+   `parse_fabgl_log.ps1` returned **`automatedResult=PASS`**, **42 records, 0 `FAIL`, 0 problems**
+   (`vga_init` `320×192`, `sd_mount` `7454 MiB` on HSPI `35/12/14/13`, `keyboard_detect`,
+   `mouse_detect`, `audio_pipeline`, `project_lifecycle` `shared-v1` at `60.00 Hz`, `317` FPS,
+   `heapFree=97136`, `extProhibitedMisses=0`).
+8. Live `COM5` 30-second serial stability soak (`out/hardware-diagnostics/racer-soak-30s`):
+   **`automatedSoakPassed=true`**, 61 protocol lines, 0 `FAIL`, 0 malformed, FPS
+   `315.68 / 316.64 / 317.68`, `freeHeapMinimum = freeHeapMaximum = 97136`
+   (**`meanHeapDriftBytes=0`**), `largestBlockMinimum=45044`, monotonic `updates` `9195→18385` and
+   `renders` `9196→18386`.
 
-The four current asset/project test failures are:
+## Hardware Validation Still Required (Manual)
 
-- `esp32_capability_contract_matches_the_allocation_free_runtime_limits`: stale expectation that
-  `fabgl.Collider2D` is `KnownButNotPorted`;
-- `esp32_capability_contract_distinguishes_unported_and_unknown_components`: constructs
-  Collider2D and expects rejection although the bounded subset is now accepted;
-- `esp32_export_rejects_unported_scene_components_and_visual_script_assets`: same stale Collider2D
-  rejection assumption (visual-script rejection remains required);
-- `project_prepare_and_esp32_export_share_canonical_crop_resize_and_storage`: expected exported
-  image dimensions 2×2 but the canonical prepared/exported artifact no longer matches that fixture.
+Automated `COM5` checks deliberately retain `hardwareVerified=false`. A human should still confirm:
 
-## Tests Still Required
-
-- Update the three capability fixtures to exercise an actually unported component and add positive
-  tests for the newly accepted bounded Collider/Rigidbody/Particle/UI subset.
-- Diagnose the canonical crop/resize fixture; compare prepared and exported FGLI metadata before
-  changing either implementation or expectation.
-- Run the current full 28-test Qt CTest matrix after those fixes.
-- Rebuild current ESP32 Debug, SizeOptimized and PerformanceOptimized profiles.
-- Run Linux/GCC+Qt and Windows/MSVC CI jobs, package smoke, installer/portable checks and source
-  archive verification from the committed tree.
-- Run renderer golden/replay and performance suites only after functional regressions are closed.
-- Execute bounded hardware diagnostics and soak separately; no long soak was run in this final pass.
-
-## Hardware Validation Required
-
-The user previously confirmed `COM5` and `olimex-esp32-sbc-fabgl-revb`; 2026-08-25 read-only
-detection again saw a high-confidence CH340 candidate. The new final binary was **not uploaded**.
-Evidence under `evidence/hardware/2026-08-13-com5-pseudo3d-racer-runtime/` belongs to an older
-firmware checkpoint and must not certify this commit.
-
-For the current commit, review the exact build result, run uploader `-DryRun`, then (with the board
-still physically confirmed) upload and capture structured serial output. A human must separately
-record:
-
-- board label/revision and correct COM port;
-- visible VGA initialization/image and frame stability;
-- PS/2 keyboard and mouse events;
-- audible audio output and quality;
-- microSD mount/read/write/save/restore behavior;
-- PSRAM presence only with the experimental PSRAM profile;
-- reset/boot/upload reliability, FPS, free heap/largest block;
-- cold boots and an appropriately bounded soak.
-
-All parsers intentionally keep `hardwareVerified=false` where visual/audible/manual proof remains.
-
-## Known Bugs
-
-1. The four current `fabgl_asset_pipeline_tests` failures listed above.
-2. ESP32 export can appear to fail with no CLI output if an old CodeBlocks/MinGW
-   `libstdc++-6.dll` precedes MinGW 13 on `PATH`; use the environment command in `BUILDING.md`.
-3. External-SD asset packs are not consumed by the live firmware yet.
-4. Shared lifecycle phases are not used by the live firmware yet.
-5. Current extension CustomWindow behavior compiles and generic extension tests pass, but its
-   refresh/unload product path lacks a dedicated Qt regression.
+- physical board label/revision (`ESP32-SBC-FabGL` Rev B);
+- visible VGA image stability, colors, text and racer track rendering on a monitor;
+- audible 440 Hz tone on the 3.5 mm audio output;
+- real PS/2 keyboard key presses and mouse motion/button events;
+- optional disposable microSD save/load power-loss durability test;
+- optional experimental PSRAM profile check;
+- 30-minute soak (current run is a 30-second smoke soak).
 
 ## Technical Debt
 

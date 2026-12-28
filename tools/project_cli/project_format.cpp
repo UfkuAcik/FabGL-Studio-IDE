@@ -53,7 +53,8 @@ struct JsonValue final {
     double number = 0.0;
     std::string string;
     std::vector<JsonValue> array;
-    std::vector<std::pair<std::string, JsonValue>> object;
+    std::vector<std::string> objectKeys;
+    std::vector<JsonValue> objectValues;
 };
 
 [[nodiscard]] std::string escapeJson(std::string_view value);
@@ -82,15 +83,19 @@ void writeCanonicalJson(std::ostringstream& output, const JsonValue& value) {
         output << ']';
         break;
     case JsonValue::Type::Object: {
-        auto fields = value.object;
-        std::sort(fields.begin(), fields.end(),
-                  [](const auto& left, const auto& right) { return left.first < right.first; });
+        std::vector<std::size_t> order(value.objectKeys.size());
+        for (std::size_t index = 0U; index < order.size(); ++index)
+            order[index] = index;
+        std::sort(order.begin(), order.end(), [&value](std::size_t left, std::size_t right) {
+            return value.objectKeys[left] < value.objectKeys[right];
+        });
         output << '{';
-        for (std::size_t index = 0U; index < fields.size(); ++index) {
+        for (std::size_t index = 0U; index < order.size(); ++index) {
             if (index != 0U)
                 output << ',';
-            output << '"' << escapeJson(fields[index].first) << "\":";
-            writeCanonicalJson(output, fields[index].second);
+            const auto fieldIndex = order[index];
+            output << '"' << escapeJson(value.objectKeys[fieldIndex]) << "\":";
+            writeCanonicalJson(output, value.objectValues[fieldIndex]);
         }
         output << '}';
         break;
@@ -171,7 +176,7 @@ class JsonParser final {
         if (consume('}'))
             return Result<JsonValue>::success(std::move(value));
         while (true) {
-            if (value.object.size() >= MaximumJsonObjectFields)
+            if (value.objectKeys.size() >= MaximumJsonObjectFields)
                 return failure("project JSON object field-count limit exceeded");
             auto key = parseString();
             if (!key)
@@ -186,7 +191,8 @@ class JsonParser final {
             auto child = parseValue(depth + 1U);
             if (!child)
                 return child;
-            value.object.emplace_back(std::move(key.value()), std::move(child.value()));
+            value.objectKeys.push_back(std::move(key.value()));
+            value.objectValues.push_back(std::move(child.value()));
             skipWhitespace();
             if (consume('}'))
                 return Result<JsonValue>::success(std::move(value));
@@ -465,9 +471,11 @@ class JsonParser final {
 };
 
 const JsonValue* findField(const JsonValue& object, std::string_view name) {
-    const auto found = std::find_if(object.object.begin(), object.object.end(),
-                                    [name](const auto& field) { return field.first == name; });
-    return found == object.object.end() ? nullptr : &found->second;
+    for (std::size_t index = 0U; index < object.objectKeys.size(); ++index) {
+        if (object.objectKeys[index] == name)
+            return &object.objectValues[index];
+    }
+    return nullptr;
 }
 
 Error fieldError(std::string message, std::string_view field) {
@@ -489,11 +497,11 @@ Result<const JsonValue*> requiredField(const JsonValue& object, std::string_view
 
 Result<void> rejectUnknownFields(const JsonValue& object, const std::set<std::string_view>& allowed,
                                  std::string_view objectName) {
-    for (const auto& field : object.object) {
-        if (allowed.find(field.first) == allowed.end()) {
+    for (const auto& key : object.objectKeys) {
+        if (allowed.find(key) == allowed.end()) {
             return Result<void>::failure(Error(ErrorCode::InvalidFormat, "unknown project field")
                                              .addContext("object", std::string(objectName))
-                                             .addContext("field", field.first));
+                                             .addContext("field", key));
         }
     }
     return Result<void>::success();

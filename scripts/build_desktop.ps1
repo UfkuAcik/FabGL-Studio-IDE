@@ -323,9 +323,10 @@ try {
 
     New-Item -ItemType Directory -Path $PackageDirectory -Force | Out-Null
     $packageParent = Split-Path -Parent $PackageDirectory
-    $packageStaging = Join-Path $packageParent ('.desktop-package-staging-' +
-        [guid]::NewGuid().ToString('N'))
+    $packageStaging = Join-Path $packageParent ('.p-' +
+        [guid]::NewGuid().ToString('N').Substring(0, 8))
     New-Item -ItemType Directory -Path $packageStaging | Out-Null
+    $nsisSubstDrive = $null
     try {
         $env:FGL_QOFFSCREEN_PLUGIN = $qoffscreen
         $cpackConfig = Join-Path $buildDirectory 'CPackConfig.cmake'
@@ -344,9 +345,46 @@ try {
             @('-G', 'ZIP') + $cpackCommonArguments) `
             -Description 'portable ZIP package'
         if ($nsisEnabled) {
-            Invoke-NativeChecked -Program $cpack -Arguments (
-                @('-G', 'NSIS') + $cpackCommonArguments) `
-                -Description 'NSIS installer package'
+            # Guard NSIS against Windows MAX_PATH (260-char) limits when staging deeply nested
+            # example cache paths under the repository directory.
+            $usedDrives = @(Get-PSDrive -PSProvider FileSystem | ForEach-Object { "$($_.Name):" })
+            foreach ($letter in @('Z', 'Y', 'X', 'W', 'V', 'U', 'T')) {
+                $candidate = "${letter}:"
+                if ($candidate -notin $usedDrives) {
+                    $nsisSubstDrive = $candidate
+                    break
+                }
+            }
+            if (-not $nsisSubstDrive) {
+                throw 'No free drive letter is available for the Windows NSIS long-path guard.'
+            }
+            & subst.exe $nsisSubstDrive $repositoryRoot
+            if ($LASTEXITCODE -ne 0) {
+                throw "Unable to create the temporary NSIS path mapping $nsisSubstDrive"
+            }
+            $repoPrefix = (Get-FullPath $repositoryRoot).TrimEnd('\', '/') +
+                [System.IO.Path]::DirectorySeparatorChar
+            $mapPath = {
+                param([string]$InputPath)
+                $full = Get-FullPath $InputPath
+                if ($full.StartsWith($repoPrefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    return "$nsisSubstDrive\$($full.Substring($repoPrefix.Length))"
+                }
+                return $full
+            }
+            $nsisArguments = @(
+                '-G', 'NSIS',
+                '--config', (& $mapPath $cpackConfig),
+                '-D', "CPACK_INSTALL_SCRIPTS=$((& $mapPath $offscreenInstallScript).Replace('\', '/'))",
+                '-B', (& $mapPath $packageStaging))
+            try {
+                Invoke-NativeChecked -Program $cpack -Arguments $nsisArguments `
+                    -Description 'NSIS installer package'
+            }
+            finally {
+                & subst.exe $nsisSubstDrive /D | Out-Null
+                $nsisSubstDrive = $null
+            }
         }
 
         $portableArchives = @(Get-ChildItem -LiteralPath $packageStaging -File |

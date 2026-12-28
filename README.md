@@ -235,13 +235,13 @@ search, timestamps, save and send controls.
 | Windows Qt editor and PC player | ✅ Builds and short smoke passes |
 | Project/scene/entity/component authoring | ✅ Working |
 | Hierarchy, reflected Inspector and multi-selection undo | ✅ Working |
-| Asset pipeline and deterministic packs | 🟡 Working supported formats; one fixture regression is documented |
+| Asset pipeline and deterministic packs | ✅ Working supported formats; all capability/export/crop-resize regressions resolved |
 | PC play/rebuild/restart workflow | ✅ Working |
-| ESP32 export and managed compile | 🟡 Working subset; current result in HANDOFF |
-| Port detection/upload/serial monitor | 🟡 Guarded workflow implemented; physical revalidation pending |
-| Extension importer/inspector/window services | 🟡 Bounded trusted alpha API |
-| ESP32 SD asset streaming | 🟡 Export/binder foundation; firmware adapter integration incomplete |
-| ESP32/PC lifecycle parity | 🟡 Shared scheduler exists; firmware adoption incomplete |
+| ESP32 export and managed compile | ✅ Working subset; all 4 `Racer` profiles, soak, and `Empty` built (~235 KiB dynamic RAM free) |
+| Port detection/upload/serial monitor | ✅ Automated `COM5` PASS (`320x192`, 0 `FAIL`) & 30s soak PASS; manual checks pending |
+| Extension importer/inspector/window services | 🟡 Bounded trusted alpha API; dedicated `CustomWindow` Qt regression test passes |
+| ESP32 SD asset streaming | ✅ Firmware wired & host-tested (`FirmwareLifecycle.h` + `ProjectAssetSdAdapter`, zero hot-path I/O) |
+| ESP32/PC lifecycle parity | ✅ Shared `LifecycleScheduler` live-verified on `COM5` at exact 60.00 Hz fixed steps |
 | Raycast and racer | 🟡 PC working, hardware gameplay validation pending |
 | Low-poly 3D, TPS and Physics3D | 🧪 Experimental |
 | Source-level debugger / bundled clangd | ❌ Not shipped |
@@ -258,11 +258,14 @@ search, timestamps, save and send controls.
 
 ## Validation status
 
-The 2026-08-25 finalization checkpoint built the Qt-independent Release tree and the real Qt
-6.8.3/MinGW 13 Studio tree with warnings as errors. Eight targeted engine/Studio/build/security
-smoke tests passed. A broader asset/project test executable reported 49/53 passing; its four known
-failures and the final ESP32 result are recorded in [docs/HANDOFF.md](docs/HANDOFF.md). No unrun
-test or manual hardware observation is represented as passed.
+The 2026-12-28 checkpoint built the full Qt 6.8.3 / MinGW 13.1 Release tree with warnings as
+errors, passed **32/32** desktop and Qt CTest suites, produced and smoke-tested the portable ZIP
+and NSIS installer (including installed SDK consumer build/run and offscreen `FabGLStudio.exe`
+launch), rebuilt the locked ESP32 profiles with ~235 KiB dynamic RAM remaining, and flashed
+`racer-release` to the connected Olimex ESP32-SBC-FabGL (`COM5`, ESP32-D0WD-V3 rev 3.0) with
+`parse_fabgl_log.ps1` returning `automatedResult=PASS` (42 records, 0 `FAIL`, `320x192` VGA) and a
+30-second live soak passing at 316.6 FPS with zero heap drift. Exact hashes and remaining manual
+hardware checks are recorded in [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Roadmap
 

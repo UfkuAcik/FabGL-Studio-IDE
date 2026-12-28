@@ -149,6 +149,7 @@ if(TARGET fabgl_asset_pipeline AND TARGET fabgl_project_model)
         esp32_runtime_tests.cpp)
     target_link_libraries(fabgl_asset_pipeline_tests PRIVATE fabgl_asset_pipeline fabgl_project_model)
     target_include_directories(fabgl_asset_pipeline_tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/platforms/common
         ${CMAKE_SOURCE_DIR}/platforms/fabgl/firmware)
     if(TARGET fabgl_renderers)
         target_link_libraries(fabgl_asset_pipeline_tests PRIVATE fabgl_renderers)
@@ -560,6 +561,15 @@ if(TARGET fabgl_studio_lib)
         target_compile_definitions(fabgl_studio_smoke_tests PRIVATE
             FGL_TEST_NATIVE_SCRIPT_MODULE="$<TARGET_FILE:fabgl_native_script_test_module>"
         )
+    endif()
+    if(TARGET fabgl_extension_test_module)
+        add_dependencies(fabgl_studio_smoke_tests fabgl_extension_test_module)
+        target_compile_definitions(fabgl_studio_smoke_tests PRIVATE
+            FGL_TEST_EXTENSION_MODULE="$<TARGET_FILE:fabgl_extension_test_module>"
+        )
+    endif()
+    if(TARGET fabgl_project_model)
+        target_link_libraries(fabgl_studio_smoke_tests PRIVATE fabgl_project_model)
     endif()
     target_link_libraries(fabgl_studio_smoke_tests PRIVATE
         fabgl_studio_lib

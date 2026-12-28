@@ -1,8 +1,16 @@
 # Olimex ESP32-SBC-FabGL hardware testing
 
-> **Current checkpoint (2026-08-25):** the final handoff Release binary compiled but was not
-> uploaded. See [`docs/HANDOFF.md`](docs/HANDOFF.md) for its exact hash and remaining gates. The
-> 2026-08-13 run below belongs to an older artifact and cannot validate current firmware.
+> **Current checkpoint (2026-12-28):** `racer-release` (622,720 B, SHA-256
+> `9693a227940994fa4ea4b7c7d80a54e8c3ebfad35a67e0f9aa733be90bc007e5`) was flashed to the confirmed
+> Olimex ESP32-SBC-FabGL (`COM5`, ESP32-D0WD-V3 rev 3.0) via `scripts/upload_esp32.ps1`.
+> Boot diagnostics (`out/hardware-diagnostics/racer-release/hardware-diagnostic.log`) returned
+> **`automatedResult=PASS`** (42 records, 0 `FAIL`, full `320x192` VGA viewport, `sd_mount`
+> `7454 MiB`, `keyboard_detect`, `mouse_detect`, `audio_pipeline`, `project_lifecycle` `shared-v1`
+> at `60.00 Hz`, 317 FPS, `heapFree=97136`, `extProhibitedMisses=0`). A 30-second live serial soak
+> (`out/hardware-diagnostics/racer-soak-30s`) passed with `meanHeapDriftBytes=0` and 316.6 mean FPS.
+> `hardwareVerified=false` remains because manual visual VGA, audible output, physical PS/2 input,
+> SD-write durability, PSRAM profile and 30-minute soak checks require a human operator. The
+> 2026-08-13 run below is retained for historical comparison.
 
 The user explicitly confirmed `COM5` and profile `olimex-esp32-sbc-fabgl-revb`. On
 2026-08-13 the verified Pseudo-3D Racer project firmware was uploaded through the

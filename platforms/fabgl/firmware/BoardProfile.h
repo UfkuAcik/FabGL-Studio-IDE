@@ -28,6 +28,7 @@ constexpr int kSdMosi = 12;
 constexpr int kSdClock = 14;
 constexpr int kSdChipSelect = 13;
 constexpr std::uint32_t kSdFrequencyHz = 20000000U;
+constexpr char kExternalAssetPackPath[] = "/fabglstudio/ProjectAssets.fglpak";
 
 constexpr unsigned long kSerialBaud = 115200UL;
 constexpr std::uint32_t kMetricPeriodMs = 1000U;

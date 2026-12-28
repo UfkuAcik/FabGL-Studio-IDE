@@ -62,6 +62,16 @@ FGL_TEST(esp32_capability_contract_matches_the_allocation_free_runtime_limits) {
     FGL_CHECK(fabgl::project::classifyEsp32RuntimeComponent("fabgl.SpriteRenderer") ==
               fabgl::project::Esp32ComponentCapability::Supported);
     FGL_CHECK(fabgl::project::classifyEsp32RuntimeComponent("fabgl.Collider2D") ==
+              fabgl::project::Esp32ComponentCapability::Supported);
+    FGL_CHECK(fabgl::project::classifyEsp32RuntimeComponent("fabgl.Rigidbody2D") ==
+              fabgl::project::Esp32ComponentCapability::Supported);
+    FGL_CHECK(fabgl::project::classifyEsp32RuntimeComponent("fabgl.ParticleEmitter") ==
+              fabgl::project::Esp32ComponentCapability::Supported);
+    FGL_CHECK(fabgl::project::classifyEsp32RuntimeComponent("fabgl.UITransform") ==
+              fabgl::project::Esp32ComponentCapability::Supported);
+    FGL_CHECK(fabgl::project::classifyEsp32RuntimeComponent("fabgl.AudioSource") ==
+              fabgl::project::Esp32ComponentCapability::KnownButNotPorted);
+    FGL_CHECK(fabgl::project::classifyEsp32RuntimeComponent("fabgl.Animator") ==
               fabgl::project::Esp32ComponentCapability::KnownButNotPorted);
     FGL_CHECK(fabgl::project::classifyEsp32RuntimeComponent("vendor.Custom") ==
               fabgl::project::Esp32ComponentCapability::Unknown);
@@ -106,14 +116,14 @@ FGL_TEST(esp32_capability_contract_distinguishes_unported_and_unknown_components
 
     fabgl::Scene knownScene("Known",
                             fabgl::SceneGuid::fromStableName("tests.esp32.known.scene"));
-    auto knownEntity = knownScene.createEntity("Physics");
+    auto knownEntity = knownScene.createEntity("Audio");
     FGL_CHECK(knownEntity);
-    static_cast<void>(addBuiltin(*knownEntity.value(), registry, "Collider2D"));
+    static_cast<void>(addBuiltin(*knownEntity.value(), registry, "AudioSource"));
     auto known = fabgl::project::validateEsp32TargetCapabilities(manifest, knownScene);
     FGL_CHECK(!known);
     FGL_CHECK(known.error().code() == fabgl::ErrorCode::InvalidState);
     FGL_CHECK(errorContext(known.error(), "reason") == "known_but_not_ported");
-    FGL_CHECK(errorContext(known.error(), "component") == "fabgl.Collider2D");
+    FGL_CHECK(errorContext(known.error(), "component") == "fabgl.AudioSource");
     FGL_CHECK(!errorContext(known.error(), "entity_guid").empty());
 
     fabgl::Scene unknownScene("Unknown",
@@ -176,4 +186,107 @@ FGL_TEST(esp32_capability_contract_rejects_host_only_scene_shapes_before_export)
         fabgl::project::validateEsp32TargetCapabilities(manifest, hierarchy);
     FGL_CHECK(!unsupportedHierarchy);
     FGL_CHECK(errorContext(unsupportedHierarchy.error(), "feature") == "scene_hierarchy");
+}
+
+FGL_TEST(esp32_capability_contract_validates_bounded_physics_particles_and_ui_subset) {
+    fabgl::ReflectionRegistry registry;
+    FGL_CHECK(fabgl::registerBuiltinComponentTypes(registry));
+    auto manifest = baseManifest();
+
+    fabgl::Scene supportedScene("Subset",
+                                fabgl::SceneGuid::fromStableName("tests.esp32.subset.scene"));
+    auto entity = supportedScene.createEntity("Actor");
+    FGL_CHECK(entity);
+    auto* collider = addBuiltin(*entity.value(), registry, "Collider2D");
+    FGL_CHECK(collider->set("shape", std::int64_t{0}));
+    auto* body = addBuiltin(*entity.value(), registry, "Rigidbody2D");
+    FGL_CHECK(body->set("mass", 1.0));
+    FGL_CHECK(body->set("friction", 0.5));
+    auto* emitter = addBuiltin(*entity.value(), registry, "ParticleEmitter");
+    FGL_CHECK(emitter->set("maxParticles", std::uint64_t{32}));
+    FGL_CHECK(emitter->set("startSize", 1.0));
+    FGL_CHECK(emitter->set("endSize", 0.0));
+    FGL_CHECK(emitter->set("startRotation", 0.0));
+    FGL_CHECK(emitter->set("endRotation", 0.0));
+    FGL_CHECK(emitter->set("cullOutsideBounds", false));
+    auto* ui = addBuiltin(*entity.value(), registry, "UITransform");
+    FGL_CHECK(ui->set("widgetType", std::int64_t{2}));
+    FGL_CHECK(ui->set("anchorMinimum", fabgl::Vec2{0.0F, 0.0F}));
+    FGL_CHECK(ui->set("anchorMaximum", fabgl::Vec2{0.0F, 0.0F}));
+    FGL_CHECK(ui->set("text", std::string("HUD")));
+
+    auto accepted = fabgl::project::validateEsp32TargetCapabilities(manifest, supportedScene);
+    FGL_CHECK(accepted);
+    FGL_CHECK(accepted.value().componentCount == 5U);
+
+    // Non-AABB Collider2D rejected.
+    {
+        fabgl::Scene scene("BadCollider",
+                           fabgl::SceneGuid::fromStableName("tests.esp32.bad-collider.scene"));
+        auto e = scene.createEntity("Collider");
+        FGL_CHECK(e);
+        auto* c = addBuiltin(*e.value(), registry, "Collider2D");
+        FGL_CHECK(c->set("shape", std::int64_t{1}));
+        auto res = fabgl::project::validateEsp32TargetCapabilities(manifest, scene);
+        FGL_CHECK(!res);
+        FGL_CHECK(errorContext(res.error(), "feature") == "component_property_subset");
+        FGL_CHECK(errorContext(res.error(), "property") == "shape");
+    }
+
+    // Non-unit Rigidbody2D mass rejected.
+    {
+        fabgl::Scene scene("BadBody",
+                           fabgl::SceneGuid::fromStableName("tests.esp32.bad-body.scene"));
+        auto e = scene.createEntity("Body");
+        FGL_CHECK(e);
+        auto* b = addBuiltin(*e.value(), registry, "Rigidbody2D");
+        FGL_CHECK(b->set("mass", 2.0));
+        auto res = fabgl::project::validateEsp32TargetCapabilities(manifest, scene);
+        FGL_CHECK(!res);
+        FGL_CHECK(errorContext(res.error(), "feature") == "component_property_subset");
+        FGL_CHECK(errorContext(res.error(), "property") == "mass");
+    }
+
+    // Oversized ParticleEmitter rejected.
+    {
+        fabgl::Scene scene("BadParticles",
+                           fabgl::SceneGuid::fromStableName("tests.esp32.bad-particles.scene"));
+        auto e = scene.createEntity("Emitter");
+        FGL_CHECK(e);
+        auto* p = addBuiltin(*e.value(), registry, "ParticleEmitter");
+        FGL_CHECK(p->set("maxParticles", std::uint64_t{129}));
+        auto res = fabgl::project::validateEsp32TargetCapabilities(manifest, scene);
+        FGL_CHECK(!res);
+        FGL_CHECK(errorContext(res.error(), "feature") == "component_property_subset");
+        FGL_CHECK(errorContext(res.error(), "property") == "maxParticles");
+    }
+
+    // Unsupported UITransform widgetType rejected.
+    {
+        fabgl::Scene scene("BadUiWidget",
+                           fabgl::SceneGuid::fromStableName("tests.esp32.bad-ui-widget.scene"));
+        auto e = scene.createEntity("Ui");
+        FGL_CHECK(e);
+        auto* u = addBuiltin(*e.value(), registry, "UITransform");
+        FGL_CHECK(u->set("widgetType", std::int64_t{1}));
+        auto res = fabgl::project::validateEsp32TargetCapabilities(manifest, scene);
+        FGL_CHECK(!res);
+        FGL_CHECK(errorContext(res.error(), "feature") == "component_property_subset");
+        FGL_CHECK(errorContext(res.error(), "property") == "widgetType");
+    }
+
+    // Non-zero UITransform anchors rejected.
+    {
+        fabgl::Scene scene("BadUiAnchor",
+                           fabgl::SceneGuid::fromStableName("tests.esp32.bad-ui-anchor.scene"));
+        auto e = scene.createEntity("Ui");
+        FGL_CHECK(e);
+        auto* u = addBuiltin(*e.value(), registry, "UITransform");
+        FGL_CHECK(u->set("widgetType", std::int64_t{0}));
+        FGL_CHECK(u->set("anchorMaximum", fabgl::Vec2{1.0F, 0.0F}));
+        auto res = fabgl::project::validateEsp32TargetCapabilities(manifest, scene);
+        FGL_CHECK(!res);
+        FGL_CHECK(errorContext(res.error(), "feature") == "component_property_subset");
+        FGL_CHECK(errorContext(res.error(), "property") == "anchors");
+    }
 }

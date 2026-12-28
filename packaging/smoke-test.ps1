@@ -73,7 +73,7 @@ function Invoke-StagedHelp {
 function Invoke-NativeChecked {
     param(
         [Parameter(Mandatory = $true)][string]$Program,
-        [Parameter(Mandatory = $true)][string[]]$Arguments,
+        [string[]]$Arguments = @(),
         [Parameter(Mandatory = $true)][string]$Description
     )
 

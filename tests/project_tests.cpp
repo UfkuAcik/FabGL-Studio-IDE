@@ -730,14 +730,17 @@ FGL_TEST(project_prepare_and_esp32_export_share_canonical_crop_resize_and_storag
                                                          joinTestPath(temporary.path(), "Prepared"),
                                                          fabgl::project::ProjectPrepareTarget::Pc);
     FGL_CHECK(prepared && prepared.value().importedAssetCount == 1U);
-    auto preparedImage = fabgl::assets::decodeIndexedImage(
-        readTestBytes(joinTestPath(temporary.path(), "Prepared/project/Assets/Frames.bmp")));
+    auto preparedImageBytes =
+        readTestBytes(joinTestPath(temporary.path(), "Prepared/project/Assets/Frames.bmp"));
+    auto preparedImage = fabgl::assets::decodeIndexedImage(preparedImageBytes);
     FGL_CHECK(preparedImage && preparedImage.value().width == 2 &&
               preparedImage.value().height == 2);
 
     const auto exportRoot = joinTestPath(temporary.path(), "Export/ImageSketch");
     auto exported = fabgl::project::exportEsp32Project(projectPath, templateRoot, exportRoot);
     FGL_CHECK(exported && exported.value().assetCount == 1U);
+    FGL_CHECK(exported.value().externalAssetCount == 1U);
+    FGL_CHECK(exported.value().externalPayloadSize > 0U);
     auto pack = fabgl::assets::inspectPack(
         readTestBytes(joinTestPath(exportRoot, "ProjectPayload.fglpak")));
     FGL_CHECK(pack);
@@ -750,17 +753,71 @@ FGL_TEST(project_prepare_and_esp32_export_share_canonical_crop_resize_and_storag
     const auto* envelope = pack.value().bytes.data() + asset->offset;
     const auto pathLength =
         static_cast<std::size_t>(envelope[6]) | (static_cast<std::size_t>(envelope[7]) << 8U);
-    FGL_CHECK(pathLength <= asset->size - 8U);
-    const auto imageOffset = static_cast<std::size_t>(asset->offset) + 8U + pathLength;
-    const auto imageSize = static_cast<std::size_t>(asset->size) - 8U - pathLength;
+    FGL_CHECK(asset->size == 8U + pathLength);
+
+    auto externalPack = fabgl::assets::inspectPack(
+        readTestBytes(joinTestPath(exportRoot, "ProjectAssets.fglpak")));
+    FGL_CHECK(externalPack);
+    const auto externalAsset = std::find_if(
+        externalPack.value().index.cbegin(), externalPack.value().index.cend(),
+        [imageGuid](const auto& entry) {
+            return entry.guid == imageGuid && entry.typeId == fabgl::project::Esp32AssetPayloadType;
+        });
+    FGL_CHECK(externalAsset != externalPack.value().index.cend());
+    FGL_CHECK(externalAsset->storage == fabgl::assets::StorageClass::Sd &&
+              externalAsset->size > 8U);
+    const auto* externalEnvelope = externalPack.value().bytes.data() + externalAsset->offset;
+    const auto externalPathLength = static_cast<std::size_t>(externalEnvelope[6]) |
+                                    (static_cast<std::size_t>(externalEnvelope[7]) << 8U);
+    FGL_CHECK(externalPathLength <= externalAsset->size - 8U);
+    const auto imageOffset =
+        static_cast<std::size_t>(externalAsset->offset) + 8U + externalPathLength;
+    const auto imageSize =
+        static_cast<std::size_t>(externalAsset->size) - 8U - externalPathLength;
     std::vector<std::uint8_t> encodedImage(
-        pack.value().bytes.begin() +
+        externalPack.value().bytes.begin() +
             static_cast<std::vector<std::uint8_t>::difference_type>(imageOffset),
-        pack.value().bytes.begin() +
+        externalPack.value().bytes.begin() +
             static_cast<std::vector<std::uint8_t>::difference_type>(imageOffset + imageSize));
+    FGL_CHECK(encodedImage == preparedImageBytes);
     auto exportedImage = fabgl::assets::decodeIndexedImage(encodedImage);
     FGL_CHECK(exportedImage && exportedImage.value().width == 2 &&
               exportedImage.value().height == 2);
+
+    // Verify flash target embeds the compiled 2x2 FGLI directly in ProjectPayload.fglpak.
+    manifest.assets.front().esp32Target = fabgl::assets::AssetTarget::Esp32Flash;
+    auto flashManifestText = fabgl::project::serializeManifest(manifest);
+    FGL_CHECK(flashManifestText);
+    writeTestText(projectPath, flashManifestText.value());
+    const auto flashExportRoot = joinTestPath(temporary.path(), "Export/ImageFlashSketch");
+    auto flashExported =
+        fabgl::project::exportEsp32Project(projectPath, templateRoot, flashExportRoot);
+    FGL_CHECK(flashExported && flashExported.value().assetCount == 1U);
+    FGL_CHECK(flashExported.value().externalAssetCount == 0U);
+    auto flashPack = fabgl::assets::inspectPack(
+        readTestBytes(joinTestPath(flashExportRoot, "ProjectPayload.fglpak")));
+    FGL_CHECK(flashPack);
+    const auto flashAsset = std::find_if(
+        flashPack.value().index.cbegin(), flashPack.value().index.cend(),
+        [imageGuid](const auto& entry) {
+            return entry.guid == imageGuid && entry.typeId == fabgl::project::Esp32AssetPayloadType;
+        });
+    FGL_CHECK(flashAsset != flashPack.value().index.cend());
+    FGL_CHECK(flashAsset->storage == fabgl::assets::StorageClass::Flash && flashAsset->size > 8U);
+    const auto* flashEnvelope = flashPack.value().bytes.data() + flashAsset->offset;
+    const auto flashPathLength = static_cast<std::size_t>(flashEnvelope[6]) |
+                                 (static_cast<std::size_t>(flashEnvelope[7]) << 8U);
+    const auto flashOffset = static_cast<std::size_t>(flashAsset->offset) + 8U + flashPathLength;
+    const auto flashSize = static_cast<std::size_t>(flashAsset->size) - 8U - flashPathLength;
+    std::vector<std::uint8_t> flashEncodedImage(
+        flashPack.value().bytes.begin() +
+            static_cast<std::vector<std::uint8_t>::difference_type>(flashOffset),
+        flashPack.value().bytes.begin() +
+            static_cast<std::vector<std::uint8_t>::difference_type>(flashOffset + flashSize));
+    FGL_CHECK(flashEncodedImage == preparedImageBytes);
+    auto flashDecodedImage = fabgl::assets::decodeIndexedImage(flashEncodedImage);
+    FGL_CHECK(flashDecodedImage && flashDecodedImage.value().width == 2 &&
+              flashDecodedImage.value().height == 2);
 #else
     FGL_CHECK(true);
 #endif
@@ -860,10 +917,10 @@ FGL_TEST(esp32_export_rejects_unported_scene_components_and_visual_script_assets
     FGL_CHECK(fabgl::registerBuiltinComponentTypes(registry));
     fabgl::Scene scene("Host Only Component",
                        fabgl::SceneGuid::fromStableName("tests.esp32-export.capability.scene"));
-    auto entity = scene.createEntity("Physics Entity");
+    auto entity = scene.createEntity("Audio Entity");
     FGL_CHECK(entity);
-    auto collider = fabgl::createBuiltinDataComponent(registry, "Collider2D");
-    FGL_CHECK(collider && entity.value()->addComponent(std::move(collider.value())));
+    auto audioSource = fabgl::createBuiltinDataComponent(registry, "AudioSource");
+    FGL_CHECK(audioSource && entity.value()->addComponent(std::move(audioSource.value())));
     auto sceneText = fabgl::SceneSerializer::serialize(scene);
     FGL_CHECK(sceneText);
 

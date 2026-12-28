@@ -1,5 +1,7 @@
 #include "test_harness.h"
 
+#include <FirmwareLifecycle.h>
+#include <LifecycleScheduler.h>
 #include <ProjectRuntime.h>
 #include <ProjectSaveRuntime.h>
 #include <ProjectScriptRuntime.h>
@@ -9,6 +11,7 @@
 #include <fabgl/reflection/reflection.h>
 #include <fabgl/rendering/racer_track.h>
 #include <fabgl/rendering/raycast_map_asset.h>
+#include <fabgl/runtime/engine_loop.h>
 #include <fabgl/scene/builtin_components.h>
 #include <fabgl/scene/entity.h>
 #include <fabgl/scene/scene.h>
@@ -673,4 +676,357 @@ FGL_TEST(esp32_runtime_rejects_corrupt_pack_before_reading_scene) {
                                                   failure));
     FGL_CHECK(failure.code == fabgl_project_runtime::ErrorCode::InvalidPack);
     FGL_CHECK(!runtime.loaded);
+}
+
+namespace {
+
+struct ParityTrace final {
+    std::vector<fabgl_lifecycle::Phase> phases;
+    bool failSceneLoading = false;
+    bool closeCalled = false;
+};
+
+struct ExternalStreamFixture final {
+    const std::vector<std::uint8_t>* bytes = nullptr;
+    bool* inAllowedPhase = nullptr;
+    std::size_t readCalls = 0U;
+    std::size_t disallowedReadCalls = 0U;
+    std::size_t audioChecks = 0U;
+    std::size_t renderChecks = 0U;
+    std::size_t openCalls = 0U;
+    std::size_t closeCalls = 0U;
+    bool failSceneLoading = false;
+    fabgl_firmware_lifecycle::RuntimeController<VectorReader, 2048U>* controller = nullptr;
+    const fabgl_project_runtime::RuntimeProject* runtime = nullptr;
+    fabgl_project_runtime::Guid spriteGuid{};
+    bool spriteDecodedInRender = false;
+};
+
+std::size_t readExternalFixture(void* context, const std::size_t offset, std::uint8_t* output,
+                                const std::size_t count) noexcept {
+    auto& self = *static_cast<ExternalStreamFixture*>(context);
+    ++self.readCalls;
+    if (self.inAllowedPhase != nullptr && !*self.inAllowedPhase)
+        ++self.disallowedReadCalls;
+    if (self.bytes == nullptr || offset > self.bytes->size() ||
+        count > self.bytes->size() - offset) {
+        return 0U;
+    }
+    std::memcpy(output, self.bytes->data() + offset, count);
+    return count;
+}
+
+bool openExternalFixture(void* context, fabgl_bounded_storage::Source& source) noexcept {
+    auto& self = *static_cast<ExternalStreamFixture*>(context);
+    ++self.openCalls;
+    if (self.bytes == nullptr || self.bytes->empty())
+        return false;
+    source.context = &self;
+    source.size = self.bytes->size();
+    source.read = &readExternalFixture;
+    return true;
+}
+
+void closeExternalFixture(void* context) noexcept {
+    auto& self = *static_cast<ExternalStreamFixture*>(context);
+    ++self.closeCalls;
+}
+
+void phaseTraceParity(void* context, const fabgl_lifecycle::Phase phase, double) noexcept {
+    static_cast<ParityTrace*>(context)->phases.push_back(phase);
+}
+
+bool maybeFailPersistence(void* context) noexcept {
+    return !static_cast<ParityTrace*>(context)->failSceneLoading;
+}
+
+void phaseTraceClose(void* context) noexcept {
+    static_cast<ParityTrace*>(context)->closeCalled = true;
+}
+
+} // namespace
+
+FGL_TEST(esp32_firmware_lifecycle_matches_desktop_engine_loop_phase_order_clamping_and_failure) {
+    fabgl::Scene scene("Parity", fabgl::SceneGuid::fromStableName("tests.esp32.parity.scene"));
+    FGL_CHECK(scene.createEntity("Entity"));
+    auto sceneText = fabgl::SceneSerializer::serialize(scene);
+    FGL_CHECK(sceneText);
+    fabgl::project::Manifest manifest;
+    manifest.projectGuid = fabgl::AssetGuid::fromStableName("tests.esp32.parity.project").toString();
+    manifest.name = "Lifecycle Parity";
+    auto manifestText = fabgl::project::serializeManifest(manifest);
+    FGL_CHECK(manifestText);
+    std::vector<fabgl::assets::PackInput> inputs;
+    inputs.push_back({fabgl::AssetGuid::fromStableName("tests.esp32.parity.manifest"),
+                      fabgl::project::Esp32ManifestPayloadType,
+                      fabgl::assets::StorageClass::Flash,
+                      {manifestText.value().begin(), manifestText.value().end()}});
+    inputs.push_back({fabgl::AssetGuid::fromStableName("tests.esp32.parity.scene-payload"),
+                      fabgl::project::Esp32ScenePayloadType,
+                      fabgl::assets::StorageClass::Flash,
+                      {sceneText.value().begin(), sceneText.value().end()}});
+    auto pack = fabgl::assets::buildPack(std::move(inputs));
+    FGL_CHECK(pack);
+    const auto payloadChecksum =
+        fabgl::assets::checksum64(pack.value().bytes.data(), pack.value().bytes.size());
+    VectorReader embedded{&pack.value().bytes};
+
+    // Normal and clamped frame sequence on desktop EngineLoop.
+    std::vector<fabgl_lifecycle::Phase> desktopPhases;
+    fabgl::EngineLoopConfig desktopConfig;
+    desktopConfig.fixedStepSeconds = 1.0 / 60.0;
+    desktopConfig.maximumFrameDeltaSeconds = 0.25;
+    desktopConfig.maximumCatchUpSteps = 5U;
+    fabgl::EngineLoop desktopLoop(desktopConfig);
+    fabgl::EngineLoopCallbacks desktopCallbacks;
+    const auto record = [&desktopPhases](const fabgl_lifecycle::Phase phase) {
+        desktopPhases.push_back(phase);
+        return fabgl::Result<void>::success();
+    };
+    desktopCallbacks.initialize = [&]() { return record(fabgl_lifecycle::Phase::Initialization); };
+    desktopCallbacks.loadResources = [&]() { return record(fabgl_lifecycle::Phase::ResourceLoading); };
+    desktopCallbacks.loadScene = [&]() { return record(fabgl_lifecycle::Phase::SceneLoading); };
+    desktopCallbacks.fixedUpdate = [&](double) { return record(fabgl_lifecycle::Phase::FixedUpdate); };
+    desktopCallbacks.physicsUpdate = [&](double) { return record(fabgl_lifecycle::Phase::PhysicsUpdate); };
+    desktopCallbacks.variableUpdate = [&](double) { return record(fabgl_lifecycle::Phase::VariableUpdate); };
+    desktopCallbacks.aiUpdate = [&](double) { return record(fabgl_lifecycle::Phase::AiUpdate); };
+    desktopCallbacks.animationUpdate = [&](double) { return record(fabgl_lifecycle::Phase::AnimationUpdate); };
+    desktopCallbacks.audioUpdate = [&](double) { return record(fabgl_lifecycle::Phase::AudioUpdate); };
+    desktopCallbacks.assetStreamingUpdate = [&](double) { return record(fabgl_lifecycle::Phase::AssetStreaming); };
+    desktopCallbacks.renderSubmission = [&](double) { return record(fabgl_lifecycle::Phase::RenderSubmission); };
+    desktopCallbacks.render = [&]() { return record(fabgl_lifecycle::Phase::Rendering); };
+    desktopCallbacks.present = [&]() { return record(fabgl_lifecycle::Phase::Present); };
+    desktopCallbacks.shutdown = [&]() { desktopPhases.push_back(fabgl_lifecycle::Phase::Shutdown); };
+    desktopLoop.setCallbacks(desktopCallbacks);
+    FGL_CHECK(desktopLoop.initialize());
+    auto desktopNormal = desktopLoop.tick(1.0 / 60.0);
+    FGL_CHECK(desktopNormal);
+    auto desktopClamped = desktopLoop.tick(0.5);
+    FGL_CHECK(desktopClamped);
+    desktopLoop.shutdown();
+
+    // Identical sequence on firmware RuntimeController.
+    ParityTrace firmwareTrace;
+    fabgl_lifecycle::Config firmwareConfig;
+    firmwareConfig.fixedStepSeconds = 1.0 / 60.0;
+    firmwareConfig.maximumFrameDeltaSeconds = 0.25;
+    firmwareConfig.maximumCatchUpSteps = 5U;
+    fabgl_firmware_lifecycle::RuntimeController<VectorReader, 2048U> controller;
+    fabgl_project_runtime::RuntimeProject runtime;
+    fabgl_project_scripts::Runtime scripts;
+    fabgl_project_runtime::Failure failure;
+    fabgl_firmware_lifecycle::ExternalPackExpectation noExternal;
+    fabgl_firmware_lifecycle::Callbacks callbacks;
+    callbacks.context = &firmwareTrace;
+    callbacks.onPhaseTrace = &phaseTraceParity;
+    callbacks.onBindPersistence = &maybeFailPersistence;
+    callbacks.onCloseExternalPack = &phaseTraceClose;
+    FGL_CHECK(controller.initialize(firmwareConfig, embedded, 0U, payloadChecksum,
+                                    pack.value().buildChecksum, "olimex-esp32-sbc-fabgl-revb",
+                                    noExternal, runtime, scripts, nullptr, false, callbacks,
+                                    failure));
+    const auto fwNormal = controller.tick(1.0 / 60.0);
+    FGL_CHECK(fwNormal.ok);
+    const auto fwClamped = controller.tick(0.5);
+    FGL_CHECK(fwClamped.ok);
+    controller.shutdown();
+
+    FGL_CHECK(desktopPhases == firmwareTrace.phases);
+    FGL_CHECK(desktopNormal.value().fixedUpdateCount == fwNormal.frame.fixedUpdateCount);
+    FGL_CHECK(desktopClamped.value().frameDeltaClamped == fwClamped.frame.frameDeltaClamped);
+    FGL_CHECK(desktopClamped.value().fixedUpdateCount == fwClamped.frame.fixedUpdateCount);
+    FGL_CHECK(desktopClamped.value().droppedFixedUpdateCount ==
+              fwClamped.frame.droppedFixedUpdateCount);
+
+    // SceneLoading failure must automatically invoke Shutdown.
+    ParityTrace failingTrace;
+    failingTrace.failSceneLoading = true;
+    fabgl_project_runtime::RuntimeProject failingRuntime;
+    fabgl_project_scripts::Runtime failingScripts;
+    fabgl_project_runtime::Failure failingInfo;
+    fabgl_firmware_lifecycle::Callbacks failCallbacks;
+    failCallbacks.context = &failingTrace;
+    failCallbacks.onPhaseTrace = &phaseTraceParity;
+    failCallbacks.onBindPersistence = &maybeFailPersistence;
+    failCallbacks.onCloseExternalPack = &phaseTraceClose;
+    FGL_CHECK(!controller.initialize(firmwareConfig, embedded, 0U, payloadChecksum,
+                                     pack.value().buildChecksum, "olimex-esp32-sbc-fabgl-revb",
+                                     noExternal, failingRuntime, failingScripts, nullptr, false,
+                                     failCallbacks, failingInfo));
+    FGL_CHECK(controller.lastOutcome().failedPhase == fabgl_lifecycle::Phase::SceneLoading);
+    FGL_CHECK(failingTrace.closeCalled);
+    FGL_CHECK(!failingTrace.phases.empty() &&
+              failingTrace.phases.back() == fabgl_lifecycle::Phase::Shutdown);
+}
+
+FGL_TEST(esp32_firmware_lifecycle_steps_physics_particles_and_streams_sd_assets_with_zero_hot_path_io) {
+    const auto spriteGuid = fabgl::AssetGuid::fromStableName("tests.esp32.stream.sprite");
+    fabgl::assets::IndexedImage image;
+    image.width = 4;
+    image.height = 4;
+    image.palette = {{0U, 0U, 0U, 0U}, {255U, 128U, 32U, 255U}};
+    image.indices.assign(16U, 1U);
+    image.transparentIndex = 0U;
+    const auto imageBytes = fabgl::assets::encodeIndexedImage(image);
+    FGL_CHECK(!imageBytes.empty());
+
+    fabgl::ReflectionRegistry registry;
+    FGL_CHECK(fabgl::registerBuiltinComponentTypes(registry));
+    fabgl::Scene scene("Stream Scene",
+                       fabgl::SceneGuid::fromStableName("tests.esp32.stream.scene"));
+    auto box = scene.createEntity("Box");
+    auto floor = scene.createEntity("Floor");
+    auto emitterEntity = scene.createEntity("Particles");
+    auto uiEntity = scene.createEntity("Hud");
+    FGL_CHECK(box && floor && emitterEntity && uiEntity);
+    box.value()->transform().setLocalPosition({20.0F, 10.0F, 0.0F});
+    auto* sprite = addBuiltin(*box.value(), registry, "SpriteRenderer");
+    FGL_CHECK(sprite->set("sprite", spriteGuid));
+    auto* boxCollider = addBuiltin(*box.value(), registry, "Collider2D");
+    FGL_CHECK(boxCollider->set("size", fabgl::Vec2{4.0F, 4.0F}));
+    auto* boxBody = addBuiltin(*box.value(), registry, "Rigidbody2D");
+    FGL_CHECK(boxBody->set("bodyType", std::int64_t{2}));
+    FGL_CHECK(boxBody->set("gravityScale", 1.0));
+
+    floor.value()->transform().setLocalPosition({20.0F, 14.5F, 0.0F});
+    auto* floorCollider = addBuiltin(*floor.value(), registry, "Collider2D");
+    FGL_CHECK(floorCollider->set("size", fabgl::Vec2{40.0F, 4.0F}));
+    auto* floorBody = addBuiltin(*floor.value(), registry, "Rigidbody2D");
+    FGL_CHECK(floorBody->set("bodyType", std::int64_t{0}));
+
+    emitterEntity.value()->transform().setLocalPosition({50.0F, 50.0F, 0.0F});
+    auto* emitter = addBuiltin(*emitterEntity.value(), registry, "ParticleEmitter");
+    FGL_CHECK(emitter->set("rate", 10.0));
+    FGL_CHECK(emitter->set("burstOnStart", std::uint64_t{4}));
+    FGL_CHECK(emitter->set("maxParticles", std::uint64_t{16}));
+    FGL_CHECK(emitter->set("lifetime", 2.0));
+
+    auto* ui = addBuiltin(*uiEntity.value(), registry, "UITransform");
+    FGL_CHECK(ui->set("widgetType", std::int64_t{2}));
+    FGL_CHECK(ui->set("text", std::string("SCORE")));
+
+    auto sceneText = fabgl::SceneSerializer::serialize(scene);
+    FGL_CHECK(sceneText);
+
+    fabgl::project::Manifest manifest;
+    manifest.projectGuid =
+        fabgl::AssetGuid::fromStableName("tests.esp32.stream.project").toString();
+    manifest.name = "Stream Test";
+    manifest.assets = {{spriteGuid, "Assets/Box.fgli", "image"}};
+    auto manifestText = fabgl::project::serializeManifest(manifest);
+    FGL_CHECK(manifestText);
+
+    // Embedded pack has SD placeholder (empty content); external pack has real FGLI bytes.
+    std::vector<fabgl::assets::PackInput> embeddedInputs;
+    embeddedInputs.push_back({fabgl::AssetGuid::fromStableName("tests.esp32.stream.manifest"),
+                              fabgl::project::Esp32ManifestPayloadType,
+                              fabgl::assets::StorageClass::Flash,
+                              {manifestText.value().begin(), manifestText.value().end()}});
+    embeddedInputs.push_back({fabgl::AssetGuid::fromStableName("tests.esp32.stream.scene-payload"),
+                              fabgl::project::Esp32ScenePayloadType,
+                              fabgl::assets::StorageClass::Flash,
+                              {sceneText.value().begin(), sceneText.value().end()}});
+    embeddedInputs.push_back({spriteGuid, fabgl::project::Esp32AssetPayloadType,
+                              fabgl::assets::StorageClass::Sd,
+                              wrapped("Assets/Box.fgli", {})});
+    auto embeddedPack = fabgl::assets::buildPack(std::move(embeddedInputs));
+    FGL_CHECK(embeddedPack);
+    const auto embeddedChecksum = fabgl::assets::checksum64(embeddedPack.value().bytes.data(),
+                                                            embeddedPack.value().bytes.size());
+
+    std::vector<fabgl::assets::PackInput> externalInputs;
+    externalInputs.push_back({spriteGuid, fabgl::project::Esp32AssetPayloadType,
+                              fabgl::assets::StorageClass::Sd,
+                              wrapped("Assets/Box.fgli", imageBytes)});
+    auto externalPack = fabgl::assets::buildPack(std::move(externalInputs));
+    FGL_CHECK(externalPack);
+    const auto externalChecksum = fabgl::assets::checksum64(externalPack.value().bytes.data(),
+                                                            externalPack.value().bytes.size());
+
+    VectorReader embeddedReader{&embeddedPack.value().bytes};
+    fabgl_project_runtime::RuntimeProject runtime;
+    fabgl_project_scripts::Runtime scripts;
+    fabgl_project_runtime::Failure failure;
+    fabgl_firmware_lifecycle::RuntimeController<VectorReader, 2048U> controller;
+
+    bool inAllowedPhase = false;
+    ExternalStreamFixture fixture;
+    fixture.bytes = &externalPack.value().bytes;
+    fixture.inAllowedPhase = &inAllowedPhase;
+    fixture.controller = &controller;
+    fixture.runtime = &runtime;
+    FGL_CHECK(fabgl_project_runtime::detail::parseGuidText(spriteGuid.toString().c_str(),
+                                                           fixture.spriteGuid));
+
+    fabgl_firmware_lifecycle::ExternalPackExpectation externalExpectation;
+    externalExpectation.expectedAssetCount = 1U;
+    externalExpectation.expectedPayloadChecksum = externalChecksum;
+    externalExpectation.expectedBuildChecksum = externalPack.value().buildChecksum;
+
+    fabgl_firmware_lifecycle::Callbacks callbacks;
+    callbacks.context = &fixture;
+    callbacks.onOpenExternalPack = &openExternalFixture;
+    callbacks.onCloseExternalPack = &closeExternalFixture;
+    callbacks.onPhaseTrace = [](void* context, const fabgl_lifecycle::Phase phase,
+                                double) noexcept {
+        auto& state = *static_cast<ExternalStreamFixture*>(context);
+        *state.inAllowedPhase = (phase == fabgl_lifecycle::Phase::ResourceLoading ||
+                                 phase == fabgl_lifecycle::Phase::AssetStreaming);
+    };
+    callbacks.onAudioUpdate = [](void* context, double) noexcept {
+        auto& state = *static_cast<ExternalStreamFixture*>(context);
+        ++state.audioChecks;
+        return !state.controller->externalReader().accessAllowed();
+    };
+    callbacks.onRender = [](void* context) noexcept {
+        auto& state = *static_cast<ExternalStreamFixture*>(context);
+        ++state.renderChecks;
+        if (state.controller->externalReader().accessAllowed())
+            return false;
+        const auto readsBefore = state.readCalls;
+        if (state.controller->spritePrefetched(0U)) {
+            fabgl_project_runtime::IndexedImageView view;
+            fabgl_project_runtime::Failure viewFailure;
+            state.spriteDecodedInRender = fabgl_project_runtime::inspectIndexedImage(
+                state.controller->routedReader(), *state.runtime, state.spriteGuid, view,
+                viewFailure);
+        }
+        return state.readCalls == readsBefore;
+    };
+
+    fabgl_lifecycle::Config config;
+    FGL_CHECK(controller.initialize(config, embeddedReader, 1U, embeddedChecksum,
+                                    embeddedPack.value().buildChecksum,
+                                    "olimex-esp32-sbc-fabgl-revb", externalExpectation, runtime,
+                                    scripts, nullptr, false, callbacks, failure));
+    FGL_CHECK(controller.externalBound());
+    FGL_CHECK(fixture.openCalls == 1U);
+    FGL_CHECK(!controller.externalReader().accessAllowed());
+
+    const auto startY = runtime.scene.entities[0].y;
+    for (int frame = 0; frame < 30; ++frame)
+        FGL_CHECK(controller.tick(1.0 / 60.0).ok);
+
+    FGL_CHECK(fixture.disallowedReadCalls == 0U);
+    FGL_CHECK(fixture.audioChecks == 30U);
+    FGL_CHECK(fixture.renderChecks == 30U);
+    FGL_CHECK(fixture.spriteDecodedInRender);
+    FGL_CHECK(controller.externalReader().stats().prohibitedMisses == 0U);
+    FGL_CHECK(controller.stats().streamingPrefetchCount == 30U);
+    // Box falls under gravity and stops resting against the floor collider (never passes through).
+    FGL_CHECK(runtime.scene.entities[0].y > startY);
+    FGL_CHECK(runtime.scene.entities[0].y <= 10.6F);
+    // Particle emitter burst + continuous spawns live in the fixed pool.
+    FGL_CHECK(runtime.activeParticleCount() >= 4U);
+
+    // Negative check: attempting to read an uncached offset outside AssetStreaming fails closed.
+    controller.externalReader().invalidate();
+    std::uint8_t byte = 0U;
+    const auto readsBeforeProhibited = fixture.readCalls;
+    FGL_CHECK(!controller.externalReader().read(0U, &byte, 1U));
+    FGL_CHECK(fixture.readCalls == readsBeforeProhibited);
+    FGL_CHECK(controller.externalReader().stats().prohibitedMisses == 1U);
+
+    controller.shutdown();
+    FGL_CHECK(fixture.closeCalls == 1U);
 }

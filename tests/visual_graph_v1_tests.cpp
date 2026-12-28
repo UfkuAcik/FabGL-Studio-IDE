@@ -298,7 +298,7 @@ FGL_TEST(visual_typed_flow_branch_sequence_variables_and_math_execute_with_bound
     FGL_CHECK(oversizedResult.error().code() == ErrorCode::CapacityExceeded);
 
     VisualBytecode nonFinite;
-    nonFinite.constants = {std::numeric_limits<double>::infinity()};
+    nonFinite.constants.push_back(std::numeric_limits<double>::infinity());
     nonFinite.code = {static_cast<std::uint8_t>(VisualOpcode::PushConstant), 0U, 0U,
                       static_cast<std::uint8_t>(VisualOpcode::Return)};
     nonFinite.instructionCount = 2U;

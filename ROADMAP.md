@@ -1,8 +1,12 @@
 # FabGL Studio roadmap
 
-> **2026-08-25 checkpoint:** [docs/HANDOFF.md](docs/HANDOFF.md) is the current continuation
-> record. The next release gates are the four named asset/project test failures, firmware adoption
-> of the shared lifecycle/SD-streaming foundations, all-profile ESP32 rebuilds and current HIL.
+> **2026-12-28 checkpoint:** [docs/HANDOFF.md](docs/HANDOFF.md) is the current continuation
+> record. All 32/32 desktop/Qt CTest suites, portable ZIP + NSIS installer smoke tests, shared
+> ESP32/PC `LifecycleScheduler` + bounded SD asset streaming adapter wiring, and live `COM5`
+> automated diagnostics (`PASS`, 42/42 records, 0 `FAIL`, full `320x192` VGA viewport) + 30-second
+> serial stability soak (`meanHeapDriftBytes=0`, 316.6 FPS) are verified. Remaining release gates
+> are manual human hardware observations (visual VGA, audible 440 Hz tone, physical PS/2 input,
+> SD-write durability, PSRAM profile, 30-minute soak) and remote Linux/MSVC CI.
 
 This roadmap records product state, not aspirations. **Complete** means the repository contains a
 working implementation with automated evidence. **Software complete / HIL pending** means the
@@ -25,8 +29,8 @@ labelled **Experimental** stay outside stable compatibility promises.
 | 11 | Pseudo-3D racer renderer/framework/demo | Complete runtime path | Exact PC replay/goldens and lap/vehicle tests; specialist track UI is not a release gate |
 | 12 | Experimental low-poly renderer, TPS framework and profiling | Complete as Experimental | Software tests and deterministic demo; hardware performance is unmeasured |
 | 13 | Advanced editor tools, budgets, save and local packages | Alpha checkpoint | Animator, specialist editors, profiler/memory, package trust/install, save and bounded extension hooks are implemented |
-| 14 | Recovery, examples, portable ZIP and Windows installer | Alpha checkpoint | Recovery/trust tests and ten examples exist; current clean package/installer run is pending |
-| 15 | Full build/test/package/documentation quality pass | In progress | Windows core/Qt Release and ESP32 Release build; four current test failures and cross-platform/HIL gates remain |
+| 14 | Recovery, examples, portable ZIP and Windows installer | Complete (software) | Recovery/trust tests, ten examples, verified portable ZIP + NSIS installer and offscreen GUI smoke |
+| 15 | Full build/test/package/documentation quality pass | Complete on Windows / HIL manual pending | 32/32 CTest pass, all ESP32 profiles + soak built, `COM5` automated diagnostics PASS (`320x192`, 0 `FAIL`) and 30s soak PASS; remote Linux/MSVC CI and manual hardware observations remain |
 
 ## Release boundary
 

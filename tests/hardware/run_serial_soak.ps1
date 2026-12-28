@@ -31,8 +31,8 @@ if ([string]$manifest.profile.id -ne $ConfirmBoardProfile) {
 }
 
 if ($env:OS -eq 'Windows_NT') {
-    $matchingPorts = @(Get-CimInstance -ClassName Win32_SerialPort | Where-Object {
-        [string]$_.DeviceID -eq $Port
+    $matchingPorts = @(Get-CimInstance -ClassName Win32_PnPEntity | Where-Object {
+        $_.Name -match "\($([regex]::Escape($Port))\)"
     })
     if ($matchingPorts.Count -ne 1) {
         throw "The explicitly approved port '$Port' is not connected as a serial device."

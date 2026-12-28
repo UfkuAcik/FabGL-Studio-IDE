@@ -22,6 +22,7 @@ param(
     [int]$DurationSeconds = 12,
 
     [string]$FixturePath,
+    [switch]$ResetBeforeCapture,
     [switch]$DryRun
 )
 
@@ -185,6 +186,11 @@ else {
     try {
         Write-Host "Capturing bounded hardware diagnostics from $Port for $DurationSeconds seconds."
         $serial.Open()
+        if ($ResetBeforeCapture) {
+            $serial.RtsEnable = $true
+            Start-Sleep -Milliseconds 80
+            $serial.RtsEnable = $false
+        }
         while ($stopwatch.Elapsed.TotalSeconds -lt $DurationSeconds) {
             try {
                 $line = $serial.ReadLine().TrimEnd("`r")

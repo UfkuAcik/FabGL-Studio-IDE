@@ -725,6 +725,15 @@ $payload = if ($ProjectPath) {
 else {
     $null
 }
+$externalAssetsPack = $null
+if ($ProjectPath) {
+    $stagedExternalPack = Join-Path $SketchDirectory 'ProjectAssets.fglpak'
+    if (Test-Path -LiteralPath $stagedExternalPack -PathType Leaf) {
+        $copiedExternalPack = Join-Path $binaryDirectory 'ProjectAssets.fglpak'
+        Copy-Item -LiteralPath $stagedExternalPack -Destination $copiedExternalPack -Force
+        $externalAssetsPack = Get-Item -LiteralPath $copiedExternalPack
+    }
+}
 $summary = [ordered]@{
     schemaVersion = 2
     success = $true
@@ -757,6 +766,12 @@ $summary = [ordered]@{
     payloadBytes = if ($payload) { [uint64]$payload.Length } else { $null }
     payloadSha256 = if ($payload) {
         (Get-FileHash -LiteralPath $payload.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    else { $null }
+    externalAssetsPack = if ($externalAssetsPack) { $externalAssetsPack.FullName } else { $null }
+    externalAssetsPackBytes = if ($externalAssetsPack) { [uint64]$externalAssetsPack.Length } else { $null }
+    externalAssetsPackSha256 = if ($externalAssetsPack) {
+        (Get-FileHash -LiteralPath $externalAssetsPack.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     }
     else { $null }
     binary = $primaryBinary.FullName

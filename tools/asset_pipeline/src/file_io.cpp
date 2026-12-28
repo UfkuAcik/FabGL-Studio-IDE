@@ -167,12 +167,24 @@ Result<void> writeBinaryFileAtomic(const std::string& utf8Path,
     if (!temporary) {
         return Result<void>::failure(temporary.error());
     }
-    const auto handle = CreateFileW(temporary.value().c_str(), GENERIC_WRITE, 0, nullptr,
-                                    CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE handle = INVALID_HANDLE_VALUE;
+    DWORD openError = ERROR_SUCCESS;
+    for (int attempt = 0; attempt < 24; ++attempt) {
+        handle = CreateFileW(temporary.value().c_str(), GENERIC_WRITE, 0, nullptr,
+                             CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (handle != INVALID_HANDLE_VALUE) {
+            break;
+        }
+        openError = GetLastError();
+        if (openError != ERROR_SHARING_VIOLATION && openError != ERROR_LOCK_VIOLATION) {
+            break;
+        }
+        Sleep(static_cast<DWORD>(std::min(200, 15 * (attempt + 1))));
+    }
     if (handle == INVALID_HANDLE_VALUE) {
         return Result<void>::failure(Error(ErrorCode::IoError, "unable to create temporary output")
                                          .addContext("path", temporaryPath)
-                                         .addContext("win32", std::to_string(GetLastError())));
+                                         .addContext("win32", std::to_string(openError)));
     }
     std::size_t offset = 0;
     while (offset < bytes.size()) {
@@ -198,13 +210,26 @@ Result<void> writeBinaryFileAtomic(const std::string& utf8Path,
                                          .addContext("win32", std::to_string(code)));
     }
     CloseHandle(handle);
-    if (MoveFileExW(temporary.value().c_str(), path.value().c_str(),
-                    MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) == FALSE) {
-        const auto code = GetLastError();
+    bool committed = false;
+    DWORD commitError = ERROR_SUCCESS;
+    for (int attempt = 0; attempt < 24; ++attempt) {
+        if (MoveFileExW(temporary.value().c_str(), path.value().c_str(),
+                        MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) != FALSE) {
+            committed = true;
+            break;
+        }
+        commitError = GetLastError();
+        if (commitError != ERROR_ACCESS_DENIED && commitError != ERROR_SHARING_VIOLATION &&
+            commitError != ERROR_LOCK_VIOLATION) {
+            break;
+        }
+        Sleep(static_cast<DWORD>(std::min(200, 15 * (attempt + 1))));
+    }
+    if (!committed) {
         DeleteFileW(temporary.value().c_str());
         return Result<void>::failure(Error(ErrorCode::IoError, "failed to commit atomic output")
                                          .addContext("path", utf8Path)
-                                         .addContext("win32", std::to_string(code)));
+                                         .addContext("win32", std::to_string(commitError)));
     }
 #else
     {

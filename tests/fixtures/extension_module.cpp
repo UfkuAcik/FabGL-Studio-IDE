@@ -44,6 +44,35 @@ class FixtureExtension final : public fabgl::IExtension {
                                          "fixture could not write its service trace"));
                     }
                 }
+                if (invocation.payload.rfind("{", 0U) == 0U &&
+                    (invocation.operation == "show" || invocation.operation == "refresh" ||
+                     invocation.operation == "hide")) {
+                    if (invocation.operation == "hide") {
+                        return fabgl::Result<std::string>::success("{\"schema\":1}");
+                    }
+                    if (invocation.operation == "refresh" &&
+                        invocation.payload.find("\"triggerInvalid\":true") != std::string::npos) {
+                        return fabgl::Result<std::string>::success(
+                            "{\"schema\":99,\"title\":\"\"}");
+                    }
+                    const std::string status =
+                        invocation.operation == "refresh" ? "Refreshed" : "Opened";
+                    return fabgl::Result<std::string>::success(
+                        "{\"schema\":1,\"title\":\"Fixture Custom Window\",\"fields\":["
+                        "{\"id\":\"status\",\"label\":\"Status\",\"kind\":\"label\",\"value\":\"" +
+                        status +
+                        "\"},"
+                        "{\"id\":\"note\",\"label\":\"Note\",\"kind\":\"text\",\"value\":\"hello\"},"
+                        "{\"id\":\"enabledFlag\",\"label\":\"Enabled\",\"kind\":\"boolean\","
+                        "\"value\":true},"
+                        "{\"id\":\"triggerInvalid\",\"label\":\"Trigger Invalid\","
+                        "\"kind\":\"boolean\",\"value\":false},"
+                        "{\"id\":\"count\",\"label\":\"Count\",\"kind\":\"number\",\"value\":3,"
+                        "\"minimum\":0,\"maximum\":100},"
+                        "{\"id\":\"mode\",\"label\":\"Mode\",\"kind\":\"choice\","
+                        "\"options\":[\"alpha\",\"beta\"],\"value\":\"alpha\"}"
+                        "]}");
+                }
                 return fabgl::Result<std::string>::success(invocation.operation + "|" +
                                                            invocation.payload);
             });

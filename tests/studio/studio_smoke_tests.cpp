@@ -14,6 +14,7 @@
 
 #include <fabgl/scene/entity.h>
 
+#include <local_package_manager.h>
 #include <project_format.h>
 
 #include <QAbstractItemModel>
@@ -123,6 +124,7 @@ class StudioSmokeTests final : public QObject {
     void recoveryManagerRotatesDetectsCorruptionAndRestores();
     void projectTrustAndSafeModeGateExecution();
     void mainWindowAutosaveProvidesDialoglessRecovery();
+    void extensionCustomWindowOpenRefreshHideUnloadAndFailClosed();
 
   private:
     QTemporaryDir m_settingsDirectory;
@@ -479,6 +481,8 @@ void StudioSmokeTests::opensBundledExampleProject() {
     QVERIFY(assetProjects.isValid());
     QString errorMessage;
     fgl::studio::MainWindow window;
+    window.show();
+    QCoreApplication::processEvents();
     QVERIFY2(window.openProjectPath(projectPath, errorMessage), qPrintable(errorMessage));
     QVERIFY(window.windowTitle().contains(QStringLiteral("Empty Project")));
 
@@ -1449,6 +1453,8 @@ void StudioSmokeTests::hierarchyMultiSelectionGroupsDuplicateDeleteReparentAndBo
              qPrintable(errorMessage));
 
     fgl::studio::MainWindow window;
+    window.show();
+    QCoreApplication::processEvents();
     QVERIFY2(window.openProjectPath(projectPath, errorMessage), qPrintable(errorMessage));
     window.resize(1200, 800);
     window.show();
@@ -1891,7 +1897,17 @@ void StudioSmokeTests::studioPlayUsesProjectRuntimeForAnimatorAndInput() {
 
     QTest::keyPress(gameView, Qt::Key_Space);
     QTest::keyRelease(gameView, Qt::Key_Space);
-    QTest::qWait(25);
+    const auto hasAiMetric = [timeline]() {
+        for (int row = 0; row < timeline->rowCount(); ++row) {
+            if (timeline->item(row, 1) != nullptr &&
+                timeline->item(row, 1)->text() == QStringLiteral("pc.ai")) {
+                return true;
+            }
+        }
+        return false;
+    };
+    QVERIFY2(waitForCondition(hasAiMetric, 2000),
+             "Play tick did not record pc.ai profiler timeline metric within 2000ms.");
     QVERIFY(stop->isEnabled());
     QVERIFY(profiler->rowCount() >= 24);
     bool profilerHasAi = false;
@@ -1901,13 +1917,6 @@ void StudioSmokeTests::studioPlayUsesProjectRuntimeForAnimatorAndInput() {
                               profiler->item(row, 0)->text().contains(QStringLiteral("AI")));
     }
     QVERIFY(profilerHasAi);
-    bool foundAiMetric = false;
-    for (int row = 0; row < timeline->rowCount(); ++row) {
-        foundAiMetric =
-            foundAiMetric || (timeline->item(row, 1) != nullptr &&
-                              timeline->item(row, 1)->text() == QStringLiteral("pc.ai"));
-    }
-    QVERIFY(foundAiMetric);
     stop->trigger();
     QVERIFY(!gameView->runtimeInputEnabled());
 }
@@ -2669,6 +2678,157 @@ void StudioSmokeTests::mainWindowAutosaveProvidesDialoglessRecovery() {
     QVERIFY2(window.discardRecovery(recoveries.constFirst().id, errorMessage),
              qPrintable(errorMessage));
     QVERIFY(window.recoveryEntries().isEmpty());
+}
+
+void StudioSmokeTests::extensionCustomWindowOpenRefreshHideUnloadAndFailClosed() {
+#ifndef FGL_TEST_EXTENSION_MODULE
+    QSKIP("The extension test module is required for CustomWindow regression coverage.");
+#else
+    QTemporaryDir temporaryDirectory;
+    QVERIFY(temporaryDirectory.isValid());
+    QString errorMessage;
+    const QString projectDir = QDir(temporaryDirectory.path()).filePath(QStringLiteral("Project"));
+    const QString otherProjectDir =
+        QDir(temporaryDirectory.path()).filePath(QStringLiteral("OtherProject"));
+    QVERIFY(QDir().mkpath(projectDir));
+    QVERIFY(QDir().mkpath(otherProjectDir));
+    const QString projectPath = QDir(projectDir).filePath(QStringLiteral("ExtWin.fglproject"));
+    const QString otherProjectPath =
+        QDir(otherProjectDir).filePath(QStringLiteral("Other.fglproject"));
+    QVERIFY2(createProjectFixture(projectPath, QStringLiteral("Ext Window Project"), errorMessage),
+             qPrintable(errorMessage));
+    QVERIFY2(createProjectFixture(otherProjectPath, QStringLiteral("Other Project"), errorMessage),
+             qPrintable(errorMessage));
+
+    const QString modulePath = QStringLiteral(FGL_TEST_EXTENSION_MODULE);
+    QVERIFY2(QFileInfo(modulePath).isFile(), qPrintable(modulePath));
+    const QString packageDir =
+        QDir(temporaryDirectory.path()).filePath(QStringLiteral("CustomWindowPkg"));
+    const QString moduleFileName = QFileInfo(modulePath).fileName();
+    QVERIFY(QDir().mkpath(QDir(packageDir).filePath(QStringLiteral("bin"))));
+    const QString stagedModule =
+        QDir(packageDir).filePath(QStringLiteral("bin/") + moduleFileName);
+    QVERIFY(QFile::copy(modulePath, stagedModule));
+    const QByteArray manifest =
+        QByteArrayLiteral("schema=2\nid=test.custom-window\ndisplayName=Custom Window Test\n"
+                          "version=1.0.0\nengine=*\nauthor=FabGL Tests\nlicense=MIT\n"
+                          "executable=true\nentry=custom-window:bin/") +
+        moduleFileName.toUtf8() + QByteArrayLiteral("\n");
+    QVERIFY(writeTestFile(QDir(packageDir).filePath(QStringLiteral("fabgl.package")), manifest));
+
+    fabgl::project::LocalPackageInstallOptions installOptions;
+    installOptions.allowExecutable = true;
+    auto installed = fabgl::project::installLocalPackage(
+        projectPath.toStdString(), packageDir.toStdString(), installOptions);
+    QVERIFY2(installed.hasValue(), installed.hasValue() ? "" : installed.error().message().c_str());
+
+    const QString tracePath =
+        QDir(temporaryDirectory.path()).filePath(QStringLiteral("custom-window-trace.log"));
+    const QByteArray previousTrace = qgetenv("FGL_EXTENSION_FIXTURE_SERVICE_TRACE");
+    qputenv("FGL_EXTENSION_FIXTURE_SERVICE_TRACE", QDir::toNativeSeparators(tracePath).toUtf8());
+    struct TraceEnvGuard final {
+        QByteArray previous;
+        ~TraceEnvGuard() {
+            if (previous.isEmpty())
+                qunsetenv("FGL_EXTENSION_FIXTURE_SERVICE_TRACE");
+            else
+                qputenv("FGL_EXTENSION_FIXTURE_SERVICE_TRACE", previous);
+        }
+    } traceGuard{previousTrace};
+
+    fgl::studio::MainWindow window;
+    window.show();
+    QCoreApplication::processEvents();
+    QVERIFY2(window.openProjectPath(projectPath, errorMessage), qPrintable(errorMessage));
+    QVERIFY2(window.setCurrentProjectTrusted(true, errorMessage), qPrintable(errorMessage));
+
+    auto* tree = window.findChild<QTreeWidget*>(QStringLiteral("extensionServiceTree"));
+    auto* invokeButton =
+        window.findChild<QPushButton*>(QStringLiteral("extensionServiceInvokeButton"));
+    QVERIFY(tree != nullptr);
+    QVERIFY(invokeButton != nullptr);
+    QCOMPARE(tree->topLevelItemCount(), 1);
+
+    const auto findCustomDock = [&window]() -> QDockWidget* {
+        for (auto* dock : window.findChildren<QDockWidget*>()) {
+            if (dock->objectName().startsWith(QStringLiteral("extensionCustomWindow.")))
+                return dock;
+        }
+        return nullptr;
+    };
+
+    // Open custom window.
+    tree->setCurrentItem(tree->topLevelItem(0));
+    QVERIFY(invokeButton->isEnabled());
+    invokeButton->click();
+    QDockWidget* dock = findCustomDock();
+    QVERIFY(dock != nullptr);
+    QVERIFY(dock->isVisibleTo(&window));
+    QVERIFY(dock->toggleViewAction()->isChecked());
+    QCOMPARE(dock->windowTitle(), QStringLiteral("Fixture Custom Window"));
+
+    // Edit note field and refresh.
+    auto* noteEditor = dock->findChild<QLineEdit*>(QStringLiteral("extensionField.note"));
+    auto* refreshButton = dock->findChild<QPushButton*>(QStringLiteral("extensionWindowRefresh"));
+    auto* hideButton = dock->findChild<QPushButton*>(QStringLiteral("extensionWindowHide"));
+    QVERIFY(noteEditor != nullptr);
+    QVERIFY(refreshButton != nullptr);
+    QVERIFY(hideButton != nullptr);
+    noteEditor->setText(QStringLiteral("updated-note"));
+    refreshButton->click();
+    dock = findCustomDock();
+    QVERIFY(dock != nullptr);
+    bool sawRefreshedLabel = false;
+    for (auto* label : dock->findChildren<QLabel*>()) {
+        if (label->text() == QStringLiteral("Refreshed"))
+            sawRefreshedLabel = true;
+    }
+    QVERIFY(sawRefreshedLabel);
+
+    // Hide custom window and verify hide hook executed.
+    hideButton = dock->findChild<QPushButton*>(QStringLiteral("extensionWindowHide"));
+    QVERIFY(hideButton != nullptr);
+    hideButton->click();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(findCustomDock() == nullptr);
+    QFile traceFile(tracePath);
+    QVERIFY(traceFile.open(QIODevice::ReadOnly));
+    const QByteArray traceAfterHide = traceFile.readAll();
+    traceFile.close();
+    QVERIFY(traceAfterHide.contains("show|"));
+    QVERIFY(traceAfterHide.contains("refresh|"));
+    QVERIFY(traceAfterHide.contains("hide|"));
+
+    // Re-open custom window, then open a different project (unload) and verify dock closes.
+    tree->setCurrentItem(tree->topLevelItem(0));
+    invokeButton->click();
+    QVERIFY(findCustomDock() != nullptr);
+    QVERIFY2(window.openProjectPath(otherProjectPath, errorMessage), qPrintable(errorMessage));
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QVERIFY(findCustomDock() == nullptr);
+
+    // Re-open original project, trigger invalid refresh descriptor, verify fail-closed disable.
+    QVERIFY2(window.openProjectPath(projectPath, errorMessage), qPrintable(errorMessage));
+    QVERIFY(window.currentProjectTrusted());
+    QCOMPARE(tree->topLevelItemCount(), 1);
+    tree->setCurrentItem(tree->topLevelItem(0));
+    invokeButton->click();
+    dock = findCustomDock();
+    QVERIFY(dock != nullptr);
+    auto* invalidCheck =
+        dock->findChild<QCheckBox*>(QStringLiteral("extensionField.triggerInvalid"));
+    refreshButton = dock->findChild<QPushButton*>(QStringLiteral("extensionWindowRefresh"));
+    QVERIFY(invalidCheck != nullptr);
+    QVERIFY(refreshButton != nullptr);
+    invalidCheck->setChecked(true);
+    refreshButton->click();
+    QVERIFY(tree->topLevelItemCount() == 1);
+    QVERIFY(tree->topLevelItem(0)->isDisabled());
+#endif
 }
 
 } // namespace

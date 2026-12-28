@@ -31,10 +31,30 @@ Semantic Versioning once public releases begin.
   content-bound executable trust.
 - Locked Arduino-ESP32/FabGL profiles, project export, diagnostic firmware, guarded upload and
   serial scripts.
-- A portable allocation-free lifecycle scheduler foundation and deterministic external-SD asset
-  pack/binder primitives. Firmware scheduler adoption and the physical SD streaming adapter remain
-  explicitly partial; ESP32 runtime capacities are gated at 48 entities, 64 assets and 128 live
-  particles to preserve internal-DRAM headroom.
+- A portable allocation-free `LifecycleScheduler` (`platforms/common/LifecycleScheduler.h`) and
+  `FirmwareLifecycle.h` controller wired directly into `platforms/fabgl/firmware/firmware.ino`,
+  binding `ProjectAssetSdAdapter` / `DoubleWindowReader` during `AssetStreaming` (zero physical
+  SD reads in render/audio hot paths), plus bounded particle and runtime-UI rendering.
+- Reclaimed 20,224 B of ESP32 static DRAM without lowering capacities (`48` entities, `64` assets,
+  `128` particles) by compacting `Text<Capacity>::length` to `uint16_t`, validating manifest assets
+  inline during parsing, sizing external SD windows to 64 B when embedded-only (1024 B when SD
+  assets are present), placing save documents in RTC slow memory, and allocating FabGL's `320x192`
+  VGA DMA framebuffer before `SD.begin()`.
+- Dedicated Qt regression coverage for extension `CustomWindow` open, refresh, hide, unload and
+  fail-closed disabling, plus capability subset tests for `Collider2D`, `Rigidbody2D`,
+  `ParticleEmitter` and `UITransform`.
+- Windows `subst` long-path guard for NSIS packaging, opt-in `-ResetBeforeCapture` in
+  `scripts/capture_hardware_diagnostics.ps1`, and `Win32_PnPEntity` CH340 detection in
+  `tests/hardware/run_serial_soak.ps1`.
+
+### Fixed
+
+- Bounded Windows sharing-violation retries in `tools/asset_pipeline/src/file_io.cpp` for atomic
+  file creation and commit, eliminating transient `ERROR_SHARING_VIOLATION` (`win32=32`) failures
+  under parallel CTest runs with real-time antivirus scanning.
+- Optional empty `-Arguments` handling in `packaging/smoke-test.ps1`.
+- Latent `kBuildChecksum` typo in `firmware.ino` soak reload and `#if` guard for standalone
+  diagnostic firmware compilation (`FABGL_STUDIO_HAS_PROJECT_PAYLOAD == 0`).
 - Cross-platform CI, strict-warning/security/replay tests, Qt deployment, portable ZIP and pinned
   NSIS installer flow.
 
