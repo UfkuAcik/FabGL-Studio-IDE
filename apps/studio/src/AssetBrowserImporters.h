@@ -15,8 +15,7 @@ struct AssetBrowserImporterDescriptor final {
     AssetBrowserImporterDescriptor() = default;
     AssetBrowserImporterDescriptor(std::string importerId, std::uint32_t importerVersion,
                                    fabgl::assets::AssetKind assetKind, bool isSupported,
-                                   std::string serviceId = {},
-                                   std::string canonicalSettings = {})
+                                   std::string serviceId = {}, std::string canonicalSettings = {})
         : id(std::move(importerId)), version(importerVersion), kind(assetKind),
           supported(isSupported), extensionServiceId(std::move(serviceId)),
           normalizedSettings(std::move(canonicalSettings)) {}
@@ -30,8 +29,8 @@ struct AssetBrowserImporterDescriptor final {
     std::string normalizedSettings;
 };
 
-[[nodiscard]] AssetBrowserImporterDescriptor
-assetBrowserImporterFor(const QString& relativePath, const QString& type);
+[[nodiscard]] AssetBrowserImporterDescriptor assetBrowserImporterFor(const QString& relativePath,
+                                                                     const QString& type);
 [[nodiscard]] fabgl::Result<fabgl::assets::ImportedAsset>
 importAssetForBrowser(const AssetBrowserImporterDescriptor& descriptor,
                       const fabgl::assets::AssetImportRequest& request, const QString& type);

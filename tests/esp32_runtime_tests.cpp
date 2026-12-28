@@ -54,8 +54,7 @@ std::vector<std::uint8_t> wrapped(const std::string& path,
     return output;
 }
 
-fabgl::DataComponent* addBuiltin(fabgl::Entity& entity,
-                                 const fabgl::ReflectionRegistry& registry,
+fabgl::DataComponent* addBuiltin(fabgl::Entity& entity, const fabgl::ReflectionRegistry& registry,
                                  const char* name) {
     auto component = fabgl::createBuiltinDataComponent(registry, name);
     FGL_CHECK(component);
@@ -71,8 +70,8 @@ fabgl::rendering::RacerTrackAsset testTrack(const fabgl::AssetGuid guid) {
     track.segmentLength = 12.0F;
     track.startSegment = 0U;
     track.finishSegment = 3U;
-    track.weather = {fabgl::rendering::RacerWeatherKind::Clear, 0.0F, 1.0F, 0.0F,
-                     {255U, 255U, 255U, 255U}, 7U};
+    track.weather = {
+        fabgl::rendering::RacerWeatherKind::Clear, 0.0F, 1.0F, 0.0F, {255U, 255U, 255U, 255U}, 7U};
     track.segments.resize(4U);
     track.segments[0].curve = 0.1F;
     track.segments[1].curve = -0.2F;
@@ -136,9 +135,10 @@ struct MemorySaveStorage final {
         return result;
     }
 
-    static fabgl_project_save::StorageStatus
-    readThunk(void* context, const char* path, std::uint8_t* output,
-              const std::size_t capacity, std::size_t* size) noexcept {
+    static fabgl_project_save::StorageStatus readThunk(void* context, const char* path,
+                                                       std::uint8_t* output,
+                                                       const std::size_t capacity,
+                                                       std::size_t* size) noexcept {
         auto& self = *static_cast<MemorySaveStorage*>(context);
         const auto found = self.files.find(path);
         if (found == self.files.end())
@@ -150,9 +150,9 @@ struct MemorySaveStorage final {
         return fabgl_project_save::StorageStatus::Ok;
     }
 
-    static fabgl_project_save::StorageStatus
-    stageThunk(void* context, const char* path, const std::uint8_t* data,
-               const std::size_t size) noexcept {
+    static fabgl_project_save::StorageStatus stageThunk(void* context, const char* path,
+                                                        const std::uint8_t* data,
+                                                        const std::size_t size) noexcept {
         auto& self = *static_cast<MemorySaveStorage*>(context);
         if (self.failStage)
             return fabgl_project_save::StorageStatus::IoFailure;
@@ -160,9 +160,9 @@ struct MemorySaveStorage final {
         return fabgl_project_save::StorageStatus::Ok;
     }
 
-    static fabgl_project_save::StorageStatus
-    commitThunk(void* context, const char* live, const char* temporary,
-                const char* backup) noexcept {
+    static fabgl_project_save::StorageStatus commitThunk(void* context, const char* live,
+                                                         const char* temporary,
+                                                         const char* backup) noexcept {
         auto& self = *static_cast<MemorySaveStorage*>(context);
         const auto staged = self.files.find(temporary);
         if (staged == self.files.end())
@@ -193,11 +193,10 @@ struct MemorySaveStorage final {
         ++self.discarded;
     }
 
-    static fabgl_project_save::StorageStatus removeThunk(void* context,
-                                                         const char* path) noexcept {
+    static fabgl_project_save::StorageStatus removeThunk(void* context, const char* path) noexcept {
         auto& self = *static_cast<MemorySaveStorage*>(context);
         return self.files.erase(path) == 0U ? fabgl_project_save::StorageStatus::NotFound
-                                           : fabgl_project_save::StorageStatus::Ok;
+                                            : fabgl_project_save::StorageStatus::Ok;
     }
 };
 
@@ -211,8 +210,8 @@ fabgl_project_runtime::RuntimeProject saveRuntimeFixture() {
     player.guid = saveTestGuid(33U);
     FGL_CHECK(fabgl_project_save::detail::assignText(player.name, "Player One"));
     player.active = true;
-    player.components = fabgl_project_runtime::Component::Character |
-                        fabgl_project_runtime::Component::Sprite;
+    player.components =
+        fabgl_project_runtime::Component::Character | fabgl_project_runtime::Component::Sprite;
     player.movementMode = 1;
     player.x = 12.5F;
     player.y = -4.0F;
@@ -315,20 +314,31 @@ FGL_TEST(esp32_gameplay_save_round_trips_primitives_vectors_strings_scene_entiti
     Document loaded;
     LoadInfo info;
     FGL_CHECK(saves.load("campaign-1", loaded, working.data(), working.size(), &info));
-    FGL_CHECK(info.storedSchemaVersion == 2U && !info.migrated &&
-              !info.recoveredFromBackup);
+    FGL_CHECK(info.storedSchemaVersion == 2U && !info.migrated && !info.recoveredFromBackup);
     FGL_CHECK(loaded.sequence == 41U && loaded.entityCount == 2U);
-    FGL_CHECK(loaded.primitive("alive")->payload.booleanValue);
-    FGL_CHECK(loaded.primitive("score")->payload.signedValue == -120);
-    FGL_CHECK(loaded.primitive("coins")->payload.unsignedValue == 9001U);
-    FGL_CHECK(loaded.primitive("time")->payload.floatValue == 12.25F);
-    FGL_CHECK(loaded.primitive("cursor")->payload.vector2Value.x == 3.0F);
-    FGL_CHECK(loaded.primitive("spawn")->payload.vector3Value.z == 6.0F);
-    FGL_CHECK(std::strcmp(loaded.primitive("chapter")->payload.stringValue, "Citadel") == 0);
-    FGL_CHECK(std::memcmp(loaded.primitive("door")->payload.guidValue, doorGuid.bytes,
-                          sizeof(doorGuid.bytes)) == 0);
-    FGL_CHECK(std::strcmp(loaded.scene("weather")->payload.stringValue, "rain") == 0);
-    FGL_CHECK(loaded.player("health")->payload.unsignedValue == 73U);
+    const auto* aliveEntry = loaded.primitive("alive");
+    const auto* scoreEntry = loaded.primitive("score");
+    const auto* coinsEntry = loaded.primitive("coins");
+    const auto* timeEntry = loaded.primitive("time");
+    const auto* cursorEntry = loaded.primitive("cursor");
+    const auto* spawnEntry = loaded.primitive("spawn");
+    const auto* chapterEntry = loaded.primitive("chapter");
+    const auto* doorEntry = loaded.primitive("door");
+    const auto* weatherEntry = loaded.scene("weather");
+    const auto* healthEntry = loaded.player("health");
+    FGL_CHECK(aliveEntry != nullptr && aliveEntry->payload.booleanValue);
+    FGL_CHECK(scoreEntry != nullptr && scoreEntry->payload.signedValue == -120);
+    FGL_CHECK(coinsEntry != nullptr && coinsEntry->payload.unsignedValue == 9001U);
+    FGL_CHECK(timeEntry != nullptr && timeEntry->payload.floatValue == 12.25F);
+    FGL_CHECK(cursorEntry != nullptr && cursorEntry->payload.vector2Value.x == 3.0F);
+    FGL_CHECK(spawnEntry != nullptr && spawnEntry->payload.vector3Value.z == 6.0F);
+    FGL_CHECK(chapterEntry != nullptr &&
+              std::strcmp(chapterEntry->payload.stringValue, "Citadel") == 0);
+    FGL_CHECK(doorEntry != nullptr && std::memcmp(doorEntry->payload.guidValue, doorGuid.bytes,
+                                                  sizeof(doorGuid.bytes)) == 0);
+    FGL_CHECK(weatherEntry != nullptr &&
+              std::strcmp(weatherEntry->payload.stringValue, "rain") == 0);
+    FGL_CHECK(healthEntry != nullptr && healthEntry->payload.unsignedValue == 73U);
 
     runtime.scene.entities[0].x = -500.0F;
     runtime.scene.entities[0].active = false;
@@ -368,8 +378,8 @@ FGL_TEST(esp32_gameplay_save_checks_versions_checksums_paths_capacity_and_migrat
     migrations.context = &migrationCount;
     migrations.step = &migrateSaveV1ToV2;
     LoadInfo info;
-    FGL_CHECK(current.load("migration", migrated, working.data(), working.size(), &info,
-                           migrations));
+    FGL_CHECK(
+        current.load("migration", migrated, working.data(), working.size(), &info, migrations));
     FGL_CHECK(migrationCount == 1U && info.migrated && info.storedSchemaVersion == 1U);
     FGL_CHECK(migrated.schemaVersion == 2U);
     FGL_CHECK(migrated.primitive("migration")->payload.unsignedValue == 2U);
@@ -492,8 +502,8 @@ FGL_TEST(esp32_soak_workload_is_fixed_capacity_and_exercises_every_required_chur
     fabgl_project_runtime::SoakWorkload soak;
     FGL_CHECK(soak.invariantHolds());
 
-    for (std::size_t iteration = 0U;
-         iteration < fabgl_project_runtime::kSoakEntityCapacity * 4U; ++iteration) {
+    for (std::size_t iteration = 0U; iteration < fabgl_project_runtime::kSoakEntityCapacity * 4U;
+         ++iteration) {
         const auto step = soak.advance(true);
         FGL_CHECK(step.projectSceneActive == soak.projectSceneActive);
         FGL_CHECK(step.assetResident == soak.assetResident);
@@ -548,8 +558,8 @@ FGL_TEST(esp32_runtime_streams_desktop_serializers_and_updates_script_free_compo
         "Character", fabgl::EntityGuid::fromStableName("tests.esp32-runtime.character"));
     auto vehicle = scene.createEntity(
         "Vehicle", fabgl::EntityGuid::fromStableName("tests.esp32-runtime.vehicle"));
-    auto map = scene.createEntity(
-        "Map", fabgl::EntityGuid::fromStableName("tests.esp32-runtime.map"));
+    auto map =
+        scene.createEntity("Map", fabgl::EntityGuid::fromStableName("tests.esp32-runtime.map"));
     auto camera = scene.createEntity(
         "Camera", fabgl::EntityGuid::fromStableName("tests.esp32-runtime.camera"));
     FGL_CHECK(character && vehicle && map && camera);
@@ -600,26 +610,22 @@ FGL_TEST(esp32_runtime_streams_desktop_serializers_and_updates_script_free_compo
                       fabgl::assets::StorageClass::Flash,
                       {sceneText.value().begin(), sceneText.value().end()}});
     inputs.push_back({spriteGuid, fabgl::project::Esp32AssetPayloadType,
-                      fabgl::assets::StorageClass::Flash,
-                      wrapped("Images/Hero.fgli", imageBytes)});
-    inputs.push_back({raycastGuid, fabgl::project::Esp32AssetPayloadType,
-                      fabgl::assets::StorageClass::Flash,
-                      wrapped("Maps/Main.fglray",
-                              {raycastText.value().begin(), raycastText.value().end()})});
-    inputs.push_back({trackGuid, fabgl::project::Esp32AssetPayloadType,
-                      fabgl::assets::StorageClass::Flash,
-                      wrapped("Tracks/Main.fgltrack",
-                              {trackText.value().begin(), trackText.value().end()})});
+                      fabgl::assets::StorageClass::Flash, wrapped("Images/Hero.fgli", imageBytes)});
+    inputs.push_back(
+        {raycastGuid, fabgl::project::Esp32AssetPayloadType, fabgl::assets::StorageClass::Flash,
+         wrapped("Maps/Main.fglray", {raycastText.value().begin(), raycastText.value().end()})});
+    inputs.push_back(
+        {trackGuid, fabgl::project::Esp32AssetPayloadType, fabgl::assets::StorageClass::Flash,
+         wrapped("Tracks/Main.fgltrack", {trackText.value().begin(), trackText.value().end()})});
     auto pack = fabgl::assets::buildPack(std::move(inputs));
     FGL_CHECK(pack);
     VectorReader reader{&pack.value().bytes};
     fabgl_project_runtime::RuntimeProject runtime;
     fabgl_project_runtime::Failure failure;
-    const auto payloadChecksum = fabgl::assets::checksum64(pack.value().bytes.data(),
-                                                           pack.value().bytes.size());
-    if (!fabgl_project_runtime::loadProject(
-            reader, 3U, payloadChecksum, pack.value().buildChecksum,
-            "olimex-esp32-sbc-fabgl-revb", runtime, failure)) {
+    const auto payloadChecksum =
+        fabgl::assets::checksum64(pack.value().bytes.data(), pack.value().bytes.size());
+    if (!fabgl_project_runtime::loadProject(reader, 3U, payloadChecksum, pack.value().buildChecksum,
+                                            "olimex-esp32-sbc-fabgl-revb", runtime, failure)) {
         throw fabgl::tests::AssertionFailure(
             "ESP32 runtime load failed: code=" +
             std::to_string(static_cast<unsigned int>(failure.code)) +
@@ -633,8 +639,8 @@ FGL_TEST(esp32_runtime_streams_desktop_serializers_and_updates_script_free_compo
     fabgl_project_runtime::Guid runtimeTrack;
     FGL_CHECK(fabgl_project_runtime::detail::parseGuidText(raycastGuid.toString().c_str(),
                                                            runtimeRaycast));
-    FGL_CHECK(fabgl_project_runtime::detail::parseGuidText(trackGuid.toString().c_str(),
-                                                           runtimeTrack));
+    FGL_CHECK(
+        fabgl_project_runtime::detail::parseGuidText(trackGuid.toString().c_str(), runtimeTrack));
     FGL_CHECK(runtime.raycastMap.valid && runtime.raycastMap.guid == runtimeRaycast);
     FGL_CHECK(runtime.racerTrack.valid && runtime.racerTrack.guid == runtimeTrack);
     FGL_CHECK(runtime.racerTrack.segmentCount == 4U);
@@ -642,8 +648,8 @@ FGL_TEST(esp32_runtime_streams_desktop_serializers_and_updates_script_free_compo
     fabgl_project_runtime::IndexedImageView imageView;
     fabgl_project_runtime::Failure imageFailure;
     fabgl_project_runtime::Guid runtimeSprite;
-    FGL_CHECK(fabgl_project_runtime::detail::parseGuidText(spriteGuid.toString().c_str(),
-                                                           runtimeSprite));
+    FGL_CHECK(
+        fabgl_project_runtime::detail::parseGuidText(spriteGuid.toString().c_str(), runtimeSprite));
     FGL_CHECK(fabgl_project_runtime::inspectIndexedImage(reader, runtime, runtimeSprite, imageView,
                                                          imageFailure));
     FGL_CHECK(imageView.width == 2U && imageView.height == 2U && imageView.pixelCount == 4U);
@@ -671,9 +677,8 @@ FGL_TEST(esp32_runtime_rejects_corrupt_pack_before_reading_scene) {
     VectorReader reader{&bytes};
     fabgl_project_runtime::RuntimeProject runtime;
     fabgl_project_runtime::Failure failure;
-    FGL_CHECK(!fabgl_project_runtime::loadProject(reader, 0U, 0U, 0U,
-                                                  "olimex-esp32-sbc-fabgl-revb", runtime,
-                                                  failure));
+    FGL_CHECK(!fabgl_project_runtime::loadProject(reader, 0U, 0U, 0U, "olimex-esp32-sbc-fabgl-revb",
+                                                  runtime, failure));
     FGL_CHECK(failure.code == fabgl_project_runtime::ErrorCode::InvalidPack);
     FGL_CHECK(!runtime.loaded);
 }
@@ -752,7 +757,8 @@ FGL_TEST(esp32_firmware_lifecycle_matches_desktop_engine_loop_phase_order_clampi
     auto sceneText = fabgl::SceneSerializer::serialize(scene);
     FGL_CHECK(sceneText);
     fabgl::project::Manifest manifest;
-    manifest.projectGuid = fabgl::AssetGuid::fromStableName("tests.esp32.parity.project").toString();
+    manifest.projectGuid =
+        fabgl::AssetGuid::fromStableName("tests.esp32.parity.project").toString();
     manifest.name = "Lifecycle Parity";
     auto manifestText = fabgl::project::serializeManifest(manifest);
     FGL_CHECK(manifestText);
@@ -784,19 +790,37 @@ FGL_TEST(esp32_firmware_lifecycle_matches_desktop_engine_loop_phase_order_clampi
         return fabgl::Result<void>::success();
     };
     desktopCallbacks.initialize = [&]() { return record(fabgl_lifecycle::Phase::Initialization); };
-    desktopCallbacks.loadResources = [&]() { return record(fabgl_lifecycle::Phase::ResourceLoading); };
+    desktopCallbacks.loadResources = [&]() {
+        return record(fabgl_lifecycle::Phase::ResourceLoading);
+    };
     desktopCallbacks.loadScene = [&]() { return record(fabgl_lifecycle::Phase::SceneLoading); };
-    desktopCallbacks.fixedUpdate = [&](double) { return record(fabgl_lifecycle::Phase::FixedUpdate); };
-    desktopCallbacks.physicsUpdate = [&](double) { return record(fabgl_lifecycle::Phase::PhysicsUpdate); };
-    desktopCallbacks.variableUpdate = [&](double) { return record(fabgl_lifecycle::Phase::VariableUpdate); };
+    desktopCallbacks.fixedUpdate = [&](double) {
+        return record(fabgl_lifecycle::Phase::FixedUpdate);
+    };
+    desktopCallbacks.physicsUpdate = [&](double) {
+        return record(fabgl_lifecycle::Phase::PhysicsUpdate);
+    };
+    desktopCallbacks.variableUpdate = [&](double) {
+        return record(fabgl_lifecycle::Phase::VariableUpdate);
+    };
     desktopCallbacks.aiUpdate = [&](double) { return record(fabgl_lifecycle::Phase::AiUpdate); };
-    desktopCallbacks.animationUpdate = [&](double) { return record(fabgl_lifecycle::Phase::AnimationUpdate); };
-    desktopCallbacks.audioUpdate = [&](double) { return record(fabgl_lifecycle::Phase::AudioUpdate); };
-    desktopCallbacks.assetStreamingUpdate = [&](double) { return record(fabgl_lifecycle::Phase::AssetStreaming); };
-    desktopCallbacks.renderSubmission = [&](double) { return record(fabgl_lifecycle::Phase::RenderSubmission); };
+    desktopCallbacks.animationUpdate = [&](double) {
+        return record(fabgl_lifecycle::Phase::AnimationUpdate);
+    };
+    desktopCallbacks.audioUpdate = [&](double) {
+        return record(fabgl_lifecycle::Phase::AudioUpdate);
+    };
+    desktopCallbacks.assetStreamingUpdate = [&](double) {
+        return record(fabgl_lifecycle::Phase::AssetStreaming);
+    };
+    desktopCallbacks.renderSubmission = [&](double) {
+        return record(fabgl_lifecycle::Phase::RenderSubmission);
+    };
     desktopCallbacks.render = [&]() { return record(fabgl_lifecycle::Phase::Rendering); };
     desktopCallbacks.present = [&]() { return record(fabgl_lifecycle::Phase::Present); };
-    desktopCallbacks.shutdown = [&]() { desktopPhases.push_back(fabgl_lifecycle::Phase::Shutdown); };
+    desktopCallbacks.shutdown = [&]() {
+        desktopPhases.push_back(fabgl_lifecycle::Phase::Shutdown);
+    };
     desktopLoop.setCallbacks(desktopCallbacks);
     FGL_CHECK(desktopLoop.initialize());
     auto desktopNormal = desktopLoop.tick(1.0 / 60.0);
@@ -859,7 +883,8 @@ FGL_TEST(esp32_firmware_lifecycle_matches_desktop_engine_loop_phase_order_clampi
               failingTrace.phases.back() == fabgl_lifecycle::Phase::Shutdown);
 }
 
-FGL_TEST(esp32_firmware_lifecycle_steps_physics_particles_and_streams_sd_assets_with_zero_hot_path_io) {
+FGL_TEST(
+    esp32_firmware_lifecycle_steps_physics_particles_and_streams_sd_assets_with_zero_hot_path_io) {
     const auto spriteGuid = fabgl::AssetGuid::fromStableName("tests.esp32.stream.sprite");
     fabgl::assets::IndexedImage image;
     image.width = 4;
@@ -927,8 +952,7 @@ FGL_TEST(esp32_firmware_lifecycle_steps_physics_particles_and_streams_sd_assets_
                               fabgl::assets::StorageClass::Flash,
                               {sceneText.value().begin(), sceneText.value().end()}});
     embeddedInputs.push_back({spriteGuid, fabgl::project::Esp32AssetPayloadType,
-                              fabgl::assets::StorageClass::Sd,
-                              wrapped("Assets/Box.fgli", {})});
+                              fabgl::assets::StorageClass::Sd, wrapped("Assets/Box.fgli", {})});
     auto embeddedPack = fabgl::assets::buildPack(std::move(embeddedInputs));
     FGL_CHECK(embeddedPack);
     const auto embeddedChecksum = fabgl::assets::checksum64(embeddedPack.value().bytes.data(),

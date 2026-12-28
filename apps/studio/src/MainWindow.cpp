@@ -2740,8 +2740,7 @@ bool MainWindow::reloadProjectExtensions(QString& errorMessage) {
     refreshExtensionServices();
     if (m_assetBrowserController != nullptr)
         m_assetBrowserController->requestRefresh();
-    updateInspector(m_hierarchyView != nullptr ? m_hierarchyView->currentIndex()
-                                               : QModelIndex{});
+    updateInspector(m_hierarchyView != nullptr ? m_hierarchyView->currentIndex() : QModelIndex{});
     return true;
 }
 
@@ -3473,15 +3472,15 @@ void MainWindow::invokeExtensionService(const QString& qualifiedServiceId, const
         if (m_assetBrowserController != nullptr)
             m_assetBrowserController->requestRefresh();
         if (m_extensionServicePanel != nullptr)
-            m_extensionServicePanel->setDispatchResult(
-                qualifiedServiceId, true, tr("Importer refresh was scheduled."));
+            m_extensionServicePanel->setDispatchResult(qualifiedServiceId, true,
+                                                       tr("Importer refresh was scheduled."));
         return;
     case fabgl::PackageEntryPointKind::CustomInspector:
         updateInspector(m_hierarchyView != nullptr ? m_hierarchyView->currentIndex()
                                                    : QModelIndex{});
         if (m_extensionServicePanel != nullptr)
-            m_extensionServicePanel->setDispatchResult(
-                qualifiedServiceId, true, tr("Inspector hooks were refreshed."));
+            m_extensionServicePanel->setDispatchResult(qualifiedServiceId, true,
+                                                       tr("Inspector hooks were refreshed."));
         return;
     case fabgl::PackageEntryPointKind::CustomWindow:
         showExtensionCustomWindow(qualifiedServiceId);

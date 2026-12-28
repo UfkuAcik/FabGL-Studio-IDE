@@ -28,18 +28,16 @@ struct SceneSaveRestoreOptions final {
 // reuse cannot redirect a save to a different object after a scene reload.
 class SceneSaveState final {
   public:
-    [[nodiscard]] static Result<SaveDocument>
-    capture(const Scene& scene, const SceneSaveCaptureOptions& options = {});
+    [[nodiscard]] static Result<SaveDocument> capture(const Scene& scene,
+                                                      const SceneSaveCaptureOptions& options = {});
 
     // Replaces the scene/player/entity sections and preserves caller-owned primitive
     // values, which are intended for game-specific progression flags and counters.
-    [[nodiscard]] static Result<void>
-    captureInto(const Scene& scene, SaveDocument& document,
-                const SceneSaveCaptureOptions& options = {});
+    [[nodiscard]] static Result<void> captureInto(const Scene& scene, SaveDocument& document,
+                                                  const SceneSaveCaptureOptions& options = {});
 
-    [[nodiscard]] static Result<void>
-    restore(Scene& scene, const SaveDocument& document,
-            const SceneSaveRestoreOptions& options = {});
+    [[nodiscard]] static Result<void> restore(Scene& scene, const SaveDocument& document,
+                                              const SceneSaveRestoreOptions& options = {});
 };
 
 } // namespace fabgl

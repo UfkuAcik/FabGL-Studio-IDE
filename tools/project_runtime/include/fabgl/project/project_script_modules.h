@@ -37,8 +37,7 @@ class ProjectScriptModules final {
     ProjectScriptModules& operator=(const ProjectScriptModules&) = delete;
 
     [[nodiscard]] static Result<ProjectScriptModules>
-    load(const std::vector<std::string>& modulePaths,
-         const ProjectScriptModuleLimits& limits = {});
+    load(const std::vector<std::string>& modulePaths, const ProjectScriptModuleLimits& limits = {});
 
     [[nodiscard]] Result<std::uint32_t> attach(Scene& scene);
     [[nodiscard]] const ProjectScriptModuleStats& stats() const noexcept;

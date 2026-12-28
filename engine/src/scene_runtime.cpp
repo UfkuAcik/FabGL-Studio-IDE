@@ -1516,8 +1516,7 @@ Result<void> SceneRuntime::executeVisualEvent(const EntityGuid entity,
         } else {
             if (!execution.continuation) {
                 return Result<void>::failure(visualRuntimeError(
-                    Error(ErrorCode::InternalError,
-                          "visual VM suspended without a continuation"),
+                    Error(ErrorCode::InternalError, "visual VM suspended without a continuation"),
                     entity, binding.graphAsset, "execute"));
             }
             VisualScriptBinding::PendingExecution pending;
@@ -1575,10 +1574,10 @@ Result<void> SceneRuntime::advanceVisualDelays(const float deltaSeconds,
                 program.pending.reset();
             } else {
                 if (!execution.continuation) {
-                    return Result<void>::failure(visualRuntimeError(
-                        Error(ErrorCode::InternalError,
-                              "visual VM re-suspended without a continuation"),
-                        entityId, binding.graphAsset, "resume"));
+                    return Result<void>::failure(
+                        visualRuntimeError(Error(ErrorCode::InternalError,
+                                                 "visual VM re-suspended without a continuation"),
+                                           entityId, binding.graphAsset, "resume"));
                 }
                 program.pending->continuation = std::move(*execution.continuation);
                 program.pending->context = context;

@@ -14,8 +14,10 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+// clang-format off
 #include <windows.h>
 #include <mmsystem.h>
+// clang-format on
 
 namespace fabgl::player {
 
@@ -33,8 +35,7 @@ class Win32AudioOutput final : public IAudioOutputBackend {
         return output_ != nullptr;
     }
 
-    [[nodiscard]] Result<void> submitStereo(const float* interleavedSamples,
-                                            std::size_t frameCount,
+    [[nodiscard]] Result<void> submitStereo(const float* interleavedSamples, std::size_t frameCount,
                                             std::uint32_t sampleRate) override;
 
   private:

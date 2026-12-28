@@ -29,14 +29,12 @@ int main(int argc, char** argv) {
         return EXIT_FAILURE;
     }
     auto placeholder = fabgl::createBuiltinDataComponent(registry, "ScriptComponent");
-    if (!placeholder ||
-        !placeholder.value()->set("class", std::string("game.NativeTestScript")) ||
+    if (!placeholder || !placeholder.value()->set("class", std::string("game.NativeTestScript")) ||
         !entity.value()->addComponent(std::move(placeholder.value()))) {
         return EXIT_FAILURE;
     }
     auto attached = modules.value().attach(scene);
-    if (!attached || attached.value() != 1U ||
-        modules.value().stats().attachedComponents != 1U) {
+    if (!attached || attached.value() != 1U || modules.value().stats().attachedComponents != 1U) {
         return EXIT_FAILURE;
     }
     if (!scene.start() || !scene.update(0.5F)) {

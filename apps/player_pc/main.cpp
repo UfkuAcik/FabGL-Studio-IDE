@@ -304,9 +304,8 @@ void requireFrame(const fabgl::Result<fabgl::FrameMetrics>& frame) {
     }
 }
 
-void reportExtensionServiceFailures(
-    const std::string_view phase,
-    const fabgl::project::ProjectExtensionDispatchReport& report) {
+void reportExtensionServiceFailures(const std::string_view phase,
+                                    const fabgl::project::ProjectExtensionDispatchReport& report) {
     for (const auto& failure : report.failures) {
         std::cerr << "fabgl_player_pc: extension service disabled during " << phase << ": "
                   << failure.qualifiedServiceId << ": " << describeError(failure.error) << '\n';
@@ -609,8 +608,8 @@ int main(int argc, char** argv) {
             context.projectRootBytes = loadedProject->root.size();
             context.scene = scene.get();
             context.sceneRuntime = &sceneRuntime;
-            auto services = fabgl::project::ProjectExtensionServiceHost::create(
-                *extensionModules, context);
+            auto services =
+                fabgl::project::ProjectExtensionServiceHost::create(*extensionModules, context);
             if (!services) {
                 extensionModules->deactivate();
                 throw std::runtime_error("project extension service registration failed: " +
@@ -618,8 +617,7 @@ int main(int argc, char** argv) {
             }
             extensionServices.emplace(std::move(services.value()));
             auto opened = extensionModules->invokeAll(
-                fabgl::project::ProjectOpenExtensionCapability,
-                {"open", "player", &context});
+                fabgl::project::ProjectOpenExtensionCapability, {"open", "player", &context});
             if (!opened) {
                 extensionModules->deactivate();
                 throw std::runtime_error("project extension open hook failed: " +
@@ -712,8 +710,7 @@ int main(int argc, char** argv) {
                 return runtimeUpdated;
             }
             if (loadedProject) {
-                if (projectAssetLibrary->transitionState() ==
-                    fabgl::AssetTransitionState::Idle) {
+                if (projectAssetLibrary->transitionState() == fabgl::AssetTransitionState::Idle) {
                     if (inputMap.action("EvictChunk").pressed) {
                         auto begun = projectAssetLibrary->beginTransition({});
                         if (!begun)
@@ -784,8 +781,7 @@ int main(int argc, char** argv) {
             if (!updated)
                 return fabgl::Result<void>::failure(updated.error());
             if (evictAssetsAfterTransition &&
-                projectAssetLibrary->transitionState() ==
-                    fabgl::AssetTransitionState::Idle) {
+                projectAssetLibrary->transitionState() == fabgl::AssetTransitionState::Idle) {
                 static_cast<void>(projectAssetLibrary->evictUnused());
                 evictAssetsAfterTransition = false;
             }
@@ -794,8 +790,7 @@ int main(int argc, char** argv) {
         callbacks.renderSubmission = [&extensionServices,
                                       &extensionHostContext](const double delta) {
             if (extensionServices) {
-                const auto report = extensionServices->runtimeUpdate(
-                    *extensionHostContext, delta);
+                const auto report = extensionServices->runtimeUpdate(*extensionHostContext, delta);
                 reportExtensionServiceFailures("runtime update", report);
             }
             return success();
@@ -848,9 +843,9 @@ int main(int argc, char** argv) {
                                      describeError(initialized.error()));
         }
         if (extensionModules) {
-            auto started = extensionModules->invokeAll(
-                fabgl::project::RuntimeStartExtensionCapability,
-                {"start", "player", &*extensionHostContext});
+            auto started =
+                extensionModules->invokeAll(fabgl::project::RuntimeStartExtensionCapability,
+                                            {"start", "player", &*extensionHostContext});
             if (!started) {
                 engineLoop.shutdown();
                 static_cast<void>(extensionModules->invokeAll(
@@ -897,18 +892,18 @@ int main(int argc, char** argv) {
             const auto serviceStop =
                 extensionServices->runtimeStop(*extensionHostContext, "player");
             reportExtensionServiceFailures("runtime shutdown", serviceStop);
-            auto stopped = extensionModules->invokeAll(
-                fabgl::project::RuntimeStopExtensionCapability,
-                {"stop", "player", &*extensionHostContext});
+            auto stopped =
+                extensionModules->invokeAll(fabgl::project::RuntimeStopExtensionCapability,
+                                            {"stop", "player", &*extensionHostContext});
             if (!stopped) {
                 extensionShutdownError = stopped.error();
             }
         }
         engineLoop.shutdown();
         if (extensionModules) {
-            auto closed = extensionModules->invokeAll(
-                fabgl::project::ProjectCloseExtensionCapability,
-                {"close", "player", &*extensionHostContext});
+            auto closed =
+                extensionModules->invokeAll(fabgl::project::ProjectCloseExtensionCapability,
+                                            {"close", "player", &*extensionHostContext});
             if (!closed && !extensionShutdownError) {
                 extensionShutdownError = closed.error();
             }
@@ -934,8 +929,8 @@ int main(int argc, char** argv) {
         if (loadedProject) {
             const auto& gameplay = gameplayRuntime.stats();
             const auto streaming = projectAssetLibrary->stats();
-            const auto visual = visualHost ? visualHost->stats()
-                                           : fabgl::project::ProjectVisualHostStats{};
+            const auto visual =
+                visualHost ? visualHost->stats() : fabgl::project::ProjectVisualHostStats{};
             std::cout << " project=\"" << loadedProject->manifest.name
                       << "\" entities=" << scene->entityCount()
                       << " visual_assets=" << projectAssetLibrary->residentAssetCount() << " mode="
@@ -964,8 +959,7 @@ int main(int argc, char** argv) {
                       << " asset_stream_evictions=" << streaming.evictions
                       << " asset_stream_transitions=" << streaming.transitionsCommitted
                       << " visual_host_calls=" << visual.calls
-                      << " visual_host_failures=" << visual.failures
-                      << " audio_listeners="
+                      << " visual_host_failures=" << visual.failures << " audio_listeners="
                       << (projectAudioRuntime ? projectAudioRuntime->stats().listeners : 0U)
                       << " audio_sources="
                       << (projectAudioRuntime ? projectAudioRuntime->stats().sources : 0U)

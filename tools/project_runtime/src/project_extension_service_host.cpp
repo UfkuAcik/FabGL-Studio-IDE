@@ -136,8 +136,7 @@ ProjectExtensionServiceHost::create(ProjectExtensionModules& modules,
     }
     if (!validContext(registrationContext)) {
         return Result<ProjectExtensionServiceHost>::failure(
-            Error(ErrorCode::InvalidArgument,
-                  "extension service registration context is invalid"));
+            Error(ErrorCode::InvalidArgument, "extension service registration context is invalid"));
     }
     auto registered = modules.registerServices(registrationContext);
     if (!registered)
@@ -155,8 +154,8 @@ ProjectExtensionServiceHost::create(ProjectExtensionModules& modules,
 
 ProjectExtensionServiceState*
 ProjectExtensionServiceHost::findService(const std::string_view qualifiedServiceId) noexcept {
-    const auto found = std::find_if(
-        services_.begin(), services_.end(), [qualifiedServiceId](const auto& state) {
+    const auto found =
+        std::find_if(services_.begin(), services_.end(), [qualifiedServiceId](const auto& state) {
             return state.service.qualifiedId() == qualifiedServiceId;
         });
     return found == services_.end() ? nullptr : &*found;
@@ -206,9 +205,9 @@ ProjectExtensionServiceHost::invoke(const std::string_view qualifiedServiceId,
     }
 
     const auto started = std::chrono::steady_clock::now();
-    auto invoked = modules_->invokeService(
-        state->service.qualifiedId(),
-        {std::string(operation), std::move(payload), const_cast<ProjectExtensionHostContext*>(&context)});
+    auto invoked = modules_->invokeService(state->service.qualifiedId(),
+                                           {std::string(operation), std::move(payload),
+                                            const_cast<ProjectExtensionHostContext*>(&context)});
     const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now() - started);
     if (!invoked) {
@@ -217,9 +216,8 @@ ProjectExtensionServiceHost::invoke(const std::string_view qualifiedServiceId,
         state->state = ProjectExtensionServiceStateKind::Disabled;
         return invoked;
     }
-    if (elapsed.count() < 0 ||
-        static_cast<std::uint64_t>(elapsed.count()) >
-            ProjectExtensionMaximumInvocationMilliseconds) {
+    if (elapsed.count() < 0 || static_cast<std::uint64_t>(elapsed.count()) >
+                                   ProjectExtensionMaximumInvocationMilliseconds) {
         Error error(ErrorCode::InvalidState,
                     "extension service exceeded the synchronous invocation time limit");
         error.addContext("service", state->service.qualifiedId())
@@ -232,8 +230,7 @@ ProjectExtensionServiceHost::invoke(const std::string_view qualifiedServiceId,
         return Result<std::string>::failure(std::move(error));
     }
     if (invoked.value().size() > ProjectExtensionMaximumDispatchResponseBytes) {
-        Error error(ErrorCode::CapacityExceeded,
-                    "extension service response exceeds its limit");
+        Error error(ErrorCode::CapacityExceeded, "extension service response exceeds its limit");
         error.addContext("service", state->service.qualifiedId())
             .addContext("bytes", std::to_string(invoked.value().size()));
         ++state->failedInvocations;
@@ -250,9 +247,8 @@ ProjectExtensionServiceHost::invoke(const std::string_view qualifiedServiceId,
     return invoked;
 }
 
-Result<void>
-ProjectExtensionServiceHost::rejectResponse(const std::string_view qualifiedServiceId,
-                                            Error error) {
+Result<void> ProjectExtensionServiceHost::rejectResponse(const std::string_view qualifiedServiceId,
+                                                         Error error) {
     auto* state = findService(qualifiedServiceId);
     if (state == nullptr) {
         return Result<void>::failure(
@@ -299,9 +295,9 @@ ProjectExtensionServiceHost::runtimeStart(const ProjectExtensionHostContext& con
                                           const std::string_view hostName) {
     ProjectExtensionDispatchReport report;
     const auto payload = runtimePayload(hostName);
-    for (const auto kind : {PackageEntryPointKind::RuntimeModule,
-                            PackageEntryPointKind::RendererExtension,
-                            PackageEntryPointKind::Framework}) {
+    for (const auto kind :
+         {PackageEntryPointKind::RuntimeModule, PackageEntryPointKind::RendererExtension,
+          PackageEntryPointKind::Framework}) {
         appendReport(report, invokeKind(kind, "startup", payload, context));
     }
     return report;
@@ -312,17 +308,15 @@ ProjectExtensionServiceHost::runtimeUpdate(const ProjectExtensionHostContext& co
                                            const double deltaSeconds) {
     ProjectExtensionDispatchReport report;
     if (!std::isfinite(deltaSeconds) || deltaSeconds < 0.0 || deltaSeconds > 1.0) {
-        report.failures.push_back(
-            {"<host>", Error(ErrorCode::InvalidArgument,
-                              "extension runtime update delta is invalid")});
+        report.failures.push_back({"<host>", Error(ErrorCode::InvalidArgument,
+                                                   "extension runtime update delta is invalid")});
         return report;
     }
     std::ostringstream payload;
-    payload << "{\"schema\":1,\"deltaSeconds\":" << std::setprecision(17) << deltaSeconds
-            << '}';
-    for (const auto kind : {PackageEntryPointKind::RuntimeModule,
-                            PackageEntryPointKind::RendererExtension,
-                            PackageEntryPointKind::Framework}) {
+    payload << "{\"schema\":1,\"deltaSeconds\":" << std::setprecision(17) << deltaSeconds << '}';
+    for (const auto kind :
+         {PackageEntryPointKind::RuntimeModule, PackageEntryPointKind::RendererExtension,
+          PackageEntryPointKind::Framework}) {
         appendReport(report, invokeKind(kind, "update", payload.str(), context));
     }
     return report;
@@ -334,9 +328,9 @@ ProjectExtensionServiceHost::runtimeStop(const ProjectExtensionHostContext& cont
     ProjectExtensionDispatchReport report;
     const auto payload = "{\"schema\":1,\"reason\":" + jsonString(reason) + '}';
     // Shutdown in reverse layer order so renderer/framework resources outlive consumers.
-    for (const auto kind : {PackageEntryPointKind::Framework,
-                            PackageEntryPointKind::RendererExtension,
-                            PackageEntryPointKind::RuntimeModule}) {
+    for (const auto kind :
+         {PackageEntryPointKind::Framework, PackageEntryPointKind::RendererExtension,
+          PackageEntryPointKind::RuntimeModule}) {
         appendReport(report, invokeKind(kind, "shutdown", payload, context));
     }
     return report;
@@ -351,14 +345,14 @@ ProjectExtensionServiceHost::buildStep(const ProjectExtensionHostContext& contex
         ProjectExtensionDispatchReport report;
         report.failures.push_back(
             {"<host>", Error(ErrorCode::InvalidArgument,
-                              "extension build phase must be pre-build or post-build")});
+                             "extension build phase must be pre-build or post-build")});
         return report;
     }
-    std::string payload = "{\"schema\":1,\"target\":" + jsonString(target) +
-                          ",\"configuration\":" + jsonString(configuration) +
-                          ",\"processSucceeded\":" +
-                          (processSucceeded ? std::string("true") : std::string("false")) +
-                          ",\"exitCode\":" + std::to_string(exitCode) + '}';
+    std::string payload =
+        "{\"schema\":1,\"target\":" + jsonString(target) +
+        ",\"configuration\":" + jsonString(configuration) +
+        ",\"processSucceeded\":" + (processSucceeded ? std::string("true") : std::string("false")) +
+        ",\"exitCode\":" + std::to_string(exitCode) + '}';
     return invokeKind(PackageEntryPointKind::BuildStep, phase, std::move(payload), context);
 }
 

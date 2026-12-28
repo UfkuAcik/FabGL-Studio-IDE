@@ -15,9 +15,9 @@ constexpr int QualifiedIdRole = Qt::UserRole;
 constexpr int KindRole = Qt::UserRole + 1;
 
 [[nodiscard]] QString kindName(const fabgl::PackageEntryPointKind kind) {
-    return QString::fromLatin1(fabgl::packageEntryPointKindName(kind).data(),
-                               static_cast<qsizetype>(
-                                   fabgl::packageEntryPointKindName(kind).size()));
+    return QString::fromLatin1(
+        fabgl::packageEntryPointKindName(kind).data(),
+        static_cast<qsizetype>(fabgl::packageEntryPointKindName(kind).size()));
 }
 
 } // namespace
@@ -58,8 +58,7 @@ ExtensionServicePanel::ExtensionServicePanel(QWidget* parent) : QWidget(parent) 
             &ExtensionServicePanel::updateSelection);
     connect(m_tree, &QTreeWidget::itemDoubleClicked, this,
             [this](QTreeWidgetItem*, int) { invokeSelection(); });
-    connect(m_invokeButton, &QPushButton::clicked, this,
-            &ExtensionServicePanel::invokeSelection);
+    connect(m_invokeButton, &QPushButton::clicked, this, &ExtensionServicePanel::invokeSelection);
 }
 
 bool ExtensionServicePanel::interactiveKind(const fabgl::PackageEntryPointKind kind) noexcept {
@@ -82,15 +81,13 @@ void ExtensionServicePanel::setServices(
     for (const auto& state : services) {
         const auto qualifiedId = QString::fromStdString(state.service.qualifiedId());
         auto* item = new QTreeWidgetItem(
-            m_tree, {kindName(state.service.kind), QString::fromStdString(state.service.displayName),
-                     QString::fromStdString(state.service.extensionId),
-                     QString::fromLatin1(fabgl::project::projectExtensionServiceStateName(
-                                             state.state)
-                                             .data(),
-                                         static_cast<qsizetype>(
-                                             fabgl::project::projectExtensionServiceStateName(
-                                                 state.state)
-                                                 .size()))});
+            m_tree,
+            {kindName(state.service.kind), QString::fromStdString(state.service.displayName),
+             QString::fromStdString(state.service.extensionId),
+             QString::fromLatin1(
+                 fabgl::project::projectExtensionServiceStateName(state.state).data(),
+                 static_cast<qsizetype>(
+                     fabgl::project::projectExtensionServiceStateName(state.state).size()))});
         item->setData(0, QualifiedIdRole, qualifiedId);
         item->setData(0, KindRole, static_cast<int>(state.service.kind));
         item->setToolTip(1, qualifiedId);
@@ -120,8 +117,7 @@ void ExtensionServicePanel::setServices(
     updateSelection();
 }
 
-void ExtensionServicePanel::setDispatchResult(const QString& qualifiedServiceId,
-                                              const bool success,
+void ExtensionServicePanel::setDispatchResult(const QString& qualifiedServiceId, const bool success,
                                               const QString& message) {
     m_result->setText(success ? tr("%1: %2").arg(qualifiedServiceId, message)
                               : tr("%1 was disabled: %2").arg(qualifiedServiceId, message));
@@ -144,8 +140,8 @@ void ExtensionServicePanel::invokeSelection() {
     auto* item = m_tree->currentItem();
     if (item == nullptr || !m_invokeButton->isEnabled())
         return;
-    emit serviceInvocationRequested(
-        item->data(0, QualifiedIdRole).toString(), item->data(0, KindRole).toInt());
+    emit serviceInvocationRequested(item->data(0, QualifiedIdRole).toString(),
+                                    item->data(0, KindRole).toInt());
 }
 
 } // namespace fgl::studio

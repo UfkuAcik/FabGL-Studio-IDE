@@ -161,8 +161,7 @@ std::optional<Contact2D> collidePointCircle(const PhysicsBody2D& point,
     return contact;
 }
 
-std::optional<Contact2D> collidePoints(const PhysicsBody2D& first,
-                                       const PhysicsBody2D& second) {
+std::optional<Contact2D> collidePoints(const PhysicsBody2D& first, const PhysicsBody2D& second) {
     if (lengthSquared(second.position - first.position) > 1.0e-12F)
         return std::nullopt;
     Contact2D contact;
@@ -241,8 +240,8 @@ void resolveContact(PhysicsBody2D& first, PhysicsBody2D& second, const Contact2D
         return;
 
     const auto relativeVelocity = second.velocity - first.velocity;
-    const auto velocityAlongNormal = relativeVelocity.x * contact.normal.x +
-                                     relativeVelocity.y * contact.normal.y;
+    const auto velocityAlongNormal =
+        relativeVelocity.x * contact.normal.x + relativeVelocity.y * contact.normal.y;
     if (velocityAlongNormal > 0.0F)
         return;
 
@@ -262,9 +261,8 @@ void resolveContact(PhysicsBody2D& first, PhysicsBody2D& second, const Contact2D
     auto frictionImpulseMagnitude =
         -(relativeVelocity.x * tangent.x + relativeVelocity.y * tangent.y) / inverseMassSum;
     const auto friction = std::sqrt(first.friction * second.friction);
-    frictionImpulseMagnitude =
-        std::clamp(frictionImpulseMagnitude, -impulseMagnitude * friction,
-                   impulseMagnitude * friction);
+    frictionImpulseMagnitude = std::clamp(frictionImpulseMagnitude, -impulseMagnitude * friction,
+                                          impulseMagnitude * friction);
     const auto frictionImpulse = tangent * frictionImpulseMagnitude;
     if (first.dynamic)
         first.velocity = first.velocity - frictionImpulse * firstInverseMass;
@@ -355,11 +353,10 @@ Result<void> PhysicsWorld2D::setGravity(Vec2 gravity) {
 
 Result<PhysicsBodyId> PhysicsWorld2D::addBody(PhysicsBody2D body) {
     if (!validShape(body.shape) || !finite(body.position) || !finite(body.velocity) ||
-        body.layer == 0U ||
-        !std::isfinite(body.mass) || body.mass <= 0.0F || !std::isfinite(body.gravityScale) ||
-        !std::isfinite(body.restitution) || body.restitution < 0.0F || body.restitution > 1.0F ||
-        !std::isfinite(body.friction) || body.friction < 0.0F ||
-        (body.dynamic && body.kinematic)) {
+        body.layer == 0U || !std::isfinite(body.mass) || body.mass <= 0.0F ||
+        !std::isfinite(body.gravityScale) || !std::isfinite(body.restitution) ||
+        body.restitution < 0.0F || body.restitution > 1.0F || !std::isfinite(body.friction) ||
+        body.friction < 0.0F || (body.dynamic && body.kinematic)) {
         return Result<PhysicsBodyId>::failure(
             Error(ErrorCode::InvalidArgument, "physics body is invalid"));
     }
@@ -425,10 +422,9 @@ Result<void> PhysicsWorld2D::setVelocity(PhysicsBodyId id, Vec2 velocity) {
 }
 
 Result<TileCollisionMapId> PhysicsWorld2D::addTileCollisionMap(TileCollisionMap2D map) {
-    if (map.width == 0U || map.height == 0U ||
-        map.width > MaximumTileCells / map.height || !finite(map.origin) ||
-        !finite(map.tileSize) || map.tileSize.x <= 0.0F || map.tileSize.y <= 0.0F ||
-        map.layer == 0U) {
+    if (map.width == 0U || map.height == 0U || map.width > MaximumTileCells / map.height ||
+        !finite(map.origin) || !finite(map.tileSize) || map.tileSize.x <= 0.0F ||
+        map.tileSize.y <= 0.0F || map.layer == 0U) {
         return Result<TileCollisionMapId>::failure(
             Error(ErrorCode::InvalidArgument, "tile collision map metadata is invalid"));
     }
@@ -438,13 +434,13 @@ Result<TileCollisionMapId> PhysicsWorld2D::addTileCollisionMap(TileCollisionMap2
             Error(ErrorCode::CapacityExceeded,
                   "tile collision map cell count is invalid or exceeds the limit"));
     }
-    const auto solidCount = static_cast<std::size_t>(
-        std::count_if(map.solidCells.begin(), map.solidCells.end(),
-                      [](std::uint8_t cell) { return cell != 0U; }));
+    const auto solidCount =
+        static_cast<std::size_t>(std::count_if(map.solidCells.begin(), map.solidCells.end(),
+                                               [](std::uint8_t cell) { return cell != 0U; }));
     if (solidCount > MaximumBodies - bodies_.size() || nextTileCollisionMapId_ == 0U ||
-        solidCount > static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max() -
-                                              nextBodyId_) +
-                         1U) {
+        solidCount >
+            static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max() - nextBodyId_) +
+                1U) {
         return Result<TileCollisionMapId>::failure(
             Error(ErrorCode::CapacityExceeded, "tile collision map exceeds physics capacity"));
     }
@@ -572,8 +568,7 @@ Result<std::optional<RaycastHit2D>> PhysicsWorld2D::raycast(Vec2 origin, Vec2 di
     return Result<std::optional<RaycastHit2D>>::success(closest);
 }
 
-Result<std::vector<PhysicsBodyId>> PhysicsWorld2D::overlap(Vec2 position,
-                                                           CollisionShape2D shape,
+Result<std::vector<PhysicsBodyId>> PhysicsWorld2D::overlap(Vec2 position, CollisionShape2D shape,
                                                            std::uint32_t layerMask,
                                                            bool includeTriggers) const {
     PhysicsBody2D query;
@@ -603,9 +598,8 @@ PhysicsWorld2D::moveCharacter(Vec2 position, Vec2 velocity, float deltaSeconds,
     if (!finite(position) || !finite(velocity) || !finite(settings.halfExtents) ||
         !finite(settings.gravity) || settings.halfExtents.x <= 0.0F ||
         settings.halfExtents.y <= 0.0F || !std::isfinite(settings.skinWidth) ||
-        settings.skinWidth < 0.0F || settings.layer == 0U ||
-        settings.maximumSubsteps == 0U || settings.maximumSubsteps > 64U ||
-        !std::isfinite(deltaSeconds) || deltaSeconds < 0.0F) {
+        settings.skinWidth < 0.0F || settings.layer == 0U || settings.maximumSubsteps == 0U ||
+        settings.maximumSubsteps > 64U || !std::isfinite(deltaSeconds) || deltaSeconds < 0.0F) {
         return Result<CharacterMove2D>::failure(
             Error(ErrorCode::InvalidArgument, "2D character movement settings are invalid"));
     }
@@ -618,20 +612,20 @@ PhysicsWorld2D::moveCharacter(Vec2 position, Vec2 velocity, float deltaSeconds,
         return Result<CharacterMove2D>::failure(
             Error(ErrorCode::InvalidArgument, "2D character movement overflowed"));
     }
-    const auto safeSpan = std::max(0.001F, std::min(settings.halfExtents.x,
-                                                   settings.halfExtents.y));
+    const auto safeSpan =
+        std::max(0.001F, std::min(settings.halfExtents.x, settings.halfExtents.y));
     const auto requiredStepEstimate =
         std::ceil(std::max(std::fabs(displacement.x), std::fabs(displacement.y)) / safeSpan);
-    const auto requiredSteps = requiredStepEstimate >= static_cast<float>(settings.maximumSubsteps)
-                                   ? settings.maximumSubsteps
-                                   : static_cast<std::uint32_t>(
-                                         std::max(1.0F, requiredStepEstimate));
+    const auto requiredSteps =
+        requiredStepEstimate >= static_cast<float>(settings.maximumSubsteps)
+            ? settings.maximumSubsteps
+            : static_cast<std::uint32_t>(std::max(1.0F, requiredStepEstimate));
     const auto steps = std::min(requiredSteps, settings.maximumSubsteps);
     const auto stepSeconds = steps == 0U ? 0.0F : deltaSeconds / static_cast<float>(steps);
 
     PhysicsBody2D query;
-    query.shape = AabbShape{{settings.halfExtents.x + settings.skinWidth,
-                             settings.halfExtents.y + settings.skinWidth}};
+    query.shape = AabbShape{
+        {settings.halfExtents.x + settings.skinWidth, settings.halfExtents.y + settings.skinWidth}};
     query.layer = settings.layer;
     query.collisionMask = settings.collisionMask;
     for (std::uint32_t stepIndex = 0U; stepIndex < steps; ++stepIndex) {
@@ -653,17 +647,15 @@ PhysicsWorld2D::moveCharacter(Vec2 position, Vec2 velocity, float deltaSeconds,
                     corrected = true;
                 }
                 const auto velocityAlongNormal =
-                    result.velocity.x * contact->normal.x +
-                    result.velocity.y * contact->normal.y;
+                    result.velocity.x * contact->normal.x + result.velocity.y * contact->normal.y;
                 if (velocityAlongNormal > 0.0F) {
-                    result.velocity =
-                        result.velocity - contact->normal * velocityAlongNormal;
+                    result.velocity = result.velocity - contact->normal * velocityAlongNormal;
                 }
                 result.grounded = result.grounded || contact->normal.y > 0.5F;
                 result.hitCeiling = result.hitCeiling || contact->normal.y < -0.5F;
                 result.hitWall = result.hitWall || std::fabs(contact->normal.x) > 0.5F;
-                if (std::find(result.touchedBodies.begin(), result.touchedBodies.end(),
-                              body.id) == result.touchedBodies.end()) {
+                if (std::find(result.touchedBodies.begin(), result.touchedBodies.end(), body.id) ==
+                    result.touchedBodies.end()) {
                     result.touchedBodies.push_back(body.id);
                 }
             }

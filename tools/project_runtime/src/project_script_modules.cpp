@@ -44,8 +44,8 @@ using ModuleHandle = HMODULE;
             Error(ErrorCode::InvalidArgument, "script module path is not valid UTF-8"));
     }
     std::wstring result(static_cast<std::size_t>(count), L'\0');
-    MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(),
-                        static_cast<int>(value.size()), result.data(), count);
+    MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value.data(), static_cast<int>(value.size()),
+                        result.data(), count);
     return Result<std::wstring>::success(std::move(result));
 }
 
@@ -72,13 +72,12 @@ using ModuleHandle = HMODULE;
     if (attributes == INVALID_FILE_ATTRIBUTES ||
         (attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)) != 0U) {
         return Result<ModuleHandle>::failure(
-            Error(ErrorCode::InvalidArgument,
-                  "script module must be a regular non-reparse file")
+            Error(ErrorCode::InvalidArgument, "script module must be a regular non-reparse file")
                 .addContext("path", path));
     }
-    const auto handle = LoadLibraryExW(absolute.c_str(), nullptr,
-                                       LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR |
-                                           LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    const auto handle =
+        LoadLibraryExW(absolute.c_str(), nullptr,
+                       LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (handle == nullptr) {
         return Result<ModuleHandle>::failure(
             Error(ErrorCode::IoError, "unable to load native gameplay module")
@@ -153,7 +152,8 @@ struct ProjectScriptModules::Implementation final {
     ProjectScriptModuleStats stats;
 };
 
-ProjectScriptModules::ProjectScriptModules() : implementation_(std::make_unique<Implementation>()) {}
+ProjectScriptModules::ProjectScriptModules()
+    : implementation_(std::make_unique<Implementation>()) {}
 ProjectScriptModules::~ProjectScriptModules() = default;
 ProjectScriptModules::ProjectScriptModules(ProjectScriptModules&&) noexcept = default;
 ProjectScriptModules& ProjectScriptModules::operator=(ProjectScriptModules&&) noexcept = default;
@@ -161,9 +161,8 @@ ProjectScriptModules& ProjectScriptModules::operator=(ProjectScriptModules&&) no
 ProjectScriptModules::ProjectScriptModules(std::unique_ptr<Implementation> implementation)
     : implementation_(std::move(implementation)) {}
 
-Result<ProjectScriptModules>
-ProjectScriptModules::load(const std::vector<std::string>& modulePaths,
-                           const ProjectScriptModuleLimits& limits) {
+Result<ProjectScriptModules> ProjectScriptModules::load(const std::vector<std::string>& modulePaths,
+                                                        const ProjectScriptModuleLimits& limits) {
     if (modulePaths.empty() || modulePaths.size() > limits.maximumModules ||
         limits.maximumDescriptorsPerModule == 0U || limits.maximumTypeNameBytes == 0U) {
         return Result<ProjectScriptModules>::failure(
@@ -190,7 +189,8 @@ ProjectScriptModules::load(const std::vector<std::string>& modulePaths,
             view.descriptorCount == 0U ||
             view.descriptorCount > limits.maximumDescriptorsPerModule) {
             return Result<ProjectScriptModules>::failure(
-                Error(ErrorCode::UnsupportedVersion, "gameplay module ABI or descriptor table is invalid")
+                Error(ErrorCode::UnsupportedVersion,
+                      "gameplay module ABI or descriptor table is invalid")
                     .addContext("path", path));
         }
         for (std::size_t index = 0U; index < view.descriptorCount; ++index) {
@@ -222,8 +222,7 @@ ProjectScriptModules::load(const std::vector<std::string>& modulePaths,
     }
     implementation->stats.registeredTypes =
         static_cast<std::uint32_t>(implementation->descriptors.size());
-    return Result<ProjectScriptModules>::success(
-        ProjectScriptModules(std::move(implementation)));
+    return Result<ProjectScriptModules>::success(ProjectScriptModules(std::move(implementation)));
 }
 
 Result<std::uint32_t> ProjectScriptModules::attach(Scene& scene) {

@@ -29,7 +29,9 @@ class SdStorageAdapter final {
         return result;
     }
 
-    [[nodiscard]] std::uint64_t bytesRead() const noexcept { return bytesRead_; }
+    [[nodiscard]] std::uint64_t bytesRead() const noexcept {
+        return bytesRead_;
+    }
 
   private:
     static StorageStatus readThunk(void* context, const char* path, std::uint8_t* output,
@@ -105,8 +107,7 @@ class SdStorageAdapter final {
             const auto count = remaining < sizeof(check) ? remaining : sizeof(check);
             const auto received = verification.read(check, count);
             addReadBytes(received);
-            if (received != count ||
-                std::memcmp(check, data + offset, count) != 0) {
+            if (received != count || std::memcmp(check, data + offset, count) != 0) {
                 exact = false;
                 break;
             }

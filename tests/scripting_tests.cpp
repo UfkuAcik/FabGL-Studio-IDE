@@ -89,8 +89,9 @@ FGL_TEST(gameplay_script_module_exports_registered_factories_with_v1_abi) {
     FGL_CHECK(view.abiVersion == scripting::ScriptModuleAbiVersion);
     FGL_CHECK(view.descriptorCount >= 1U);
     const auto* descriptor = std::find_if(
-        view.descriptors, view.descriptors + view.descriptorCount,
-        [](const auto& candidate) { return std::string_view(candidate.typeName) == "sample.PlayerMover"; });
+        view.descriptors, view.descriptors + view.descriptorCount, [](const auto& candidate) {
+            return std::string_view(candidate.typeName) == "sample.PlayerMover";
+        });
     FGL_CHECK(descriptor != view.descriptors + view.descriptorCount);
     FGL_CHECK(descriptor->structureSize == sizeof(scripting::ScriptModuleDescriptor));
     std::unique_ptr<Component> instance(descriptor->create());

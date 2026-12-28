@@ -192,8 +192,7 @@ Result<std::string> parseQuoted(LineReader& reader, const char* expectedKey,
     stream.imbue(std::locale::classic());
     std::string key;
     std::string encoded;
-    if (!(stream >> key >> std::quoted(encoded)) || key != expectedKey ||
-        !streamFinished(stream)) {
+    if (!(stream >> key >> std::quoted(encoded)) || key != expectedKey || !streamFinished(stream)) {
         return Result<std::string>::failure(
             parseError(reader, std::string("expected '") + expectedKey + " \"text\"'"));
     }
@@ -247,8 +246,7 @@ Result<void> expectLiteral(LineReader& reader, const char* literal) {
     if (!line)
         return Result<void>::failure(line.error());
     if (line.value() != literal) {
-        return Result<void>::failure(
-            parseError(reader, std::string("expected '") + literal + "'"));
+        return Result<void>::failure(parseError(reader, std::string("expected '") + literal + "'"));
     }
     return Result<void>::success();
 }
@@ -463,8 +461,7 @@ Result<AnimationKey> parseKey(LineReader& reader) {
         keyToken != "key" || !streamFinished(stream) || !std::isfinite(key.time) ||
         !std::isfinite(key.value) || !std::isfinite(key.inTangent) ||
         !std::isfinite(key.outTangent)) {
-        return Result<AnimationKey>::failure(
-            parseError(reader, "animation key record is invalid"));
+        return Result<AnimationKey>::failure(parseError(reader, "animation key record is invalid"));
     }
     const auto interpolation = parseInterpolation(interpolationToken);
     if (!interpolation) {
@@ -522,8 +519,7 @@ parseParameter(LineReader& reader, const std::size_t maximumStringBytes) {
     const auto type = parseParameterType(typeToken);
     if (!type) {
         return Result<std::pair<std::string, AnimatorParameterDefinition>>::failure(
-            parseError(reader, "animator parameter type is unknown")
-                .addContext("type", typeToken));
+            parseError(reader, "animator parameter type is unknown").addContext("type", typeToken));
     }
     AnimatorParameterDefinition parameter;
     parameter.type = *type;
@@ -714,8 +710,8 @@ Result<void> validateAnimationClipAsset(const AnimationClipAsset& asset,
         for (const auto& key : curve.keys()) {
             if (!std::isfinite(key.time) || !std::isfinite(key.value) ||
                 !std::isfinite(key.inTangent) || !std::isfinite(key.outTangent) ||
-                key.time < 0.0F || key.time > asset.durationSeconds ||
-                key.time <= previousTime || !interpolationValid(key.interpolation)) {
+                key.time < 0.0F || key.time > asset.durationSeconds || key.time <= previousTime ||
+                !interpolationValid(key.interpolation)) {
                 return Result<void>::failure(
                     Error(ErrorCode::InvalidArgument, "animation track key is invalid")
                         .addContext("property", property));
@@ -724,15 +720,14 @@ Result<void> validateAnimationClipAsset(const AnimationClipAsset& asset,
         }
     }
     auto events = asset.events;
-    std::sort(events.begin(), events.end(), [](const AnimationEvent& lhs,
-                                               const AnimationEvent& rhs) {
-        return std::tie(lhs.time, lhs.name) < std::tie(rhs.time, rhs.name);
-    });
+    std::sort(events.begin(), events.end(),
+              [](const AnimationEvent& lhs, const AnimationEvent& rhs) {
+                  return std::tie(lhs.time, lhs.name) < std::tie(rhs.time, rhs.name);
+              });
     for (auto index = std::size_t{0}; index < events.size(); ++index) {
         const auto& event = events[index];
         if (event.name.empty() || !stringFits(event.name, limits.maximumStringBytes) ||
-            !std::isfinite(event.time) || event.time < 0.0F ||
-            event.time > asset.durationSeconds ||
+            !std::isfinite(event.time) || event.time < 0.0F || event.time > asset.durationSeconds ||
             (index > 0U && event.time == events[index - 1U].time &&
              event.name == events[index - 1U].name)) {
             return Result<void>::failure(
@@ -761,9 +756,8 @@ Result<void> validateAnimatorControllerAsset(const AnimatorControllerAsset& asse
             Error(ErrorCode::CapacityExceeded, "animator controller exceeds a record limit"));
     }
     if (asset.states.empty() || asset.states.find(asset.initialState) == asset.states.end()) {
-        return Result<void>::failure(
-            Error(ErrorCode::NotFound, "animator initial state is missing")
-                .addContext("state", asset.initialState));
+        return Result<void>::failure(Error(ErrorCode::NotFound, "animator initial state is missing")
+                                         .addContext("state", asset.initialState));
     }
     for (const auto& [name, parameter] : asset.parameters) {
         if (name.empty() || !stringFits(name, limits.maximumStringBytes) ||
@@ -798,9 +792,8 @@ Result<void> validateAnimatorControllerAsset(const AnimatorControllerAsset& asse
                     .addContext("to", transition.toState));
         }
         if (transition.conditions.size() > limits.maximumConditions - totalConditions) {
-            return Result<void>::failure(
-                Error(ErrorCode::CapacityExceeded,
-                      "animator controller exceeds the condition limit"));
+            return Result<void>::failure(Error(ErrorCode::CapacityExceeded,
+                                               "animator controller exceeds the condition limit"));
         }
         totalConditions += transition.conditions.size();
         for (const auto& condition : transition.conditions) {
@@ -849,10 +842,10 @@ Result<std::string> serializeAnimationClipAsset(const AnimationClipAsset& asset,
         stream << "track_end\n";
     }
     auto events = asset.events;
-    std::sort(events.begin(), events.end(), [](const AnimationEvent& lhs,
-                                               const AnimationEvent& rhs) {
-        return std::tie(lhs.time, lhs.name) < std::tie(rhs.time, rhs.name);
-    });
+    std::sort(events.begin(), events.end(),
+              [](const AnimationEvent& lhs, const AnimationEvent& rhs) {
+                  return std::tie(lhs.time, lhs.name) < std::tie(rhs.time, rhs.name);
+              });
     stream << "event_count " << events.size() << '\n';
     for (const auto& event : events) {
         const auto previousPrecision = stream.precision();
@@ -864,15 +857,14 @@ Result<std::string> serializeAnimationClipAsset(const AnimationClipAsset& asset,
     stream << "clip_end\n";
     auto output = stream.str();
     if (output.size() > limits.maximumSourceBytes) {
-        return Result<std::string>::failure(
-            Error(ErrorCode::CapacityExceeded, "serialized animation clip exceeds the source limit"));
+        return Result<std::string>::failure(Error(
+            ErrorCode::CapacityExceeded, "serialized animation clip exceeds the source limit"));
     }
     return Result<std::string>::success(std::move(output));
 }
 
-Result<std::string>
-serializeAnimatorControllerAsset(const AnimatorControllerAsset& asset,
-                                 const AnimatorControllerFormatLimits& limits) {
+Result<std::string> serializeAnimatorControllerAsset(const AnimatorControllerAsset& asset,
+                                                     const AnimatorControllerFormatLimits& limits) {
     auto valid = validateAnimatorControllerAsset(asset, limits);
     if (!valid)
         return Result<std::string>::failure(valid.error());
@@ -955,8 +947,8 @@ serializeAnimatorControllerAsset(const AnimatorControllerAsset& asset,
     return Result<std::string>::success(std::move(output));
 }
 
-Result<AnimationClipAsset> deserializeAnimationClipAsset(
-    const std::string_view text, const AnimationClipFormatLimits& limits) {
+Result<AnimationClipAsset> deserializeAnimationClipAsset(const std::string_view text,
+                                                         const AnimationClipFormatLimits& limits) {
     if (!clipLimitsValid(limits)) {
         return Result<AnimationClipAsset>::failure(
             Error(ErrorCode::InvalidArgument, "animation clip format limits are invalid"));
@@ -1051,16 +1043,16 @@ Result<AnimationClipAsset> deserializeAnimationClipAsset(
     return Result<AnimationClipAsset>::success(std::move(asset));
 }
 
-Result<AnimatorControllerAsset> deserializeAnimatorControllerAsset(
-    const std::string_view text, const AnimatorControllerFormatLimits& limits) {
+Result<AnimatorControllerAsset>
+deserializeAnimatorControllerAsset(const std::string_view text,
+                                   const AnimatorControllerFormatLimits& limits) {
     if (!controllerLimitsValid(limits)) {
         return Result<AnimatorControllerAsset>::failure(
             Error(ErrorCode::InvalidArgument, "animator controller format limits are invalid"));
     }
     if (text.size() > limits.maximumSourceBytes) {
-        return Result<AnimatorControllerAsset>::failure(
-            Error(ErrorCode::CapacityExceeded,
-                  "animator controller source exceeds the byte limit"));
+        return Result<AnimatorControllerAsset>::failure(Error(
+            ErrorCode::CapacityExceeded, "animator controller source exceeds the byte limit"));
     }
 
     LineReader reader(text);
@@ -1190,10 +1182,10 @@ buildAnimationClip(const AnimationClipAsset& asset, const AnimationClipFormatLim
         }
     }
     auto events = asset.events;
-    std::sort(events.begin(), events.end(), [](const AnimationEvent& lhs,
-                                               const AnimationEvent& rhs) {
-        return std::tie(lhs.time, lhs.name) < std::tie(rhs.time, rhs.name);
-    });
+    std::sort(events.begin(), events.end(),
+              [](const AnimationEvent& lhs, const AnimationEvent& rhs) {
+                  return std::tie(lhs.time, lhs.name) < std::tie(rhs.time, rhs.name);
+              });
     for (auto& event : events) {
         auto added = clip->addEvent(std::move(event));
         if (!added)

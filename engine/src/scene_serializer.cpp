@@ -394,8 +394,8 @@ Result<PropertyListElement> parseListElement(LineReader& reader, std::istringstr
         const auto y = readFloat();
         if (!x || !y)
             return invalid();
-        return Result<PropertyListElement>::success(Vec2{static_cast<float>(*x),
-                                                         static_cast<float>(*y)});
+        return Result<PropertyListElement>::success(
+            Vec2{static_cast<float>(*x), static_cast<float>(*y)});
     }
     case PropertyType::Vec3: {
         const auto x = readFloat();
@@ -412,8 +412,8 @@ Result<PropertyListElement> parseListElement(LineReader& reader, std::istringstr
         const auto z = readFloat();
         if (!x || !y || !z)
             return invalid();
-        return Result<PropertyListElement>::success(EulerAngles{
-            static_cast<float>(*x), static_cast<float>(*y), static_cast<float>(*z)});
+        return Result<PropertyListElement>::success(
+            EulerAngles{static_cast<float>(*x), static_cast<float>(*y), static_cast<float>(*z)});
     }
     case PropertyType::Quaternion: {
         const auto x = readFloat();
@@ -422,10 +422,9 @@ Result<PropertyListElement> parseListElement(LineReader& reader, std::istringstr
         const auto w = readFloat();
         if (!x || !y || !z || !w)
             return invalid();
-        return Result<PropertyListElement>::success(Quaternion{static_cast<float>(*x),
-                                                               static_cast<float>(*y),
-                                                               static_cast<float>(*z),
-                                                               static_cast<float>(*w)});
+        return Result<PropertyListElement>::success(
+            Quaternion{static_cast<float>(*x), static_cast<float>(*y), static_cast<float>(*z),
+                       static_cast<float>(*w)});
     }
     case PropertyType::Rect: {
         const auto x = readFloat();
@@ -492,7 +491,8 @@ Result<PropertyListElement> parseListElement(LineReader& reader, std::istringstr
         if (!decoded || decoded.value().size() > MaximumActionOrEventNameLength)
             return invalid();
         if (type == PropertyType::ActionReference)
-            return Result<PropertyListElement>::success(ActionReference{std::move(decoded.value())});
+            return Result<PropertyListElement>::success(
+                ActionReference{std::move(decoded.value())});
         return Result<PropertyListElement>::success(EventReference{std::move(decoded.value())});
     }
     case PropertyType::List:
@@ -643,7 +643,8 @@ Result<PropertyValue> parsePropertyValue(LineReader& reader, std::istringstream&
         if (!(stream >> entityToken >> componentToken) || !streamFinished(stream))
             return Result<PropertyValue>::failure(propertyValueError(reader, metadata.name));
         auto entity = parseNullableGuid<EntityGuid>(entityToken, reader, metadata.name);
-        auto component = parseNullableGuid<ComponentTypeGuid>(componentToken, reader, metadata.name);
+        auto component =
+            parseNullableGuid<ComponentTypeGuid>(componentToken, reader, metadata.name);
         if (!entity)
             return Result<PropertyValue>::failure(entity.error());
         if (!component)
@@ -663,7 +664,8 @@ Result<PropertyValue> parsePropertyValue(LineReader& reader, std::istringstream&
         PropertyList list{metadata.listElementType, {}};
         list.values.reserve(*count);
         for (std::size_t index = 0; index < *count; ++index) {
-            auto element = parseListElement(reader, stream, metadata.listElementType, metadata.name);
+            auto element =
+                parseListElement(reader, stream, metadata.listElementType, metadata.name);
             if (!element)
                 return Result<PropertyValue>::failure(element.error());
             list.values.push_back(std::move(element.value()));
@@ -855,12 +857,10 @@ void writeListElement(std::ostringstream& stream, PropertyType type,
         break;
     }
     case PropertyType::ActionReference:
-        stream << std::quoted(
-            encodeControlCharacters(std::get<ActionReference>(value).name));
+        stream << std::quoted(encodeControlCharacters(std::get<ActionReference>(value).name));
         break;
     case PropertyType::EventReference:
-        stream << std::quoted(
-            encodeControlCharacters(std::get<EventReference>(value).name));
+        stream << std::quoted(encodeControlCharacters(std::get<EventReference>(value).name));
         break;
     case PropertyType::List:
     case PropertyType::Curve:
@@ -1394,8 +1394,8 @@ Result<void> validateEntityReferences(const std::vector<EntityRecord>& records) 
                 } else if (property.metadata->type == PropertyType::ComponentReference) {
                     const auto referenced = std::get<ComponentReference>(property.value);
                     valid = validateComponent(referenced);
-                    referenceText = referenced.entity.toString() + "/" +
-                                    referenced.component.toString();
+                    referenceText =
+                        referenced.entity.toString() + "/" + referenced.component.toString();
                 } else if (property.metadata->type == PropertyType::List) {
                     const auto& list = std::get<PropertyList>(property.value);
                     if (list.elementType == PropertyType::EntityReference) {
@@ -1592,7 +1592,8 @@ Result<std::string> SceneSerializer::serialize(const Scene& scene) {
                     if (reference.entity.isNil() && reference.component.isNil())
                         return true;
                     const auto* target = scene.findEntity(reference.entity);
-                    return target != nullptr && target->getComponent(reference.component) != nullptr;
+                    return target != nullptr &&
+                           target->getComponent(reference.component) != nullptr;
                 };
                 bool referenceValid = true;
                 std::string referenceText;
@@ -1630,8 +1631,9 @@ Result<std::string> SceneSerializer::serialize(const Scene& scene) {
                 }
                 if (!referenceValid) {
                     return Result<std::string>::failure(
-                        Error(ErrorCode::NotFound,
-                              "property reference points outside the scene or to a missing component")
+                        Error(
+                            ErrorCode::NotFound,
+                            "property reference points outside the scene or to a missing component")
                             .addContext("entity", entity->id().toString())
                             .addContext("component", metadata.value()->name)
                             .addContext("property", property.name)

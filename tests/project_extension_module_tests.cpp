@@ -57,54 +57,53 @@ TemporaryDirectory makeProjectFixture(const fs::path& modulePath, fs::path& proj
     FGL_CHECK(fs::create_directories(binaryPackage / "bin"));
     FGL_CHECK(fs::create_directories(sourcePackage / "src"));
     projectManifest = projectRoot / "ExtensionTest.fglproject";
-    writeText(projectManifest,
-              "{\n"
-              "  \"kind\": \"FabGLStudioProject\",\n"
-              "  \"formatVersion\": 2,\n"
-              "  \"projectGuid\": \"50000000-0000-4000-8000-000000000001\",\n"
-              "  \"name\": \"Extension Test\",\n"
-              "  \"projectRoot\": \".\",\n"
-              "  \"startupScene\": \"Scenes/Main.fglscene\",\n"
-              "  \"build\": {\"program\": \"cmake\", \"arguments\": []},\n"
-              "  \"assets\": [],\n"
-              "  \"input\": {\"contexts\": []},\n"
-              "  \"packages\": [],\n"
-              "  \"targetProfiles\": {\"pc\": \"pc.default\", "
-              "\"esp32\": \"olimex-esp32-sbc-fabgl-revb\"}\n"
-              "}\n");
+    writeText(projectManifest, "{\n"
+                               "  \"kind\": \"FabGLStudioProject\",\n"
+                               "  \"formatVersion\": 2,\n"
+                               "  \"projectGuid\": \"50000000-0000-4000-8000-000000000001\",\n"
+                               "  \"name\": \"Extension Test\",\n"
+                               "  \"projectRoot\": \".\",\n"
+                               "  \"startupScene\": \"Scenes/Main.fglscene\",\n"
+                               "  \"build\": {\"program\": \"cmake\", \"arguments\": []},\n"
+                               "  \"assets\": [],\n"
+                               "  \"input\": {\"contexts\": []},\n"
+                               "  \"packages\": [],\n"
+                               "  \"targetProfiles\": {\"pc\": \"pc.default\", "
+                               "\"esp32\": \"olimex-esp32-sbc-fabgl-revb\"}\n"
+                               "}\n");
 
     const auto installedModule = binaryPackage / "bin" / modulePath.filename();
     std::error_code copyError;
     fs::copy_file(modulePath, installedModule, fs::copy_options::overwrite_existing, copyError);
     FGL_CHECK(!copyError);
-    writeText(binaryPackage / "fabgl.package",
-              "schema=2\n"
-              "id=test.binary-extension\n"
-              "displayName=Binary Extension\n"
-              "version=1.0.0\n"
-              "engine=*\n"
-              "author=FabGL Tests\n"
-              "license=MIT\n"
-              "executable=true\n"
-              "entry=" + binaryEntryKind + ":bin/" + pathText(modulePath.filename()) + "\n");
+    writeText(binaryPackage / "fabgl.package", "schema=2\n"
+                                               "id=test.binary-extension\n"
+                                               "displayName=Binary Extension\n"
+                                               "version=1.0.0\n"
+                                               "engine=*\n"
+                                               "author=FabGL Tests\n"
+                                               "license=MIT\n"
+                                               "executable=true\n"
+                                               "entry=" +
+                                                   binaryEntryKind + ":bin/" +
+                                                   pathText(modulePath.filename()) + "\n");
     project::LocalPackageInstallOptions approved;
     approved.allowExecutable = true;
-    FGL_CHECK(project::installLocalPackage(pathText(projectManifest), pathText(binaryPackage),
-                                           approved));
+    FGL_CHECK(
+        project::installLocalPackage(pathText(projectManifest), pathText(binaryPackage), approved));
 
-    writeText(sourcePackage / "fabgl.package",
-              "schema=2\n"
-              "id=test.source-extension\n"
-              "displayName=Source Extension\n"
-              "version=1.0.0\n"
-              "engine=*\n"
-              "author=FabGL Tests\n"
-              "license=MIT\n"
-              "executable=true\n"
-              "entry=custom-window:src/window.cpp\n");
+    writeText(sourcePackage / "fabgl.package", "schema=2\n"
+                                               "id=test.source-extension\n"
+                                               "displayName=Source Extension\n"
+                                               "version=1.0.0\n"
+                                               "engine=*\n"
+                                               "author=FabGL Tests\n"
+                                               "license=MIT\n"
+                                               "executable=true\n"
+                                               "entry=custom-window:src/window.cpp\n");
     writeText(sourcePackage / "src" / "window.cpp", "void source_extension_fixture() {}\n");
-    FGL_CHECK(project::installLocalPackage(pathText(projectManifest), pathText(sourcePackage),
-                                           approved));
+    FGL_CHECK(
+        project::installLocalPackage(pathText(projectManifest), pathText(sourcePackage), approved));
     return temporary;
 }
 
@@ -124,8 +123,7 @@ FGL_TEST(project_extension_modules_discover_trusted_binary_activate_and_invoke) 
     FGL_CHECK(modules.value().activate());
     FGL_CHECK(modules.value().active());
     FGL_CHECK(modules.value().activeExtensionIds().size() == 1U);
-    FGL_CHECK(modules.value().activeExtensionIds().front() ==
-              "test.binary-extension/fixture");
+    FGL_CHECK(modules.value().activeExtensionIds().front() == "test.binary-extension/fixture");
     auto response = modules.value().invoke("test.binary-extension/fixture", "fixture.echo",
                                            {"build", "pc", nullptr});
     FGL_CHECK(response && response.value() == "build|pc");
@@ -149,26 +147,26 @@ FGL_TEST(project_extension_modules_discover_trusted_binary_activate_and_invoke) 
               PackageEntryPointKind::EditorPlugin);
     FGL_CHECK(serviceHost.value().services().front().service.qualifiedId() ==
               "test.binary-extension/fixture:editor-plugin");
-    auto editorResponse = serviceHost.value().invoke(
-        "test.binary-extension/fixture:editor-plugin", "execute", "editor-action", context);
+    auto editorResponse = serviceHost.value().invoke("test.binary-extension/fixture:editor-plugin",
+                                                     "execute", "editor-action", context);
     FGL_CHECK(editorResponse && editorResponse.value() == "execute|editor-action");
-    auto unsupported = serviceHost.value().invoke(
-        "test.binary-extension/fixture:editor-plugin", "startup", {}, context);
+    auto unsupported = serviceHost.value().invoke("test.binary-extension/fixture:editor-plugin",
+                                                  "startup", {}, context);
     FGL_CHECK(!unsupported && unsupported.error().code() == ErrorCode::InvalidArgument);
     FGL_CHECK(serviceHost.value().services().front().enabled());
-    auto serviceFailure = serviceHost.value().invoke(
-        "test.binary-extension/fixture:editor-plugin", "execute", "fail-service", context);
+    auto serviceFailure = serviceHost.value().invoke("test.binary-extension/fixture:editor-plugin",
+                                                     "execute", "fail-service", context);
     FGL_CHECK(!serviceFailure && serviceFailure.error().code() == ErrorCode::InvalidState);
     FGL_CHECK(!serviceHost.value().services().front().enabled());
     FGL_CHECK(serviceHost.value().stats().disabledServices == 1U);
-    auto disabled = serviceHost.value().invoke(
-        "test.binary-extension/fixture:editor-plugin", "execute", "again", context);
+    auto disabled = serviceHost.value().invoke("test.binary-extension/fixture:editor-plugin",
+                                               "execute", "again", context);
     FGL_CHECK(!disabled && disabled.error().code() == ErrorCode::InvalidState);
     FGL_CHECK(modules.value().invokeAll("fixture.missing", {"ignored", {}, nullptr}));
     FGL_CHECK(modules.value().invokeAll(project::ProjectOpenExtensionCapability,
                                         {"open", "test", &context}));
-    auto lifecycleFailure = modules.value().invokeAll(
-        project::RuntimeStartExtensionCapability, {"start", "fail", &context});
+    auto lifecycleFailure = modules.value().invokeAll(project::RuntimeStartExtensionCapability,
+                                                      {"start", "fail", &context});
     FGL_CHECK(!lifecycleFailure && lifecycleFailure.error().code() == ErrorCode::InvalidState);
     FGL_CHECK(std::any_of(lifecycleFailure.error().context().cbegin(),
                           lifecycleFailure.error().context().cend(), [](const auto& item) {
@@ -186,8 +184,7 @@ FGL_TEST(project_extension_modules_discover_trusted_binary_activate_and_invoke) 
 
 FGL_TEST(project_extension_product_host_dispatches_runtime_and_build_contracts) {
     fs::path runtimeManifest;
-    auto runtimeProject =
-        makeProjectFixture(FixtureModulePath, runtimeManifest, "runtime-module");
+    auto runtimeProject = makeProjectFixture(FixtureModulePath, runtimeManifest, "runtime-module");
     auto runtimeModules = project::ProjectExtensionModules::load(pathText(runtimeManifest));
     FGL_CHECK(runtimeModules && runtimeModules.value().activate());
     Scene runtimeScene("Runtime service test");
@@ -232,16 +229,17 @@ FGL_TEST(project_extension_product_host_dispatches_runtime_and_build_contracts) 
     buildContext.projectRoot = buildRootText.data();
     buildContext.projectRootBytes = buildRootText.size();
     buildContext.scene = &buildScene;
-    auto buildHost = project::ProjectExtensionServiceHost::create(buildModules.value(), buildContext);
+    auto buildHost =
+        project::ProjectExtensionServiceHost::create(buildModules.value(), buildContext);
     FGL_CHECK(buildHost && buildHost.value().services().size() == 1U);
-    const auto pre = buildHost.value().buildStep(buildContext, "pre-build", "pc", "Release",
-                                                 false, 0);
+    const auto pre =
+        buildHost.value().buildStep(buildContext, "pre-build", "pc", "Release", false, 0);
     FGL_CHECK(pre.ok() && pre.succeeded == 1U);
-    const auto post = buildHost.value().buildStep(buildContext, "post-build", "pc", "Release",
-                                                  true, 0);
+    const auto post =
+        buildHost.value().buildStep(buildContext, "post-build", "pc", "Release", true, 0);
     FGL_CHECK(post.ok() && post.succeeded == 1U);
-    const auto invalid = buildHost.value().buildStep(buildContext, "during-build", "pc",
-                                                     "Release", false, 0);
+    const auto invalid =
+        buildHost.value().buildStep(buildContext, "during-build", "pc", "Release", false, 0);
     FGL_CHECK(!invalid.ok() && invalid.attempted == 0U);
     buildModules.value().deactivate();
 }
@@ -261,8 +259,8 @@ FGL_TEST(project_extension_modules_safe_mode_never_loads_native_code_and_tamper_
                                    {"ignored", "ignored", nullptr}));
     safe.value().deactivate();
 
-    const auto installed = temporary.path / "Project" / "Packages" /
-                           "test.binary-extension" / "bin" / FixtureModulePath.filename();
+    const auto installed = temporary.path / "Project" / "Packages" / "test.binary-extension" /
+                           "bin" / FixtureModulePath.filename();
     std::ofstream tamper(installed, std::ios::binary | std::ios::app);
     FGL_CHECK(tamper.is_open());
     tamper.put('\0');
@@ -292,7 +290,7 @@ int main(int argc, char** argv) {
             std::cerr << "[FAIL] " << test.name << ": unknown exception\n";
         }
     }
-    std::cout << "Executed " << (passed + failed) << " tests: " << passed << " passed, "
-              << failed << " failed.\n";
+    std::cout << "Executed " << (passed + failed) << " tests: " << passed << " passed, " << failed
+              << " failed.\n";
     return failed == 0U ? EXIT_SUCCESS : EXIT_FAILURE;
 }

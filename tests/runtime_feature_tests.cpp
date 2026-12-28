@@ -264,8 +264,7 @@ FGL_TEST(waypoint_los_and_racing_behaviors_produce_real_runtime_decisions) {
     RacingBehavior racing;
     RacingBehaviorSettings racingSettings;
     racingSettings.arrivalRadius = 0.25F;
-    FGL_CHECK(racing.configure({{0.0F, 0.0F}, {10.0F, 0.0F}, {10.0F, 10.0F}},
-                               racingSettings));
+    FGL_CHECK(racing.configure({{0.0F, 0.0F}, {10.0F, 0.0F}, {10.0F, 10.0F}}, racingSettings));
     auto straight = racing.update({}, 0.0F, 0.0F);
     FGL_CHECK(straight && straight.value().targetWaypoint == 1U);
     FGL_CHECK_NEAR(straight.value().steering, 0.0F, 0.0001F);
@@ -298,8 +297,7 @@ FGL_TEST(ai_behavior_controller_and_door_aware_navigation_cover_gameplay_states)
     auto search = controller.update({{}, std::nullopt, false, 0.1F});
     FGL_CHECK(search && search.value().state == AiBehavior2DState::Search);
     auto returnToSpawn = controller.update({{}, std::nullopt, false, 3.0F});
-    FGL_CHECK(returnToSpawn &&
-              returnToSpawn.value().state == AiBehavior2DState::ReturnToSpawn);
+    FGL_CHECK(returnToSpawn && returnToSpawn.value().state == AiBehavior2DState::ReturnToSpawn);
     auto resumedPatrol = controller.update({{}, std::nullopt, false, 0.1F});
     FGL_CHECK(resumedPatrol && resumedPatrol.value().state == AiBehavior2DState::Patrol);
 
@@ -307,8 +305,7 @@ FGL_TEST(ai_behavior_controller_and_door_aware_navigation_cover_gameplay_states)
     const std::vector<NavigationDoor2D> lockedDoors{{{1, 0}, false, "blue"}};
     auto blocked = findDoorAwarePath(navigation, {0, 0}, {2, 0}, lockedDoors);
     FGL_CHECK(!blocked && blocked.error().code() == ErrorCode::NotFound);
-    auto unlocked =
-        findDoorAwarePath(navigation, {0, 0}, {2, 0}, lockedDoors, {"blue"});
+    auto unlocked = findDoorAwarePath(navigation, {0, 0}, {2, 0}, lockedDoors, {"blue"});
     FGL_CHECK(unlocked && unlocked.value().size() == 3U);
     const std::vector<NavigationDoor2D> openDoors{{{1, 0}, true, {}}};
     FGL_CHECK(findDoorAwarePath(navigation, {0, 0}, {2, 0}, openDoors));
@@ -344,8 +341,7 @@ FGL_TEST(experimental_physics3d_detects_contacts_overlaps_and_filtered_rays) {
     auto ray = world.raycast({-5.0F, 0.0F, 0.0F}, {2.0F, 0.0F, 0.0F}, 20.0F, 2U);
     FGL_CHECK(ray && ray.value() && ray.value()->body == sphereId.value());
     FGL_CHECK_NEAR(ray.value()->distance, 5.5F, 0.0001F);
-    auto reverseRay =
-        world.raycast({5.0F, 0.0F, 0.0F}, {-1.0F, 0.0F, 0.0F}, 20.0F, 1U);
+    auto reverseRay = world.raycast({5.0F, 0.0F, 0.0F}, {-1.0F, 0.0F, 0.0F}, 20.0F, 1U);
     FGL_CHECK(reverseRay && reverseRay.value() && reverseRay.value()->body == boxId.value());
     FGL_CHECK_NEAR(reverseRay.value()->normal.x, 1.0F, 0.0001F);
     auto overlaps = world.overlap({1.5F, 0.0F, 0.0F}, SphereShape3D{0.75F}, 3U);
@@ -374,16 +370,15 @@ FGL_TEST(physics3d_capsule_plane_character_vehicle_and_debug_paths_are_determini
     FGL_CHECK(contacts.value()[0].second == capsuleId.value());
     FGL_CHECK_NEAR(contacts.value()[0].penetration, 0.0F, 0.0001F);
 
-    auto capsuleRay = characterWorld.raycast({0.0F, 3.0F, 0.0F}, {0.0F, -1.0F, 0.0F},
-                                             10.0F, 0xFFFFFFFFU, false);
+    auto capsuleRay =
+        characterWorld.raycast({0.0F, 3.0F, 0.0F}, {0.0F, -1.0F, 0.0F}, 10.0F, 0xFFFFFFFFU, false);
     FGL_CHECK(capsuleRay && capsuleRay.value());
     FGL_CHECK(capsuleRay.value()->body == capsuleId.value());
     FGL_CHECK_NEAR(capsuleRay.value()->distance, 1.0F, 0.0001F);
 
     CharacterController3DSettings characterSettings;
     characterSettings.gravity = {0.0F, -10.0F, 0.0F};
-    auto character = characterWorld.moveCharacter({0.0F, 2.5F, 0.0F}, {}, 0.5F,
-                                                   characterSettings);
+    auto character = characterWorld.moveCharacter({0.0F, 2.5F, 0.0F}, {}, 0.5F, characterSettings);
     FGL_CHECK(character);
     FGL_CHECK(character.value().grounded);
     FGL_CHECK_NEAR(character.value().velocity.y, 0.0F, 0.0001F);
@@ -425,8 +420,7 @@ FGL_TEST(physics3d_capsule_plane_character_vehicle_and_debug_paths_are_determini
     vehicleSettings.collisionBox = AabbShape3D{{0.8F, 0.4F, 0.8F}};
     ArcadeVehicle3DState vehicle;
     vehicle.position = {0.0F, 0.4F, 0.0F};
-    auto driven = vehicleWorld.stepArcadeVehicle(vehicle, 1.0F, 0.0F, 0.0F, 1.0F,
-                                                 vehicleSettings);
+    auto driven = vehicleWorld.stepArcadeVehicle(vehicle, 1.0F, 0.0F, 0.0F, 1.0F, vehicleSettings);
     FGL_CHECK(driven && driven.value().collided);
     FGL_CHECK(driven.value().position.z <= 1.701F);
     FGL_CHECK_NEAR(driven.value().speed, 0.0F, 0.0001F);

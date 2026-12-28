@@ -30,8 +30,7 @@ struct ProjectVisualHostLimits final {
 };
 
 struct ProjectVisualHostServices final {
-    using AudioClipResolver =
-        std::function<std::shared_ptr<const ProjectAudioClip>(AssetGuid)>;
+    using AudioClipResolver = std::function<std::shared_ptr<const ProjectAudioClip>(AssetGuid)>;
     using SceneLoadHandler = std::function<Result<void>(AssetGuid)>;
 
     Scene* scene = nullptr;
@@ -69,8 +68,8 @@ class ProjectVisualHost final {
     // the incomplete type. Applications never construct or access it.
     struct State;
 
-    [[nodiscard]] static Result<ProjectVisualHost>
-    create(ProjectVisualHostServices services, ProjectVisualHostLimits limits = {});
+    [[nodiscard]] static Result<ProjectVisualHost> create(ProjectVisualHostServices services,
+                                                          ProjectVisualHostLimits limits = {});
 
     ProjectVisualHost(ProjectVisualHost&&) noexcept = default;
     ProjectVisualHost& operator=(ProjectVisualHost&& other) noexcept;

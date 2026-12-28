@@ -108,13 +108,11 @@ struct RetainedVoice final {
 [[nodiscard]] HostResult validationDispatch(const VisualHostCallDescriptor& descriptor,
                                             const std::vector<double>& arguments) {
     if (descriptor.name == "vector.length3") {
-        const auto value = std::sqrt(arguments[0U] * arguments[0U] +
-                                     arguments[1U] * arguments[1U] +
+        const auto value = std::sqrt(arguments[0U] * arguments[0U] + arguments[1U] * arguments[1U] +
                                      arguments[2U] * arguments[2U]);
-        return std::isfinite(value)
-                   ? HostResult::success(value)
-                   : HostResult::failure(Error(ErrorCode::InvalidArgument,
-                                               "vector length is not finite"));
+        return std::isfinite(value) ? HostResult::success(value)
+                                    : HostResult::failure(Error(ErrorCode::InvalidArgument,
+                                                                "vector length is not finite"));
     }
     if (descriptor.name == "math.abs")
         return HostResult::success(std::fabs(arguments[0U]));
@@ -133,13 +131,11 @@ template <typename Callback>
 [[nodiscard]] Result<VisualHostCallbackTable> buildCallbackTable(Callback callback) {
     VisualHostCallbackTable table;
     const std::pair<const char*, std::uint8_t> signatures[] = {
-        {"time.delay", 1U},       {"vector.length3", 3U},
-        {"input.action", 0U},     {"entity.action", 1U},
-        {"component.action", 1U}, {"audio.play", 1U},
-        {"animation.play", 1U},   {"scene.load", 0U},
-        {"ui.action", 1U},        {"function.identity", 1U},
-        {"math.abs", 1U},         {"math.negate", 1U},
-        {"math.clamp01", 1U},     {"math.sign", 1U},
+        {"time.delay", 1U},        {"vector.length3", 3U},   {"input.action", 0U},
+        {"entity.action", 1U},     {"component.action", 1U}, {"audio.play", 1U},
+        {"animation.play", 1U},    {"scene.load", 0U},       {"ui.action", 1U},
+        {"function.identity", 1U}, {"math.abs", 1U},         {"math.negate", 1U},
+        {"math.clamp01", 1U},      {"math.sign", 1U},
     };
     for (const auto& [name, argumentCount] : signatures) {
         auto added = table.add(name, argumentCount, callback);
@@ -207,9 +203,8 @@ namespace {
         name.remove_prefix(separator + 1U);
     }
     if (name.empty()) {
-        return HostResult::failure(
-            hostError(ErrorCode::InvalidArgument, "input action payload has no action name",
-                      descriptor));
+        return HostResult::failure(hostError(
+            ErrorCode::InvalidArgument, "input action payload has no action name", descriptor));
     }
     if (mode == "axis")
         return HostResult::success(static_cast<double>(state.services.input->axis(name)));
@@ -259,8 +254,8 @@ namespace {
     else if (payload == "set_position_z")
         position.z = static_cast<float>(argument);
     else
-        return HostResult::failure(hostError(ErrorCode::InvalidArgument,
-                                             "unsupported entity action payload", descriptor));
+        return HostResult::failure(
+            hostError(ErrorCode::InvalidArgument, "unsupported entity action payload", descriptor));
     if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z)) {
         return HostResult::failure(hostError(ErrorCode::InvalidArgument,
                                              "entity transform result is not finite", descriptor));
@@ -273,21 +268,20 @@ namespace {
                                          const VisualHostCallDescriptor& descriptor,
                                          const double argument) {
     if (!descriptor.componentReference) {
-        return HostResult::failure(hostError(ErrorCode::InvalidArgument,
-                                             "component action has no component reference",
-                                             descriptor));
+        return HostResult::failure(hostError(
+            ErrorCode::InvalidArgument, "component action has no component reference", descriptor));
     }
     auto* entity = descriptor.entityReference
                        ? state.services.scene->findEntity(*descriptor.entityReference)
                        : requireOwner(state, descriptor);
     if (entity == nullptr) {
-        return HostResult::failure(hostError(ErrorCode::NotFound,
-                                             "component action entity was not found", descriptor));
+        return HostResult::failure(
+            hostError(ErrorCode::NotFound, "component action entity was not found", descriptor));
     }
     auto* component = entity->getComponent(*descriptor.componentReference);
     if (component == nullptr) {
-        return HostResult::failure(hostError(ErrorCode::NotFound,
-                                             "component action target was not found", descriptor));
+        return HostResult::failure(
+            hostError(ErrorCode::NotFound, "component action target was not found", descriptor));
     }
     const auto payload = std::string_view(descriptor.payload);
     if (payload.empty() || payload == "set_enabled") {
@@ -308,9 +302,8 @@ namespace {
     const auto* metadata = component->metadata();
     const auto* property = metadata != nullptr ? metadata->findProperty(propertyName) : nullptr;
     if (property == nullptr) {
-        return HostResult::failure(hostError(ErrorCode::NotFound,
-                                             "reflected component property was not found",
-                                             descriptor));
+        return HostResult::failure(hostError(
+            ErrorCode::NotFound, "reflected component property was not found", descriptor));
     }
     if (!hasFlag(property->flags, PropertyFlags::RuntimeEditable) ||
         hasFlag(property->flags, PropertyFlags::ReadOnly)) {
@@ -367,9 +360,8 @@ namespace {
     settings.volume = static_cast<float>(std::clamp(volume, 0.0, 1.0));
     state.pruneAudio();
     if (state.retainedVoices.size() >= state.limits.maximumRetainedAudioClips) {
-        return HostResult::failure(hostError(ErrorCode::CapacityExceeded,
-                                             "visual audio retention limit is exhausted",
-                                             descriptor));
+        return HostResult::failure(hostError(
+            ErrorCode::CapacityExceeded, "visual audio retention limit is exhausted", descriptor));
     }
     auto voice = state.services.audio->play(clip->view(), settings);
     if (!voice)
@@ -394,9 +386,8 @@ namespace {
                                              descriptor));
     }
     if (descriptor.payload.empty()) {
-        return HostResult::failure(hostError(ErrorCode::InvalidArgument,
-                                             "animation play payload has no state name",
-                                             descriptor));
+        return HostResult::failure(hostError(
+            ErrorCode::InvalidArgument, "animation play payload has no state name", descriptor));
     }
     if (speed < 0.0 || speed > 100.0) {
         return HostResult::failure(hostError(ErrorCode::InvalidArgument,
@@ -408,15 +399,15 @@ namespace {
         return HostResult::failure(
             hostError(ErrorCode::NotFound, "owner has no runtime animator", descriptor));
     }
-    const auto animatorType =
-        ComponentTypeGuid::fromStableName("fabgl.component.Animator.v1");
+    const auto animatorType = ComponentTypeGuid::fromStableName("fabgl.component.Animator.v1");
     if (auto* component = owner->getComponent(animatorType); component != nullptr) {
         const auto* metadata = component->metadata();
         const auto* property = metadata != nullptr ? metadata->findProperty("speed") : nullptr;
         if (property != nullptr) {
             auto written = property->write(component, PropertyValue(speed));
             if (!written)
-                return HostResult::failure(written.error().withContext("callback", descriptor.name));
+                return HostResult::failure(
+                    written.error().withContext("callback", descriptor.name));
         }
     }
     auto played = animator->play(descriptor.payload);
@@ -452,9 +443,8 @@ namespace {
                                   const double argument) {
     auto* owner = requireOwner(state, descriptor);
     if (owner == nullptr || state.runtime == nullptr) {
-        return HostResult::failure(hostError(ErrorCode::InvalidState,
-                                             "UI host is not bound to an owner runtime",
-                                             descriptor));
+        return HostResult::failure(hostError(
+            ErrorCode::InvalidState, "UI host is not bound to an owner runtime", descriptor));
     }
     const auto element = state.runtime->uiElementFor(owner->id());
     if (!element) {
@@ -465,14 +455,15 @@ namespace {
     const auto payload = std::string_view(descriptor.payload);
     if (payload.empty() || payload == "set_value") {
         auto updated = ui.setValue(*element, static_cast<float>(argument), true);
-        return updated ? HostResult::success(argument)
-                       : HostResult::failure(updated.error().withContext("callback", descriptor.name));
+        return updated
+                   ? HostResult::success(argument)
+                   : HostResult::failure(updated.error().withContext("callback", descriptor.name));
     }
     if (payload == "set_checked") {
         auto* widget = ui.widget(*element);
         if (widget == nullptr)
-            return HostResult::failure(hostError(ErrorCode::NotFound, "UI widget was not found",
-                                                 descriptor));
+            return HostResult::failure(
+                hostError(ErrorCode::NotFound, "UI widget was not found", descriptor));
         widget->checked = argument != 0.0;
         return HostResult::success(widget->checked ? 1.0 : 0.0);
     }
@@ -480,16 +471,17 @@ namespace {
         auto* widget = ui.widget(*element);
         if (widget == nullptr || argument < 0.0 || std::floor(argument) != argument ||
             argument >= static_cast<double>(widget->items.size())) {
-            return HostResult::failure(hostError(ErrorCode::InvalidArgument,
-                                                 "UI selection index is invalid", descriptor));
+            return HostResult::failure(
+                hostError(ErrorCode::InvalidArgument, "UI selection index is invalid", descriptor));
         }
         widget->selectedItem = static_cast<std::size_t>(argument);
         return HostResult::success(argument);
     }
     if (payload == "set_scale") {
         auto updated = ui.setScale(static_cast<float>(argument));
-        return updated ? HostResult::success(argument)
-                       : HostResult::failure(updated.error().withContext("callback", descriptor.name));
+        return updated
+                   ? HostResult::success(argument)
+                   : HostResult::failure(updated.error().withContext("callback", descriptor.name));
     }
     return HostResult::failure(
         hostError(ErrorCode::InvalidArgument, "unsupported UI action payload", descriptor));
@@ -500,28 +492,24 @@ namespace {
                                          const std::vector<double>& arguments) {
     auto state = weak.lock();
     if (state == nullptr) {
-        return HostResult::failure(
-            Error(ErrorCode::InvalidState, "visual host lifetime has ended")
-                .addContext("callback", descriptor.name));
+        return HostResult::failure(Error(ErrorCode::InvalidState, "visual host lifetime has ended")
+                                       .addContext("callback", descriptor.name));
     }
     ++state->stats.calls;
     HostResult result = HostResult::failure(
         hostError(ErrorCode::NotFound, "visual callback is not implemented", descriptor));
     if (descriptor.payload.size() > state->limits.maximumPayloadBytes) {
-        result = HostResult::failure(
-            hostError(ErrorCode::CapacityExceeded, "visual callback payload exceeds host limit",
-                      descriptor));
+        result = HostResult::failure(hostError(
+            ErrorCode::CapacityExceeded, "visual callback payload exceeds host limit", descriptor));
     } else if (std::any_of(arguments.begin(), arguments.end(),
                            [](const double value) { return !std::isfinite(value); })) {
-        result = HostResult::failure(hostError(ErrorCode::InvalidArgument,
-                                               "visual callback argument is not finite",
-                                               descriptor));
+        result = HostResult::failure(hostError(
+            ErrorCode::InvalidArgument, "visual callback argument is not finite", descriptor));
     } else if (descriptor.name == "time.delay") {
         result = HostResult::success(0.0);
-    } else if (descriptor.name == "vector.length3" ||
-               descriptor.name == "function.identity" || descriptor.name == "math.abs" ||
-               descriptor.name == "math.negate" || descriptor.name == "math.clamp01" ||
-               descriptor.name == "math.sign") {
+    } else if (descriptor.name == "vector.length3" || descriptor.name == "function.identity" ||
+               descriptor.name == "math.abs" || descriptor.name == "math.negate" ||
+               descriptor.name == "math.clamp01" || descriptor.name == "math.sign") {
         result = validationDispatch(descriptor, arguments);
     } else if (descriptor.name == "input.action") {
         result = inputAction(*state, descriptor);
@@ -571,8 +559,7 @@ Result<ProjectVisualHost> ProjectVisualHost::create(ProjectVisualHostServices se
     state->limits = limits;
     const std::weak_ptr<State> weak = state;
     auto callbacks = buildCallbackTable(
-        [weak](const VisualHostCallDescriptor& descriptor,
-               const std::vector<double>& arguments) {
+        [weak](const VisualHostCallDescriptor& descriptor, const std::vector<double>& arguments) {
             return runtimeDispatch(weak, descriptor, arguments);
         });
     if (!callbacks)
@@ -651,8 +638,8 @@ const VisualHostCallbackTable& ProjectVisualHost::validationCallbacks() {
 }
 
 const std::vector<std::string>& ProjectVisualHost::safeFunctionCallbacks() {
-    static const std::vector<std::string> callbacks{
-        "function.identity", "math.abs", "math.negate", "math.clamp01", "math.sign"};
+    static const std::vector<std::string> callbacks{"function.identity", "math.abs", "math.negate",
+                                                    "math.clamp01", "math.sign"};
     return callbacks;
 }
 

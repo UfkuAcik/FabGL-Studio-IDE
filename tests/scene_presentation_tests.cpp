@@ -14,8 +14,8 @@
 #include <fabgl/scene/builtin_components.h>
 #include <fabgl/scene/entity.h>
 #include <fabgl/scene/scene.h>
-#include <fabgl/serialization/scene_serializer.h>
 #include <fabgl/serialization/material_serializer.h>
+#include <fabgl/serialization/scene_serializer.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -172,8 +172,7 @@ FGL_TEST(project_asset_library_resolves_material_texture_and_lowpoly_uvs_end_to_
                                                    imageBytes));
 
     fabgl::assets::LowPolyMesh sourceMesh;
-    sourceMesh.positions = {{-1.0F, -1.0F, 0.0F}, {1.0F, -1.0F, 0.0F},
-                            {0.0F, 1.0F, 0.0F}};
+    sourceMesh.positions = {{-1.0F, -1.0F, 0.0F}, {1.0F, -1.0F, 0.0F}, {0.0F, 1.0F, 0.0F}};
     sourceMesh.textureCoordinates = {{0.0F, 0.0F}, {1.0F, 0.0F}, {0.5F, 1.0F}};
     sourceMesh.indices = {0U, 1U, 2U};
     sourceMesh.boundsMinimum = {-1.0F, -1.0F, 0.0F};
@@ -190,13 +189,13 @@ FGL_TEST(project_asset_library_resolves_material_texture_and_lowpoly_uvs_end_to_
     material.lighting = fabgl::MaterialLightingMode::Unlit;
     material.doubleSided = true;
     material.compatibleRenderers = fabgl::RendererCompatibility::LowPoly;
-    const auto materialText = fabgl::MaterialSerializer::serialize(
-        {materialGuid, "Runtime textured material", material});
+    const auto materialText =
+        fabgl::MaterialSerializer::serialize({materialGuid, "Runtime textured material", material});
     FGL_CHECK(materialText);
     const std::vector<std::uint8_t> materialBytes(materialText.value().begin(),
                                                   materialText.value().end());
-    FGL_CHECK(fabgl::assets::writeBinaryFileAtomic(
-        directory.path() + "/Assets/Surface.fglmaterial", materialBytes));
+    FGL_CHECK(fabgl::assets::writeBinaryFileAtomic(directory.path() + "/Assets/Surface.fglmaterial",
+                                                   materialBytes));
 
     fabgl::project::Manifest manifest;
     manifest.projectGuid = fabgl::AssetGuid::fromStableName("runtime.material.project").toString();

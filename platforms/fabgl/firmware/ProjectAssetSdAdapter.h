@@ -55,8 +55,8 @@ class SdStorageAdapter final {
     }
 
   private:
-    static std::size_t readThunk(void* context, const std::size_t offset,
-                                 std::uint8_t* output, const std::size_t count) noexcept {
+    static std::size_t readThunk(void* context, const std::size_t offset, std::uint8_t* output,
+                                 const std::size_t count) noexcept {
         return static_cast<SdStorageAdapter*>(context)->read(offset, output, count);
     }
 

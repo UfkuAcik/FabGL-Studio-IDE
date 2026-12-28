@@ -150,8 +150,8 @@ class PhysicsWorld2D final {
 
     [[nodiscard]] Result<TileCollisionMapId> addTileCollisionMap(TileCollisionMap2D map);
     [[nodiscard]] Result<void> removeTileCollisionMap(TileCollisionMapId id);
-    [[nodiscard]] const TileCollisionMap2D* findTileCollisionMap(
-        TileCollisionMapId id) const noexcept;
+    [[nodiscard]] const TileCollisionMap2D*
+    findTileCollisionMap(TileCollisionMapId id) const noexcept;
 
     [[nodiscard]] Result<void> step(float deltaSeconds);
     [[nodiscard]] const std::vector<Contact2D>& contacts() const noexcept {
@@ -160,9 +160,9 @@ class PhysicsWorld2D final {
     [[nodiscard]] Result<std::optional<RaycastHit2D>>
     raycast(Vec2 origin, Vec2 direction, float maximumDistance,
             std::uint32_t layerMask = 0xFFFFFFFFU) const;
-    [[nodiscard]] Result<std::vector<PhysicsBodyId>>
-    overlap(Vec2 position, CollisionShape2D shape,
-            std::uint32_t layerMask = 0xFFFFFFFFU, bool includeTriggers = true) const;
+    [[nodiscard]] Result<std::vector<PhysicsBodyId>> overlap(Vec2 position, CollisionShape2D shape,
+                                                             std::uint32_t layerMask = 0xFFFFFFFFU,
+                                                             bool includeTriggers = true) const;
     [[nodiscard]] Result<CharacterMove2D>
     moveCharacter(Vec2 position, Vec2 velocity, float deltaSeconds,
                   const CharacterController2DSettings& settings = {}) const;

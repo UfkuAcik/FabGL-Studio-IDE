@@ -88,8 +88,7 @@ struct ShapeRayHit final {
         [](const auto& concrete) {
             using Shape = std::decay_t<decltype(concrete)>;
             if constexpr (std::is_same_v<Shape, AabbShape3D>) {
-                return std::max(Epsilon, std::min({concrete.halfExtents.x,
-                                                   concrete.halfExtents.y,
+                return std::max(Epsilon, std::min({concrete.halfExtents.x, concrete.halfExtents.y,
                                                    concrete.halfExtents.z}));
             } else if constexpr (std::is_same_v<Shape, SphereShape3D> ||
                                  std::is_same_v<Shape, CapsuleShape3D>) {
@@ -135,10 +134,8 @@ struct ShapeRayHit final {
     return CollisionGeometry{normal, aPosition + normal * aRadius, radius - distance};
 }
 
-[[nodiscard]] std::optional<CollisionGeometry> collideSphereAabb(Vec3 spherePosition,
-                                                                 float radius,
-                                                                 Vec3 boxPosition,
-                                                                 AabbShape3D box) {
+[[nodiscard]] std::optional<CollisionGeometry>
+collideSphereAabb(Vec3 spherePosition, float radius, Vec3 boxPosition, AabbShape3D box) {
     const Vec3 minimum = boxPosition - box.halfExtents;
     const Vec3 maximum = boxPosition + box.halfExtents;
     const Vec3 closest{
@@ -171,9 +168,8 @@ struct ShapeRayHit final {
     return collision;
 }
 
-[[nodiscard]] std::pair<Vec3, Vec3> closestCapsulePoints(Vec3 aPosition, CapsuleShape3D a,
-                                                         Vec3 bPosition,
-                                                         CapsuleShape3D b) noexcept {
+[[nodiscard]] std::pair<Vec3, Vec3>
+closestCapsulePoints(Vec3 aPosition, CapsuleShape3D a, Vec3 bPosition, CapsuleShape3D b) noexcept {
     const auto aMinimum = aPosition.y - a.halfHeight;
     const auto aMaximum = aPosition.y + a.halfHeight;
     const auto bMinimum = bPosition.y - b.halfHeight;
@@ -193,26 +189,26 @@ struct ShapeRayHit final {
     return {{aPosition.x, aY, aPosition.z}, {bPosition.x, bY, bPosition.z}};
 }
 
-[[nodiscard]] std::optional<CollisionGeometry> collideCapsuleSphere(
-    Vec3 capsulePosition, CapsuleShape3D capsule, Vec3 spherePosition, float sphereRadius) {
+[[nodiscard]] std::optional<CollisionGeometry> collideCapsuleSphere(Vec3 capsulePosition,
+                                                                    CapsuleShape3D capsule,
+                                                                    Vec3 spherePosition,
+                                                                    float sphereRadius) {
     const auto closestY = std::clamp(spherePosition.y, capsulePosition.y - capsule.halfHeight,
                                      capsulePosition.y + capsule.halfHeight);
     return collideSpheres({capsulePosition.x, closestY, capsulePosition.z}, capsule.radius,
                           spherePosition, sphereRadius);
 }
 
-[[nodiscard]] std::optional<CollisionGeometry> collideCapsules(Vec3 aPosition,
-                                                               CapsuleShape3D a,
-                                                               Vec3 bPosition,
-                                                               CapsuleShape3D b) {
+[[nodiscard]] std::optional<CollisionGeometry> collideCapsules(Vec3 aPosition, CapsuleShape3D a,
+                                                               Vec3 bPosition, CapsuleShape3D b) {
     const auto [aPoint, bPoint] = closestCapsulePoints(aPosition, a, bPosition, b);
     return collideSpheres(aPoint, a.radius, bPoint, b.radius);
 }
 
 [[nodiscard]] std::optional<CollisionGeometry> collideCapsuleAabb(Vec3 capsulePosition,
-                                                                 CapsuleShape3D capsule,
-                                                                 Vec3 boxPosition,
-                                                                 AabbShape3D box) {
+                                                                  CapsuleShape3D capsule,
+                                                                  Vec3 boxPosition,
+                                                                  AabbShape3D box) {
     const Vec3 minimum = boxPosition - box.halfExtents;
     const Vec3 maximum = boxPosition + box.halfExtents;
     const auto segmentMinimum = capsulePosition.y - capsule.halfHeight;
@@ -237,8 +233,7 @@ struct ShapeRayHit final {
     if (distance > capsule.radius)
         return std::nullopt;
     if (distance > Epsilon) {
-        return CollisionGeometry{delta * (1.0F / distance), boxPoint,
-                                 capsule.radius - distance};
+        return CollisionGeometry{delta * (1.0F / distance), boxPoint, capsule.radius - distance};
     }
 
     const Vec3 expanded{box.halfExtents.x + capsule.radius,
@@ -281,9 +276,10 @@ struct ShapeRayHit final {
         shape);
 }
 
-[[nodiscard]] std::optional<CollisionGeometry> collidePlaneShape(
-    Vec3 planePosition, PlaneShape3D plane, Vec3 shapePosition,
-    const CollisionShape3D& shape) {
+[[nodiscard]] std::optional<CollisionGeometry> collidePlaneShape(Vec3 planePosition,
+                                                                 PlaneShape3D plane,
+                                                                 Vec3 shapePosition,
+                                                                 const CollisionShape3D& shape) {
     if (std::holds_alternative<PlaneShape3D>(shape))
         return std::nullopt;
     const auto normal = normalized(plane.normal);
@@ -294,10 +290,8 @@ struct ShapeRayHit final {
     return CollisionGeometry{normal, shapePosition - normal * support, support - distance};
 }
 
-[[nodiscard]] std::optional<CollisionGeometry> collide(Vec3 aPosition,
-                                                       const CollisionShape3D& a,
-                                                       Vec3 bPosition,
-                                                       const CollisionShape3D& b) {
+[[nodiscard]] std::optional<CollisionGeometry> collide(Vec3 aPosition, const CollisionShape3D& a,
+                                                       Vec3 bPosition, const CollisionShape3D& b) {
     if (const auto* aPlane = std::get_if<PlaneShape3D>(&a))
         return collidePlaneShape(aPosition, *aPlane, bPosition, b);
     if (const auto* bPlane = std::get_if<PlaneShape3D>(&b)) {
@@ -315,8 +309,8 @@ struct ShapeRayHit final {
                 collision->normal = negated(collision->normal);
             return collision;
         }
-        auto collision = collideCapsuleAabb(bPosition, std::get<CapsuleShape3D>(b),
-                                            aPosition, *aBox);
+        auto collision =
+            collideCapsuleAabb(bPosition, std::get<CapsuleShape3D>(b), aPosition, *aBox);
         if (collision)
             collision->normal = negated(collision->normal);
         return collision;
@@ -326,8 +320,8 @@ struct ShapeRayHit final {
             return collideSphereAabb(aPosition, aSphere->radius, bPosition, *bBox);
         if (const auto* bSphere = std::get_if<SphereShape3D>(&b))
             return collideSpheres(aPosition, aSphere->radius, bPosition, bSphere->radius);
-        auto collision = collideCapsuleSphere(bPosition, std::get<CapsuleShape3D>(b),
-                                              aPosition, aSphere->radius);
+        auto collision = collideCapsuleSphere(bPosition, std::get<CapsuleShape3D>(b), aPosition,
+                                              aSphere->radius);
         if (collision)
             collision->normal = negated(collision->normal);
         return collision;
@@ -340,9 +334,8 @@ struct ShapeRayHit final {
     return collideCapsules(aPosition, aCapsule, bPosition, std::get<CapsuleShape3D>(b));
 }
 
-[[nodiscard]] std::optional<ShapeRayHit> raycastAabb(Vec3 origin, Vec3 direction,
-                                                     float maximumDistance, Vec3 position,
-                                                     AabbShape3D box) {
+[[nodiscard]] std::optional<ShapeRayHit>
+raycastAabb(Vec3 origin, Vec3 direction, float maximumDistance, Vec3 position, AabbShape3D box) {
     const auto minimum = position - box.halfExtents;
     const auto maximum = position + box.halfExtents;
     float nearTime = 0.0F;
@@ -375,9 +368,8 @@ struct ShapeRayHit final {
     return ShapeRayHit{origin + direction * nearTime, nearNormal, nearTime};
 }
 
-[[nodiscard]] std::optional<ShapeRayHit> raycastSphere(Vec3 origin, Vec3 direction,
-                                                       float maximumDistance, Vec3 position,
-                                                       float radius) {
+[[nodiscard]] std::optional<ShapeRayHit>
+raycastSphere(Vec3 origin, Vec3 direction, float maximumDistance, Vec3 position, float radius) {
     const auto relative = origin - position;
     const auto b = dot(relative, direction);
     const auto c = dot(relative, relative) - radius * radius;
@@ -403,33 +395,30 @@ struct ShapeRayHit final {
     const auto a = direction.x * direction.x + direction.z * direction.z;
     if (a > Epsilon) {
         const auto b = 2.0F * (relative.x * direction.x + relative.z * direction.z);
-        const auto c = relative.x * relative.x + relative.z * relative.z -
-                       capsule.radius * capsule.radius;
+        const auto c =
+            relative.x * relative.x + relative.z * relative.z - capsule.radius * capsule.radius;
         const auto discriminant = b * b - 4.0F * a * c;
         if (discriminant >= 0.0F) {
             const auto root = std::sqrt(discriminant);
-            const float candidates[2] = {(-b - root) / (2.0F * a),
-                                         (-b + root) / (2.0F * a)};
+            const float candidates[2] = {(-b - root) / (2.0F * a), (-b + root) / (2.0F * a)};
             for (const auto distance : candidates) {
                 if (distance < 0.0F || distance > maximumDistance)
                     continue;
                 const auto y = origin.y + direction.y * distance;
-                if (y < position.y - capsule.halfHeight ||
-                    y > position.y + capsule.halfHeight) {
+                if (y < position.y - capsule.halfHeight || y > position.y + capsule.halfHeight) {
                     continue;
                 }
                 const auto point = origin + direction * distance;
-                const auto normal = normalized(
-                    Vec3{point.x - position.x, 0.0F, point.z - position.z});
+                const auto normal =
+                    normalized(Vec3{point.x - position.x, 0.0F, point.z - position.z});
                 closest = ShapeRayHit{point, normal, distance};
                 break;
             }
         }
     }
-    for (const auto endY : {position.y - capsule.halfHeight,
-                            position.y + capsule.halfHeight}) {
-        auto hit = raycastSphere(origin, direction, maximumDistance,
-                                 {position.x, endY, position.z}, capsule.radius);
+    for (const auto endY : {position.y - capsule.halfHeight, position.y + capsule.halfHeight}) {
+        auto hit = raycastSphere(origin, direction, maximumDistance, {position.x, endY, position.z},
+                                 capsule.radius);
         if (hit && (!closest || hit->distance < closest->distance))
             closest = hit;
     }
@@ -446,8 +435,8 @@ struct ShapeRayHit final {
     const auto distance = dot(position - origin, normal) / denominator;
     if (distance < 0.0F || distance > maximumDistance)
         return std::nullopt;
-    return ShapeRayHit{origin + direction * distance,
-                       denominator < 0.0F ? normal : negated(normal), distance};
+    return ShapeRayHit{origin + direction * distance, denominator < 0.0F ? normal : negated(normal),
+                       distance};
 }
 
 [[nodiscard]] std::optional<ShapeRayHit> raycastShape(Vec3 origin, Vec3 direction,
@@ -563,8 +552,7 @@ Result<std::optional<RaycastHit3D>> PhysicsWorld3D::raycast(Vec3 origin, Vec3 di
     return Result<std::optional<RaycastHit3D>>::success(closest);
 }
 
-Result<std::vector<PhysicsBody3DId>> PhysicsWorld3D::overlap(Vec3 position,
-                                                             CollisionShape3D shape,
+Result<std::vector<PhysicsBody3DId>> PhysicsWorld3D::overlap(Vec3 position, CollisionShape3D shape,
                                                              std::uint32_t layerMask,
                                                              bool includeTriggers) const {
     if (!finite(position) || !validShape(shape)) {
@@ -583,9 +571,9 @@ Result<std::vector<PhysicsBody3DId>> PhysicsWorld3D::overlap(Vec3 position,
 }
 
 Result<KinematicMove3D>
-PhysicsWorld3D::moveShape(Vec3 position, Vec3 velocity, CollisionShape3D shape,
-                          Vec3 displacement, std::uint32_t layer,
-                          std::uint32_t collisionMask, std::uint32_t maximumSubsteps,
+PhysicsWorld3D::moveShape(Vec3 position, Vec3 velocity, CollisionShape3D shape, Vec3 displacement,
+                          std::uint32_t layer, std::uint32_t collisionMask,
+                          std::uint32_t maximumSubsteps,
                           std::optional<PhysicsBody3DId> ignoredBody) const {
     if (!finite(position) || !finite(velocity) || !finite(displacement) || !validShape(shape) ||
         std::holds_alternative<PlaneShape3D>(shape) || layer == 0U || maximumSubsteps == 0U ||
@@ -612,8 +600,7 @@ PhysicsWorld3D::moveShape(Vec3 position, Vec3 velocity, CollisionShape3D shape,
             for (const auto& [key, body] : bodies_) {
                 static_cast<void>(key);
                 if ((ignoredBody && body.id == *ignoredBody) || body.trigger ||
-                    (collisionMask & body.layer) == 0U ||
-                    (body.collisionMask & layer) == 0U) {
+                    (collisionMask & body.layer) == 0U || (body.collisionMask & layer) == 0U) {
                     continue;
                 }
                 auto contact = collide(candidate, shape, body.position, body.shape);
@@ -632,8 +619,8 @@ PhysicsWorld3D::moveShape(Vec3 position, Vec3 velocity, CollisionShape3D shape,
                 result.grounded = result.grounded || contact->normal.y < -0.5F;
                 result.hitCeiling = result.hitCeiling || contact->normal.y > 0.5F;
                 result.hitWall = result.hitWall || std::abs(contact->normal.y) <= 0.5F;
-                if (std::find(result.touchedBodies.begin(), result.touchedBodies.end(),
-                              body.id) == result.touchedBodies.end()) {
+                if (std::find(result.touchedBodies.begin(), result.touchedBodies.end(), body.id) ==
+                    result.touchedBodies.end()) {
                     result.touchedBodies.push_back(body.id);
                 }
             }
@@ -646,7 +633,7 @@ PhysicsWorld3D::moveShape(Vec3 position, Vec3 velocity, CollisionShape3D shape,
 }
 
 Result<KinematicMove3D> PhysicsWorld3D::moveKinematic(PhysicsBody3DId id, Vec3 displacement,
-                                                       std::uint32_t maximumSubsteps) {
+                                                      std::uint32_t maximumSubsteps) {
     auto* body = findBody(id);
     if (body == nullptr)
         return Result<KinematicMove3D>::failure(
@@ -668,9 +655,8 @@ Result<KinematicMove3D>
 PhysicsWorld3D::moveCharacter(Vec3 position, Vec3 velocity, float deltaSeconds,
                               const CharacterController3DSettings& settings) const {
     if (!finite(settings.gravity) || !std::isfinite(settings.skinWidth) ||
-        settings.skinWidth < 0.0F || settings.layer == 0U ||
-        settings.maximumSubsteps == 0U || settings.maximumSubsteps > 64U ||
-        !std::isfinite(deltaSeconds) || deltaSeconds < 0.0F ||
+        settings.skinWidth < 0.0F || settings.layer == 0U || settings.maximumSubsteps == 0U ||
+        settings.maximumSubsteps > 64U || !std::isfinite(deltaSeconds) || deltaSeconds < 0.0F ||
         !std::isfinite(settings.capsule.radius) || settings.capsule.radius <= 0.0F ||
         !std::isfinite(settings.capsule.halfHeight) || settings.capsule.halfHeight < 0.0F) {
         return Result<KinematicMove3D>::failure(
@@ -689,20 +675,18 @@ PhysicsWorld3D::moveCharacter(Vec3 position, Vec3 velocity, float deltaSeconds,
 }
 
 Result<ArcadeVehicle3DState>
-PhysicsWorld3D::stepArcadeVehicle(ArcadeVehicle3DState state, float throttle,
-                                  float steering, float brake, float deltaSeconds,
+PhysicsWorld3D::stepArcadeVehicle(ArcadeVehicle3DState state, float throttle, float steering,
+                                  float brake, float deltaSeconds,
                                   const ArcadeVehicle3DSettings& settings) const {
-    if (!finite(state.position) || !finite(state.velocity) ||
-        !std::isfinite(state.yawRadians) || !std::isfinite(state.speed) ||
-        !std::isfinite(throttle) || !std::isfinite(steering) || !std::isfinite(brake) ||
-        !std::isfinite(deltaSeconds) || deltaSeconds < 0.0F ||
+    if (!finite(state.position) || !finite(state.velocity) || !std::isfinite(state.yawRadians) ||
+        !std::isfinite(state.speed) || !std::isfinite(throttle) || !std::isfinite(steering) ||
+        !std::isfinite(brake) || !std::isfinite(deltaSeconds) || deltaSeconds < 0.0F ||
         !validShape(settings.collisionBox) || !std::isfinite(settings.acceleration) ||
         settings.acceleration < 0.0F || !std::isfinite(settings.braking) ||
         settings.braking < 0.0F || !std::isfinite(settings.maximumSpeed) ||
-        settings.maximumSpeed <= 0.0F || !std::isfinite(settings.drag) ||
-        settings.drag < 0.0F || !std::isfinite(settings.steeringRate) ||
-        settings.steeringRate < 0.0F || settings.layer == 0U ||
-        settings.maximumSubsteps == 0U || settings.maximumSubsteps > 64U) {
+        settings.maximumSpeed <= 0.0F || !std::isfinite(settings.drag) || settings.drag < 0.0F ||
+        !std::isfinite(settings.steeringRate) || settings.steeringRate < 0.0F ||
+        settings.layer == 0U || settings.maximumSubsteps == 0U || settings.maximumSubsteps > 64U) {
         return Result<ArcadeVehicle3DState>::failure(
             Error(ErrorCode::InvalidArgument, "arcade vehicle settings are invalid"));
     }
@@ -721,8 +705,8 @@ PhysicsWorld3D::stepArcadeVehicle(ArcadeVehicle3DState state, float throttle,
     const Vec3 forward{std::sin(state.yawRadians), 0.0F, std::cos(state.yawRadians)};
     state.velocity = forward * state.speed;
     auto movement = moveShape(state.position, state.velocity, settings.collisionBox,
-                              state.velocity * deltaSeconds, settings.layer,
-                              settings.collisionMask, settings.maximumSubsteps, std::nullopt);
+                              state.velocity * deltaSeconds, settings.layer, settings.collisionMask,
+                              settings.maximumSubsteps, std::nullopt);
     if (!movement)
         return Result<ArcadeVehicle3DState>::failure(movement.error());
     state.position = movement.value().position;

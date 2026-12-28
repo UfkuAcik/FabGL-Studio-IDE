@@ -39,8 +39,7 @@ DataComponent* attachBuiltin(Entity& entity, const ReflectionRegistry& registry,
     return raw;
 }
 
-VisualNode typedNode(const VisualBuiltinNodeType type, const VisualNodeId id,
-                     const char* name) {
+VisualNode typedNode(const VisualBuiltinNodeType type, const VisualNodeId id, const char* name) {
     auto created = VisualNodeRegistry::builtins().create(type, id, name);
     FGL_CHECK(created);
     auto node = std::move(created).value();
@@ -49,8 +48,7 @@ VisualNode typedNode(const VisualBuiltinNodeType type, const VisualNodeId id,
     return node;
 }
 
-VisualGraph delayedComponentGraph(const AssetGuid graphAsset,
-                                  const ComponentTypeGuid healthType) {
+VisualGraph delayedComponentGraph(const AssetGuid graphAsset, const ComponentTypeGuid healthType) {
     VisualGraph graph;
     graph.setGuid(graphAsset);
     graph.setName("Production desktop visual host fixture");
@@ -86,9 +84,9 @@ VisualGraph delayedComponentGraph(const AssetGuid graphAsset,
     return graph;
 }
 
-project::ProjectVisualHostServices servicesFor(
-    Scene& scene, InputMap& input, AudioMixer& audio, const AssetGuid clipAsset,
-    const std::shared_ptr<const project::ProjectAudioClip>& clip) {
+project::ProjectVisualHostServices
+servicesFor(Scene& scene, InputMap& input, AudioMixer& audio, const AssetGuid clipAsset,
+            const std::shared_ptr<const project::ProjectAudioClip>& clip) {
     project::ProjectVisualHostServices services;
     services.scene = &scene;
     services.input = &input;
@@ -204,8 +202,7 @@ FGL_TEST(project_visual_host_runs_typed_component_action_after_nonblocking_delay
     auto* animatorData = attachBuiltin(*owner.value(), registry, "Animator");
     auto* uiData = attachBuiltin(*owner.value(), registry, "UITransform");
     const auto graphAsset = AssetGuid::fromStableName("tests.visual-host.runtime-graph");
-    const auto controllerAsset =
-        AssetGuid::fromStableName("tests.visual-host.runtime-controller");
+    const auto controllerAsset = AssetGuid::fromStableName("tests.visual-host.runtime-controller");
     FGL_CHECK(visual->set("graph", PropertyValue(graphAsset)));
     FGL_CHECK(health->set("current", PropertyValue(std::int64_t{1})));
     FGL_CHECK(animatorData->set("controller", PropertyValue(controllerAsset)));
@@ -221,19 +218,19 @@ FGL_TEST(project_visual_host_runs_typed_component_action_after_nonblocking_delay
     mutableClip->sampleRate = 48'000U;
     mutableClip->samples.assign(1U, 0.0F);
     std::shared_ptr<const project::ProjectAudioClip> clip = mutableClip;
-    auto hostResult = project::ProjectVisualHost::create(
-        servicesFor(scene, input, audio, unusedClipAsset, clip));
+    auto hostResult =
+        project::ProjectVisualHost::create(servicesFor(scene, input, audio, unusedClipAsset, clip));
     FGL_CHECK(hostResult);
     auto host = std::move(hostResult).value();
 
     SceneRuntimeConfig config{{0.0F, 0.0F}};
-    config.visualGraphSourceResolver =
-        [graphAsset, source = graphSource.value()](const AssetGuid requested) {
-            return requested == graphAsset
-                       ? Result<std::string>::success(source)
-                       : Result<std::string>::failure(
-                             Error(ErrorCode::NotFound, "visual host fixture graph was not found"));
-        };
+    config.visualGraphSourceResolver = [graphAsset,
+                                        source = graphSource.value()](const AssetGuid requested) {
+        return requested == graphAsset
+                   ? Result<std::string>::success(source)
+                   : Result<std::string>::failure(
+                         Error(ErrorCode::NotFound, "visual host fixture graph was not found"));
+    };
     config.animatorFactory = [controllerAsset](const AssetGuid requested) {
         if (requested != controllerAsset) {
             return Result<std::unique_ptr<AnimatorController>>::failure(
@@ -261,8 +258,7 @@ FGL_TEST(project_visual_host_runs_typed_component_action_after_nonblocking_delay
     animationCall.name = "animation.play";
     animationCall.payload = "Run";
     animationCall.argumentCount = 1U;
-    animationCall.assetReference =
-        AssetGuid::fromStableName("tests.visual-host.runtime-animation");
+    animationCall.assetReference = AssetGuid::fromStableName("tests.visual-host.runtime-animation");
     animationCall.execution.ownerEntity = ownerId;
     FGL_CHECK(host.callbacks().dispatch(animationCall, {1.5}));
     FGL_CHECK(runtime.animatorFor(ownerId) != nullptr);

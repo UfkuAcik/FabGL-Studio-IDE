@@ -1,6 +1,6 @@
+#include <fabgl/scene/entity.h>
 #include <fabgl/scripting/script_component.h>
 #include <fabgl/scripting/script_module.h>
-#include <fabgl/scene/entity.h>
 
 namespace {
 
@@ -10,8 +10,7 @@ class NativeTestScript final : public fabgl::scripting::ScriptComponent {
 
   private:
     [[nodiscard]] static fabgl::TypeMetadata metadataDefinition() {
-        return fabgl::scripting::makeScriptMetadata("game.NativeTestScript",
-                                                    "Native Test Script");
+        return fabgl::scripting::makeScriptMetadata("game.NativeTestScript", "Native Test Script");
     }
 
     void onUpdate(const float deltaSeconds) override {

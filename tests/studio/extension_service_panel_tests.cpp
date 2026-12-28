@@ -1,10 +1,10 @@
 #include "ExtensionServicePanel.h"
 
+#include <QLabel>
 #include <QPushButton>
 #include <QSignalSpy>
 #include <QTest>
 #include <QTreeWidget>
-#include <QLabel>
 
 namespace {
 
@@ -42,8 +42,7 @@ void ExtensionServicePanelTests::listsServicesAndOnlyInvokesInteractiveReadyRows
     };
     panel.setServices(services, true);
     auto* tree = panel.findChild<QTreeWidget*>(QStringLiteral("extensionServiceTree"));
-    auto* button =
-        panel.findChild<QPushButton*>(QStringLiteral("extensionServiceInvokeButton"));
+    auto* button = panel.findChild<QPushButton*>(QStringLiteral("extensionServiceInvokeButton"));
     QVERIFY(tree != nullptr);
     QVERIFY(button != nullptr);
     QCOMPARE(tree->topLevelItemCount(), 3);
@@ -53,8 +52,7 @@ void ExtensionServicePanelTests::listsServicesAndOnlyInvokesInteractiveReadyRows
     QVERIFY(button->isEnabled());
     button->click();
     QCOMPARE(invoked.count(), 1);
-    QCOMPARE(invoked.front().front().toString(),
-             QStringLiteral("test.extension/fixture:window"));
+    QCOMPARE(invoked.front().front().toString(), QStringLiteral("test.extension/fixture:window"));
 
     tree->setCurrentItem(tree->topLevelItem(1));
     QVERIFY(!button->isEnabled());
@@ -65,8 +63,7 @@ void ExtensionServicePanelTests::listsServicesAndOnlyInvokesInteractiveReadyRows
 void ExtensionServicePanelTests::explainsExecutionDisabledState() {
     fgl::studio::ExtensionServicePanel panel;
     panel.setServices({}, false);
-    auto* summary =
-        panel.findChild<QLabel*>(QStringLiteral("extensionServiceSummary"));
+    auto* summary = panel.findChild<QLabel*>(QStringLiteral("extensionServiceSummary"));
     QVERIFY(summary != nullptr);
     QVERIFY(summary->text().contains(QStringLiteral("disabled"), Qt::CaseInsensitive));
 }

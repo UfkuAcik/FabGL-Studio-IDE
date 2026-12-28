@@ -35,8 +35,8 @@ class ProjectAssetStreamingRuntime final {
     create(std::string projectRoot, Manifest manifest,
            const ProjectAssetStreamingConfig& config = {});
 
-    [[nodiscard]] static Result<std::vector<AssetGuid>>
-    collectSceneRoots(const Scene& scene, const Manifest& manifest);
+    [[nodiscard]] static Result<std::vector<AssetGuid>> collectSceneRoots(const Scene& scene,
+                                                                          const Manifest& manifest);
 
     [[nodiscard]] Result<void> beginTransition(std::vector<AssetGuid> roots);
     [[nodiscard]] Result<void> loadTransitionBlocking(std::vector<AssetGuid> roots);
@@ -46,8 +46,7 @@ class ProjectAssetStreamingRuntime final {
     [[nodiscard]] rendering::ScenePresentationResources resources() const;
     [[nodiscard]] Result<std::unique_ptr<AnimatorController>>
     createAnimator(AssetGuid controller) const;
-    [[nodiscard]] std::shared_ptr<const ProjectAudioClip>
-    audioClip(AssetGuid guid) const noexcept;
+    [[nodiscard]] std::shared_ptr<const ProjectAudioClip> audioClip(AssetGuid guid) const noexcept;
 
     [[nodiscard]] AssetTransitionState transitionState() const noexcept;
     [[nodiscard]] std::vector<AssetGuid> activeRoots() const;

@@ -15,8 +15,7 @@ using namespace fabgl;
 
 namespace {
 
-VisualNode typedNode(const VisualBuiltinNodeType type, const VisualNodeId id,
-                     std::string name) {
+VisualNode typedNode(const VisualBuiltinNodeType type, const VisualNodeId id, std::string name) {
     auto created = VisualNodeRegistry::builtins().create(type, id, std::move(name));
     FGL_CHECK(created);
     return std::move(created).value();
@@ -163,8 +162,7 @@ VisualGraph referenceGraph() {
     return graph;
 }
 
-std::string replaceFirst(std::string text, const std::string_view from,
-                         const std::string_view to) {
+std::string replaceFirst(std::string text, const std::string_view from, const std::string_view to) {
     const auto position = text.find(from);
     FGL_CHECK(position != std::string::npos);
     text.replace(position, from.size(), to);
@@ -188,14 +186,11 @@ FGL_TEST(visual_node_registry_exposes_all_v1_categories_and_required_pin_metadat
         categories.insert(definition.category);
 
     const std::vector<VisualNodeCategory> required{
-        VisualNodeCategory::Event,     VisualNodeCategory::Branch,
-        VisualNodeCategory::Sequence,  VisualNodeCategory::Delay,
-        VisualNodeCategory::Variable,  VisualNodeCategory::Function,
-        VisualNodeCategory::Entity,    VisualNodeCategory::Component,
-        VisualNodeCategory::Vector,    VisualNodeCategory::Input,
-        VisualNodeCategory::Collision, VisualNodeCategory::Audio,
-        VisualNodeCategory::Animation, VisualNodeCategory::Scene,
-        VisualNodeCategory::UI,
+        VisualNodeCategory::Event,     VisualNodeCategory::Branch,    VisualNodeCategory::Sequence,
+        VisualNodeCategory::Delay,     VisualNodeCategory::Variable,  VisualNodeCategory::Function,
+        VisualNodeCategory::Entity,    VisualNodeCategory::Component, VisualNodeCategory::Vector,
+        VisualNodeCategory::Input,     VisualNodeCategory::Collision, VisualNodeCategory::Audio,
+        VisualNodeCategory::Animation, VisualNodeCategory::Scene,     VisualNodeCategory::UI,
     };
     for (const auto category : required)
         FGL_CHECK(categories.contains(category));
@@ -219,8 +214,7 @@ FGL_TEST(visual_node_registry_exposes_all_v1_categories_and_required_pin_metadat
     FGL_CHECK(!serializeVisualGraph(graph));
 
     auto multipleFlow = executableTypedGraph();
-    addNode(multipleFlow,
-            typedNode(VisualBuiltinNodeType::FlowReturn, 14U, "Ambiguous return"));
+    addNode(multipleFlow, typedNode(VisualBuiltinNodeType::FlowReturn, 14U, "Ambiguous return"));
     auto extraValue = typedNode(VisualBuiltinNodeType::NumberConstant, 15U, "Extra value");
     extraValue.numberValue = 1.0;
     addNode(multipleFlow, std::move(extraValue));
@@ -311,11 +305,10 @@ FGL_TEST(visual_host_callbacks_require_an_explicit_validated_dispatch_table) {
     FGL_CHECK(!missing);
 
     VisualHostCallbackTable wrongSignature;
-    FGL_CHECK(wrongSignature.add(
-        "test.capture", std::uint8_t{0},
-        [](const VisualHostCallDescriptor&, const std::vector<double>&) {
-            return Result<double>::success(0.0);
-        }));
+    FGL_CHECK(wrongSignature.add("test.capture", std::uint8_t{0},
+                                 [](const VisualHostCallDescriptor&, const std::vector<double>&) {
+                                     return Result<double>::success(0.0);
+                                 }));
     auto wrong = VisualGraphCompiler::compile(graph, {}, {}, VisualNodeRegistry::builtins(),
                                               &wrongSignature);
     FGL_CHECK(!wrong);
@@ -324,17 +317,17 @@ FGL_TEST(visual_host_callbacks_require_an_explicit_validated_dispatch_table) {
     double argument = 0.0;
     std::string payload;
     VisualHostCallbackTable callbacks;
-    FGL_CHECK(callbacks.add(
-        "test.capture", std::uint8_t{1},
-        [&calls, &argument, &payload](const VisualHostCallDescriptor& descriptor,
-                                     const std::vector<double>& arguments) {
-            ++calls;
-            argument = arguments.at(0U);
-            payload = descriptor.payload;
-            return Result<double>::success(99.0);
-        }));
-    auto bytecode = VisualGraphCompiler::compile(graph, {}, {}, VisualNodeRegistry::builtins(),
-                                                 &callbacks);
+    FGL_CHECK(
+        callbacks.add("test.capture", std::uint8_t{1},
+                      [&calls, &argument, &payload](const VisualHostCallDescriptor& descriptor,
+                                                    const std::vector<double>& arguments) {
+                          ++calls;
+                          argument = arguments.at(0U);
+                          payload = descriptor.payload;
+                          return Result<double>::success(99.0);
+                      }));
+    auto bytecode =
+        VisualGraphCompiler::compile(graph, {}, {}, VisualNodeRegistry::builtins(), &callbacks);
     FGL_CHECK(bytecode);
     FGL_CHECK(bytecode.value().hostCalls.size() == 1U);
 
@@ -354,8 +347,8 @@ FGL_TEST(visual_host_callbacks_require_an_explicit_validated_dispatch_table) {
         [](const VisualHostCallDescriptor&, const std::vector<double>&) {
             return Result<double>::success(std::numeric_limits<double>::infinity());
         }));
-    FGL_CHECK(!vm.execute(bytecode.value(), {}, VisualMaximumCompiledInstructions,
-                          &nonFiniteCallback));
+    FGL_CHECK(
+        !vm.execute(bytecode.value(), {}, VisualMaximumCompiledInstructions, &nonFiniteCallback));
 }
 
 FGL_TEST(visual_delay_suspends_and_resumes_without_blocking_the_host_thread) {
@@ -364,15 +357,13 @@ FGL_TEST(visual_delay_suspends_and_resumes_without_blocking_the_host_thread) {
     VisualHostCallbackTable callbacks;
     FGL_CHECK(callbacks.add(
         "time.delay", std::uint8_t{1},
-        [&synchronousDelayCalls](const VisualHostCallDescriptor&,
-                                 const std::vector<double>&) {
+        [&synchronousDelayCalls](const VisualHostCallDescriptor&, const std::vector<double>&) {
             ++synchronousDelayCalls;
             return Result<double>::success(0.0);
         }));
     FGL_CHECK(callbacks.add(
         "test.capture", std::uint8_t{1},
-        [&captureCalls](const VisualHostCallDescriptor&,
-                        const std::vector<double>& arguments) {
+        [&captureCalls](const VisualHostCallDescriptor&, const std::vector<double>& arguments) {
             ++captureCalls;
             return Result<double>::success(arguments.at(0U));
         }));
@@ -381,8 +372,8 @@ FGL_TEST(visual_delay_suspends_and_resumes_without_blocking_the_host_thread) {
     FGL_CHECK(bytecode);
 
     VisualBytecodeVm vm;
-    auto suspended = vm.execute(bytecode.value(), {}, VisualMaximumCompiledInstructions,
-                                &callbacks);
+    auto suspended =
+        vm.execute(bytecode.value(), {}, VisualMaximumCompiledInstructions, &callbacks);
     FGL_CHECK(suspended && !suspended.value().completed);
     FGL_CHECK_NEAR(suspended.value().delaySeconds, 1.5, 0.0001F);
     FGL_CHECK(suspended.value().continuation.has_value());
@@ -424,16 +415,15 @@ FGL_TEST(visual_graph_v1_rejects_unknown_version_type_schema_corruption_and_trai
     FGL_CHECK(!typeMismatch);
     FGL_CHECK(typeMismatch.error().code() == ErrorCode::InvalidFormat);
 
-    const auto missingNode =
-        replaceFirst(serialized.value(), "edge 1 1 2 1", "edge 1 1 99 1");
+    const auto missingNode = replaceFirst(serialized.value(), "edge 1 1 2 1", "edge 1 1 99 1");
     FGL_CHECK(!deserializeVisualGraph(missingNode));
     FGL_CHECK(!deserializeVisualGraph(serialized.value() + "trailing\n"));
     FGL_CHECK(!deserializeVisualGraph("fglvisual 1\n"));
 
     VisualGraphFormatLimits sourceLimit;
     sourceLimit.maximumSourceBytes = 8U;
-    auto bounded = deserializeVisualGraph(serialized.value(), VisualNodeRegistry::builtins(),
-                                          sourceLimit);
+    auto bounded =
+        deserializeVisualGraph(serialized.value(), VisualNodeRegistry::builtins(), sourceLimit);
     FGL_CHECK(!bounded);
     FGL_CHECK(bounded.error().code() == ErrorCode::CapacityExceeded);
 }
@@ -444,15 +434,14 @@ FGL_TEST(visual_graph_v1_round_trips_references_and_reports_cycle_or_missing_tar
     FGL_CHECK(serialized);
     auto loaded = deserializeVisualGraph(serialized.value());
     FGL_CHECK(loaded);
-    FGL_CHECK(loaded.value().findNode(2U)->entityReference ==
-              graph.findNode(2U)->entityReference);
+    FGL_CHECK(loaded.value().findNode(2U)->entityReference == graph.findNode(2U)->entityReference);
     FGL_CHECK(loaded.value().findNode(3U)->componentReference ==
               graph.findNode(3U)->componentReference);
     FGL_CHECK(loaded.value().findNode(4U)->assetReference == graph.findNode(4U)->assetReference);
 
-    const VisualReferenceResolver missingReferences{
-        [](AssetGuid) { return false; }, [](EntityGuid) { return false; },
-        [](ComponentTypeGuid) { return false; }};
+    const VisualReferenceResolver missingReferences{[](AssetGuid) { return false; },
+                                                    [](EntityGuid) { return false; },
+                                                    [](ComponentTypeGuid) { return false; }};
     const auto referenceReport = VisualGraphValidator::validate(loaded.value(), missingReferences);
     FGL_CHECK(referenceReport.hasErrors());
     FGL_CHECK(hasIssue(referenceReport, VisualIssueCode::MissingReference));

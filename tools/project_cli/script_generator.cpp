@@ -237,10 +237,9 @@ Result<void> updateEsp32Module(const std::string& path, std::string_view classNa
         if (!text)
             return Result<void>::failure(text.error());
         if (text.value().rfind(Esp32ScriptModuleMarker, 0U) != 0U) {
-            return Result<void>::failure(
-                Error(ErrorCode::AlreadyExists,
-                      "refusing to replace a custom ESP32 gameplay module")
-                    .addContext("path", path));
+            return Result<void>::failure(Error(ErrorCode::AlreadyExists,
+                                               "refusing to replace a custom ESP32 gameplay module")
+                                             .addContext("path", path));
         }
         std::istringstream lines(text.value());
         std::string line;
@@ -309,18 +308,17 @@ Result<GeneratedScript> generateGameplayScript(std::string_view className) {
     generated.source = source.str();
 
     std::ostringstream portableHeader;
-    portableHeader
-        << "#pragma once\n\n"
-           "#include \"ProjectScriptRuntime.h\"\n\n"
-           "namespace fabgl_project_game {\n\n"
-        << "void " << type
-        << "Esp32Start(fabgl_project_runtime::RuntimeProject& project) noexcept;\n"
-        << "void " << type
-        << "Esp32Update(fabgl_project_runtime::RuntimeProject& project, "
-           "float deltaSeconds) noexcept;\n"
-        << "extern const fabgl_project_scripts::Descriptor " << type
-        << "Esp32Descriptor;\n\n"
-           "} // namespace fabgl_project_game\n";
+    portableHeader << "#pragma once\n\n"
+                      "#include \"ProjectScriptRuntime.h\"\n\n"
+                      "namespace fabgl_project_game {\n\n"
+                   << "void " << type
+                   << "Esp32Start(fabgl_project_runtime::RuntimeProject& project) noexcept;\n"
+                   << "void " << type
+                   << "Esp32Update(fabgl_project_runtime::RuntimeProject& project, "
+                      "float deltaSeconds) noexcept;\n"
+                   << "extern const fabgl_project_scripts::Descriptor " << type
+                   << "Esp32Descriptor;\n\n"
+                      "} // namespace fabgl_project_game\n";
     generated.portableHeader = portableHeader.str();
 
     std::ostringstream portableSource;
@@ -338,8 +336,8 @@ Result<GeneratedScript> generateGameplayScript(std::string_view className) {
                       "    // Portable allocation-free ESP32 gameplay update.\n"
                       "}\n\n"
                    << "const fabgl_project_scripts::Descriptor " << type
-                   << "Esp32Descriptor{sizeof(fabgl_project_scripts::Descriptor), \"game."
-                   << type << "\", &" << type << "Esp32Start, &" << type
+                   << "Esp32Descriptor{sizeof(fabgl_project_scripts::Descriptor), \"game." << type
+                   << "\", &" << type << "Esp32Start, &" << type
                    << "Esp32Update};\n\n"
                       "} // namespace fabgl_project_game\n";
     generated.portableSource = portableSource.str();
@@ -471,8 +469,7 @@ Result<void> writeGameplayScript(const std::string& projectDirectory, std::strin
     const auto portableSourcePath =
         joinPath(portableDirectory, generated.value().portableSourceFileName);
     if (assets::readBinaryFile(headerPath) || assets::readBinaryFile(sourcePath) ||
-        assets::readBinaryFile(portableHeaderPath) ||
-        assets::readBinaryFile(portableSourcePath)) {
+        assets::readBinaryFile(portableHeaderPath) || assets::readBinaryFile(portableSourcePath)) {
         return Result<void>::failure(
             Error(ErrorCode::InvalidState, "refusing to replace an existing gameplay script")
                 .addContext("class", std::string(className)));
@@ -483,16 +480,15 @@ Result<void> writeGameplayScript(const std::string& projectDirectory, std::strin
     auto sourceWrite = assets::writeBinaryFileAtomic(sourcePath, bytes(generated.value().source));
     if (!sourceWrite)
         return sourceWrite;
-    auto portableHeaderWrite = assets::writeBinaryFileAtomic(
-        portableHeaderPath, bytes(generated.value().portableHeader));
+    auto portableHeaderWrite =
+        assets::writeBinaryFileAtomic(portableHeaderPath, bytes(generated.value().portableHeader));
     if (!portableHeaderWrite)
         return portableHeaderWrite;
-    auto portableSourceWrite = assets::writeBinaryFileAtomic(
-        portableSourcePath, bytes(generated.value().portableSource));
+    auto portableSourceWrite =
+        assets::writeBinaryFileAtomic(portableSourcePath, bytes(generated.value().portableSource));
     if (!portableSourceWrite)
         return portableSourceWrite;
-    return updateEsp32Module(joinPath(portableDirectory, "FabGLStudioEsp32Module.cpp"),
-                             className);
+    return updateEsp32Module(joinPath(portableDirectory, "FabGLStudioEsp32Module.cpp"), className);
 }
 
 } // namespace fabgl::project

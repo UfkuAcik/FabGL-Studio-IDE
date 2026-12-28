@@ -19,11 +19,9 @@ class ExtensionServicePanel final : public QWidget {
   public:
     explicit ExtensionServicePanel(QWidget* parent = nullptr);
 
-    void setServices(
-        const std::vector<fabgl::project::ProjectExtensionServiceState>& services,
-        bool executionEnabled);
-    void setDispatchResult(const QString& qualifiedServiceId, bool success,
-                           const QString& message);
+    void setServices(const std::vector<fabgl::project::ProjectExtensionServiceState>& services,
+                     bool executionEnabled);
+    void setDispatchResult(const QString& qualifiedServiceId, bool success, const QString& message);
 
   signals:
     void serviceInvocationRequested(const QString& qualifiedServiceId, int kind);

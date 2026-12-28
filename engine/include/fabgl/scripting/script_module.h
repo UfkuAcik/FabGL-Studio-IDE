@@ -82,8 +82,8 @@ template <typename Script> class ScriptAutoRegistrar final {
 
 #define FGL_SCRIPT_DETAIL_JOIN_INNER(left, right) left##right
 #define FGL_SCRIPT_DETAIL_JOIN(left, right) FGL_SCRIPT_DETAIL_JOIN_INNER(left, right)
-#define FABGL_REGISTER_SCRIPT(type)                                                            \
-    namespace {                                                                                \
-    [[maybe_unused]] const ::fabgl::scripting::detail::ScriptAutoRegistrar<type>               \
-        FGL_SCRIPT_DETAIL_JOIN(fabglScriptRegistrar_, __COUNTER__);                            \
+#define FABGL_REGISTER_SCRIPT(type)                                                                \
+    namespace {                                                                                    \
+    [[maybe_unused]] const ::fabgl::scripting::detail::ScriptAutoRegistrar<type>                   \
+        FGL_SCRIPT_DETAIL_JOIN(fabglScriptRegistrar_, __COUNTER__);                                \
     }

@@ -296,14 +296,14 @@ std::string_view propertyTypeTag(PropertyType type) {
 }
 
 std::optional<PropertyType> propertyTypeFromTag(std::string_view tag) {
-    for (const auto type : {PropertyType::Boolean, PropertyType::SignedInteger,
-                            PropertyType::UnsignedInteger, PropertyType::Float,
-                            PropertyType::Fixed, PropertyType::String, PropertyType::Enumeration,
-                            PropertyType::BitFlags, PropertyType::Vec2, PropertyType::Vec3,
-                            PropertyType::EulerAngles, PropertyType::Quaternion, PropertyType::Rect,
-                            PropertyType::Color, PropertyType::AssetReference,
-                            PropertyType::EntityReference, PropertyType::ComponentReference,
-                            PropertyType::ActionReference, PropertyType::EventReference}) {
+    for (const auto type :
+         {PropertyType::Boolean, PropertyType::SignedInteger, PropertyType::UnsignedInteger,
+          PropertyType::Float, PropertyType::Fixed, PropertyType::String, PropertyType::Enumeration,
+          PropertyType::BitFlags, PropertyType::Vec2, PropertyType::Vec3, PropertyType::EulerAngles,
+          PropertyType::Quaternion, PropertyType::Rect, PropertyType::Color,
+          PropertyType::AssetReference, PropertyType::EntityReference,
+          PropertyType::ComponentReference, PropertyType::ActionReference,
+          PropertyType::EventReference}) {
         if (propertyTypeTag(type) == tag)
             return type;
     }
@@ -452,9 +452,8 @@ Result<void> writeProperty(std::ostringstream& output, std::string_view name,
     const auto metadata = standaloneMetadata(name, value);
     auto valid = validatePropertyValue(metadata, value);
     if (!valid) {
-        return Result<void>::failure(
-            Error(ErrorCode::SerializationFailed, valid.error().message())
-                .addContext("property", std::string(name)));
+        return Result<void>::failure(Error(ErrorCode::SerializationFailed, valid.error().message())
+                                         .addContext("property", std::string(name)));
     }
     output << "property " << std::quoted(encodeString(name)) << ' ';
     return std::visit(
@@ -503,9 +502,8 @@ Result<void> writeProperty(std::ostringstream& output, std::string_view name,
             } else if constexpr (std::is_same_v<Value, EntityGuid>) {
                 output << "entity " << (typed.isNil() ? "nil" : typed.toString());
             } else if constexpr (std::is_same_v<Value, ComponentReference>) {
-                output << "component "
-                       << (typed.entity.isNil() ? "nil" : typed.entity.toString()) << ' '
-                       << (typed.component.isNil() ? "nil" : typed.component.toString());
+                output << "component " << (typed.entity.isNil() ? "nil" : typed.entity.toString())
+                       << ' ' << (typed.component.isNil() ? "nil" : typed.component.toString());
             } else if constexpr (std::is_same_v<Value, PropertyList>) {
                 if (!propertyListElementTypeSupported(typed.elementType) ||
                     typed.values.size() > MaximumPropertyListItems) {
@@ -521,8 +519,8 @@ Result<void> writeProperty(std::ostringstream& output, std::string_view name,
                 }
             } else if constexpr (std::is_same_v<Value, Curve>) {
                 if (typed.points.size() > MaximumCurvePoints)
-                    return Result<void>::failure(Error(ErrorCode::SerializationFailed,
-                                                       "prefab curve has too many points"));
+                    return Result<void>::failure(
+                        Error(ErrorCode::SerializationFailed, "prefab curve has too many points"));
                 output << "curve " << typed.points.size();
                 for (const auto& point : typed.points)
                     output << ' ' << point.position << ' ' << point.value;
@@ -601,11 +599,10 @@ Result<PropertyListElement> parseListElement(LineReader& reader, std::istringstr
     case PropertyType::EulerAngles:
     case PropertyType::Quaternion:
     case PropertyType::Rect: {
-        const std::size_t count = type == PropertyType::Vec2 ? 2U
-                                  : (type == PropertyType::Vec3 ||
-                                     type == PropertyType::EulerAngles)
-                                      ? 3U
-                                      : 4U;
+        const std::size_t count =
+            type == PropertyType::Vec2                                          ? 2U
+            : (type == PropertyType::Vec3 || type == PropertyType::EulerAngles) ? 3U
+                                                                                : 4U;
         double values[4]{};
         for (std::size_t index = 0; index < count; ++index) {
             const auto parsed = readFloatValue();
@@ -618,16 +615,16 @@ Result<PropertyListElement> parseListElement(LineReader& reader, std::istringstr
                 Vec2{static_cast<float>(values[0]), static_cast<float>(values[1])});
         if (type == PropertyType::Vec3)
             return Result<PropertyListElement>::success(Vec3{static_cast<float>(values[0]),
-                                                              static_cast<float>(values[1]),
-                                                              static_cast<float>(values[2])});
+                                                             static_cast<float>(values[1]),
+                                                             static_cast<float>(values[2])});
         if (type == PropertyType::EulerAngles)
-            return Result<PropertyListElement>::success(EulerAngles{
-                static_cast<float>(values[0]), static_cast<float>(values[1]),
-                static_cast<float>(values[2])});
+            return Result<PropertyListElement>::success(EulerAngles{static_cast<float>(values[0]),
+                                                                    static_cast<float>(values[1]),
+                                                                    static_cast<float>(values[2])});
         if (type == PropertyType::Quaternion)
-            return Result<PropertyListElement>::success(Quaternion{
-                static_cast<float>(values[0]), static_cast<float>(values[1]),
-                static_cast<float>(values[2]), static_cast<float>(values[3])});
+            return Result<PropertyListElement>::success(
+                Quaternion{static_cast<float>(values[0]), static_cast<float>(values[1]),
+                           static_cast<float>(values[2]), static_cast<float>(values[3])});
         return Result<PropertyListElement>::success(
             Rect{static_cast<float>(values[0]), static_cast<float>(values[1]),
                  static_cast<float>(values[2]), static_cast<float>(values[3])});

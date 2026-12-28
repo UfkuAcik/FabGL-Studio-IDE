@@ -75,8 +75,8 @@ TypeMetadata metadataFor(std::string_view name) {
         metadata.properties.push_back(
             property("loop", PropertyType::Boolean, PropertyValue(false), "Audio"));
     } else if (name == "Collider2D") {
-        auto shape = property("shape", PropertyType::Enumeration,
-                              PropertyValue(std::int64_t{0}), "Physics");
+        auto shape =
+            property("shape", PropertyType::Enumeration, PropertyValue(std::int64_t{0}), "Physics");
         shape.enumOptions = {{0, "AABB"}, {1, "Circle"}, {2, "Point"}};
         shape.tooltip = "Collision primitive used by the portable 2D physics runtime.";
         metadata.properties.push_back(std::move(shape));
@@ -131,10 +131,10 @@ TypeMetadata metadataFor(std::string_view name) {
     } else if (name == "ScriptComponent") {
         metadata.properties.push_back(property("script", PropertyType::AssetReference,
                                                PropertyValue(AssetGuid{}), "Scripting"));
-        metadata.properties.push_back(property("class", PropertyType::String,
-                                               PropertyValue(std::string{}), "Scripting"));
-        auto notes = property("notes", PropertyType::String, PropertyValue(std::string{}),
-                              "Scripting");
+        metadata.properties.push_back(
+            property("class", PropertyType::String, PropertyValue(std::string{}), "Scripting"));
+        auto notes =
+            property("notes", PropertyType::String, PropertyValue(std::string{}), "Scripting");
         notes.editorHint = PropertyEditorHint::Multiline;
         metadata.properties.push_back(std::move(notes));
     } else if (name == "VisualScriptComponent") {
@@ -160,10 +160,10 @@ TypeMetadata metadataFor(std::string_view name) {
         state.tooltip = "Canonical FabGL Studio prefab linkage. Managed by the Prefab Editor.";
         metadata.properties.push_back(std::move(state));
     } else if (name == "UITransform") {
-        auto widgetType = property("widgetType", PropertyType::Enumeration,
-                                   PropertyValue(std::int64_t{0}), "UI");
-        widgetType.enumOptions = {{0, "Panel"},   {1, "Image"},   {2, "Text"},
-                                  {3, "Button"},  {4, "Toggle"},  {5, "Slider"},
+        auto widgetType =
+            property("widgetType", PropertyType::Enumeration, PropertyValue(std::int64_t{0}), "UI");
+        widgetType.enumOptions = {{0, "Panel"},    {1, "Image"},  {2, "Text"},
+                                  {3, "Button"},   {4, "Toggle"}, {5, "Slider"},
                                   {6, "Progress"}, {7, "List"},   {8, "Layout"}};
         metadata.properties.push_back(std::move(widgetType));
         metadata.properties.push_back(
@@ -219,8 +219,7 @@ TypeMetadata metadataFor(std::string_view name) {
         metadata.properties.push_back(
             property("interactable", PropertyType::Boolean, PropertyValue(true), "UI"));
     } else if (name == "Light") {
-        auto intensity =
-            property("intensity", PropertyType::Float, PropertyValue(1.0), "Lighting");
+        auto intensity = property("intensity", PropertyType::Float, PropertyValue(1.0), "Lighting");
         intensity.numeric = NumericConstraints{0.0, 8.0, 0.05};
         intensity.editorHint = PropertyEditorHint::Slider;
         metadata.properties.push_back(std::move(intensity));
@@ -234,9 +233,8 @@ TypeMetadata metadataFor(std::string_view name) {
             property("rate", PropertyType::Float, PropertyValue(10.0), "Particles"));
         metadata.properties.push_back(property("maxParticles", PropertyType::UnsignedInteger,
                                                PropertyValue(std::uint64_t{1000}), "Particles"));
-        metadata.properties.push_back(
-            property("burstOnStart", PropertyType::UnsignedInteger,
-                     PropertyValue(std::uint64_t{0}), "Particles"));
+        metadata.properties.push_back(property("burstOnStart", PropertyType::UnsignedInteger,
+                                               PropertyValue(std::uint64_t{0}), "Particles"));
         metadata.properties.push_back(
             property("lifetime", PropertyType::Float, PropertyValue(1.0), "Particles"));
         metadata.properties.push_back(
@@ -246,9 +244,8 @@ TypeMetadata metadataFor(std::string_view name) {
         metadata.properties.push_back(property("startColor", PropertyType::Color,
                                                PropertyValue(Color{255, 255, 255, 255}),
                                                "Particles"));
-        metadata.properties.push_back(property("endColor", PropertyType::Color,
-                                               PropertyValue(Color{255, 255, 255, 0}),
-                                               "Particles"));
+        metadata.properties.push_back(property(
+            "endColor", PropertyType::Color, PropertyValue(Color{255, 255, 255, 0}), "Particles"));
         metadata.properties.push_back(
             property("startSize", PropertyType::Float, PropertyValue(1.0), "Particles"));
         metadata.properties.push_back(
@@ -257,11 +254,10 @@ TypeMetadata metadataFor(std::string_view name) {
             property("startRotation", PropertyType::Float, PropertyValue(0.0), "Particles"));
         metadata.properties.push_back(
             property("endRotation", PropertyType::Float, PropertyValue(0.0), "Particles"));
+        metadata.properties.push_back(property("cullOutsideBounds", PropertyType::Boolean,
+                                               PropertyValue(false), "Particles"));
         metadata.properties.push_back(
-            property("cullOutsideBounds", PropertyType::Boolean, PropertyValue(false),
-                     "Particles"));
-        metadata.properties.push_back(property("cullingBounds", PropertyType::Rect,
-                                               PropertyValue(Rect{}), "Particles"));
+            property("cullingBounds", PropertyType::Rect, PropertyValue(Rect{}), "Particles"));
     } else if (name == "Health") {
         metadata.properties.push_back(property("current", PropertyType::SignedInteger,
                                                PropertyValue(std::int64_t{100}), "Gameplay"));
@@ -270,18 +266,17 @@ TypeMetadata metadataFor(std::string_view name) {
     } else if (name == "DamageReceiver") {
         metadata.properties.push_back(
             property("multiplier", PropertyType::Float, PropertyValue(1.0), "Gameplay"));
-        metadata.properties.push_back(property(
-            "responseCurve", PropertyType::AnimationCurve,
-            PropertyValue(PropertyAnimationCurve{{AnimationCurveKey{0.0, 0.0, 0.0, 0.0},
-                                                   AnimationCurveKey{1.0, 1.0, 0.0, 0.0}}}),
-            "Gameplay"));
+        metadata.properties.push_back(
+            property("responseCurve", PropertyType::AnimationCurve,
+                     PropertyValue(PropertyAnimationCurve{{AnimationCurveKey{0.0, 0.0, 0.0, 0.0},
+                                                           AnimationCurveKey{1.0, 1.0, 0.0, 0.0}}}),
+                     "Gameplay"));
     } else if (name == "NavigationAgent") {
         metadata.properties.push_back(
             property("speed", PropertyType::Float, PropertyValue(3.0), "Navigation"));
         metadata.properties.push_back(property("target", PropertyType::EntityReference,
                                                PropertyValue(EntityGuid{}), "Navigation"));
-        metadata.properties.push_back(property("targetComponent",
-                                               PropertyType::ComponentReference,
+        metadata.properties.push_back(property("targetComponent", PropertyType::ComponentReference,
                                                PropertyValue(ComponentReference{}), "Navigation"));
         metadata.properties.push_back(
             property("arrivalRadius", PropertyType::Float, PropertyValue(0.1), "Navigation"));
@@ -293,8 +288,8 @@ TypeMetadata metadataFor(std::string_view name) {
     } else if (name == "VehicleController") {
         metadata.properties.push_back(
             property("acceleration", PropertyType::Float, PropertyValue(8.0), "Vehicle"));
-        metadata.properties.push_back(property("track", PropertyType::AssetReference,
-                                               PropertyValue(AssetGuid{}), "Vehicle"));
+        metadata.properties.push_back(
+            property("track", PropertyType::AssetReference, PropertyValue(AssetGuid{}), "Vehicle"));
         metadata.properties.push_back(property("steerAxis", PropertyType::String,
                                                PropertyValue(std::string("Steer")), "Input"));
         metadata.properties.push_back(property("throttleAxis", PropertyType::String,

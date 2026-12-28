@@ -254,8 +254,8 @@ bool EditMultipleComponentPropertiesCommand::apply(const bool useAfterValues) {
         const auto& edit = m_edits[applied];
         const auto& value = useAfterValues ? edit.after : edit.before;
         QString error;
-        if (m_document->setComponentProperty(edit.entityId, m_typeId, m_propertyName, value,
-                                             error, false)) {
+        if (m_document->setComponentProperty(edit.entityId, m_typeId, m_propertyName, value, error,
+                                             false)) {
             continue;
         }
 

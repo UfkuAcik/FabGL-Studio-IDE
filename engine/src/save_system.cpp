@@ -91,8 +91,7 @@ Result<void> appendU64(std::string& output, std::uint64_t value) {
 
 Result<void> appendLengthPrefixed(std::string& output, std::string_view value,
                                   std::size_t maximumBytes) {
-    if (value.size() > maximumBytes ||
-        value.size() > std::numeric_limits<std::uint32_t>::max()) {
+    if (value.size() > maximumBytes || value.size() > std::numeric_limits<std::uint32_t>::max()) {
         return Result<void>::failure(
             Error(ErrorCode::CapacityExceeded, "structured save string exceeds its limit"));
     }
@@ -127,8 +126,7 @@ Result<void> appendSaveValue(std::string& output, const SaveValue& value) {
             } else if constexpr (std::is_same_v<Value, double>) {
                 if (!std::isfinite(concrete)) {
                     return Result<void>::failure(
-                        Error(ErrorCode::InvalidArgument,
-                              "structured save number must be finite"));
+                        Error(ErrorCode::InvalidArgument, "structured save number must be finite"));
                 }
                 return appendU64(output, std::bit_cast<std::uint64_t>(concrete));
             } else if constexpr (std::is_same_v<Value, std::string>) {
@@ -136,8 +134,7 @@ Result<void> appendSaveValue(std::string& output, const SaveValue& value) {
             } else if constexpr (std::is_same_v<Value, Vec2>) {
                 if (!std::isfinite(concrete.x) || !std::isfinite(concrete.y)) {
                     return Result<void>::failure(
-                        Error(ErrorCode::InvalidArgument,
-                              "structured save vector must be finite"));
+                        Error(ErrorCode::InvalidArgument, "structured save vector must be finite"));
                 }
                 auto x = appendU32(output, std::bit_cast<std::uint32_t>(concrete.x));
                 return x ? appendU32(output, std::bit_cast<std::uint32_t>(concrete.y)) : x;
@@ -145,8 +142,7 @@ Result<void> appendSaveValue(std::string& output, const SaveValue& value) {
                 if (!std::isfinite(concrete.x) || !std::isfinite(concrete.y) ||
                     !std::isfinite(concrete.z)) {
                     return Result<void>::failure(
-                        Error(ErrorCode::InvalidArgument,
-                              "structured save vector must be finite"));
+                        Error(ErrorCode::InvalidArgument, "structured save vector must be finite"));
                 }
                 auto x = appendU32(output, std::bit_cast<std::uint32_t>(concrete.x));
                 if (!x)
@@ -201,9 +197,9 @@ class SaveDocumentReader final {
             return false;
         value = 0U;
         for (std::size_t index = 0U; index < 4U; ++index) {
-            value |= static_cast<std::uint32_t>(
-                         static_cast<std::uint8_t>(input_[position_ + index]))
-                     << (index * 8U);
+            value |=
+                static_cast<std::uint32_t>(static_cast<std::uint8_t>(input_[position_ + index]))
+                << (index * 8U);
         }
         position_ += 4U;
         return true;
@@ -214,9 +210,9 @@ class SaveDocumentReader final {
             return false;
         value = 0U;
         for (std::size_t index = 0U; index < 8U; ++index) {
-            value |= static_cast<std::uint64_t>(
-                         static_cast<std::uint8_t>(input_[position_ + index]))
-                     << (index * 8U);
+            value |=
+                static_cast<std::uint64_t>(static_cast<std::uint8_t>(input_[position_ + index]))
+                << (index * 8U);
         }
         position_ += 8U;
         return true;
@@ -303,8 +299,8 @@ bool readSaveValue(SaveDocumentReader& reader, SaveValue& value) {
     return false;
 }
 
-bool readStateMap(SaveDocumentReader& reader, SaveStateMap& values,
-                  std::size_t maximumEntries, std::size_t& totalEntries) {
+bool readStateMap(SaveDocumentReader& reader, SaveStateMap& values, std::size_t maximumEntries,
+                  std::size_t& totalEntries) {
     std::uint32_t count = 0U;
     if (!reader.readU32(count) || count > maximumEntries ||
         count > MaximumStateEntries - totalEntries)
@@ -313,7 +309,8 @@ bool readStateMap(SaveDocumentReader& reader, SaveStateMap& values,
         std::string key;
         SaveValue value;
         if (!reader.readString(key, MaximumStateKeyBytes) || !validStateKey(key) ||
-            !readSaveValue(reader, value) || !values.emplace(std::move(key), std::move(value)).second)
+            !readSaveValue(reader, value) ||
+            !values.emplace(std::move(key), std::move(value)).second)
             return false;
     }
     totalEntries += count;
@@ -846,8 +843,7 @@ Result<std::string> SaveSystem::serializeDocument(const SaveDocument& document) 
             return Result<std::string>::failure(key.error());
         auto map = appendStateMap(output, state, MaximumFieldsPerEntity, totalEntries);
         if (!map) {
-            return Result<std::string>::failure(
-                map.error().withContext("entity", entityKey));
+            return Result<std::string>::failure(map.error().withContext("entity", entityKey));
         }
     }
     return Result<std::string>::success(std::move(output));

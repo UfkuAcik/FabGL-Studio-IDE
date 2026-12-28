@@ -15,9 +15,9 @@ Win32AudioOutput::~Win32AudioOutput() {
 Error Win32AudioOutput::waveError(const char* operation, const MMRESULT code) {
     char description[MAXERRORLENGTH]{};
     const auto described = waveOutGetErrorTextA(code, description, MAXERRORLENGTH);
-    return Error(ErrorCode::IoError,
-                 described == MMSYSERR_NOERROR ? std::string(description)
-                                               : std::string("Windows audio operation failed"))
+    return Error(ErrorCode::IoError, described == MMSYSERR_NOERROR
+                                         ? std::string(description)
+                                         : std::string("Windows audio operation failed"))
         .addContext("operation", operation)
         .addContext("mmresult", std::to_string(code));
 }
@@ -85,8 +85,8 @@ Result<void> Win32AudioOutput::submitStereo(const float* interleavedSamples,
         return Result<void>::failure(
             Error(ErrorCode::InvalidArgument, "audio sample pointer is null"));
     }
-    if (frameCount > static_cast<std::size_t>(std::numeric_limits<DWORD>::max()) /
-                         (2U * sizeof(std::int16_t))) {
+    if (frameCount >
+        static_cast<std::size_t>(std::numeric_limits<DWORD>::max()) / (2U * sizeof(std::int16_t))) {
         return Result<void>::failure(
             Error(ErrorCode::CapacityExceeded, "audio block is too large for waveOut"));
     }

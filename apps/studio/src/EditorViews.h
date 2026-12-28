@@ -4,8 +4,8 @@
 #include <fabgl/rendering/framebuffer.h>
 #include <fabgl/rendering/scene_presenter.h>
 
-#include <QImage>
 #include <QElapsedTimer>
+#include <QImage>
 #include <QPointF>
 #include <QSize>
 #include <QString>
@@ -26,7 +26,7 @@ namespace fabgl {
 class Entity;
 class Scene;
 class SceneRuntime;
-}
+} // namespace fabgl
 
 namespace fgl::studio {
 
@@ -93,8 +93,7 @@ class SceneView final : public QWidget {
   private:
     [[nodiscard]] QPointF worldToScreen(fabgl::Vec3 position) const;
     [[nodiscard]] QPointF projectWorld(fabgl::Vec3 position) const;
-    [[nodiscard]] fabgl::Vec3 screenToWorld(QPointF position,
-                                            fabgl::Vec3 referencePosition) const;
+    [[nodiscard]] fabgl::Vec3 screenToWorld(QPointF position, fabgl::Vec3 referencePosition) const;
     [[nodiscard]] fabgl::Vec3 entityWorldPosition(const fabgl::Entity& entity) const;
     [[nodiscard]] QString pickEntity(QPointF position) const;
     void setZoomAround(float pixelsPerUnit, QPointF anchor);

@@ -101,32 +101,28 @@ void submitPixel(Framebuffer& framebuffer, const int x, const int y, const Color
     const auto destination = framebuffer.pixel(x, y);
     const auto alpha = static_cast<std::uint32_t>(source.a);
     const auto mix = [alpha](const std::uint8_t original, const std::uint8_t effected) {
-        return static_cast<std::uint8_t>(
-            (static_cast<std::uint32_t>(effected) * alpha +
-             static_cast<std::uint32_t>(original) * (255U - alpha) + 127U) /
-            255U);
+        return static_cast<std::uint8_t>((static_cast<std::uint32_t>(effected) * alpha +
+                                          static_cast<std::uint32_t>(original) * (255U - alpha) +
+                                          127U) /
+                                         255U);
     };
     if (blend == MaterialBlendMode::Additive) {
         const auto add = [](const std::uint8_t lhs, const std::uint8_t rhs) {
-            return static_cast<std::uint8_t>(
-                std::min(255U, static_cast<std::uint32_t>(lhs) + rhs));
+            return static_cast<std::uint8_t>(std::min(255U, static_cast<std::uint32_t>(lhs) + rhs));
         };
-        framebuffer.setPixel(
-            x, y,
-            {mix(destination.r, add(destination.r, source.r)),
-             mix(destination.g, add(destination.g, source.g)),
-             mix(destination.b, add(destination.b, source.b)), 255U});
+        framebuffer.setPixel(x, y,
+                             {mix(destination.r, add(destination.r, source.r)),
+                              mix(destination.g, add(destination.g, source.g)),
+                              mix(destination.b, add(destination.b, source.b)), 255U});
         return;
     }
     const auto multiplyChannel = [](const std::uint8_t lhs, const std::uint8_t rhs) {
-        return static_cast<std::uint8_t>(
-            (static_cast<std::uint32_t>(lhs) * rhs + 127U) / 255U);
+        return static_cast<std::uint8_t>((static_cast<std::uint32_t>(lhs) * rhs + 127U) / 255U);
     };
-    framebuffer.setPixel(
-        x, y,
-        {mix(destination.r, multiplyChannel(destination.r, source.r)),
-         mix(destination.g, multiplyChannel(destination.g, source.g)),
-         mix(destination.b, multiplyChannel(destination.b, source.b)), 255U});
+    framebuffer.setPixel(x, y,
+                         {mix(destination.r, multiplyChannel(destination.r, source.r)),
+                          mix(destination.g, multiplyChannel(destination.g, source.g)),
+                          mix(destination.b, multiplyChannel(destination.b, source.b)), 255U});
 }
 
 [[nodiscard]] std::uint32_t drawTexturedTriangle(Framebuffer& framebuffer,
@@ -135,20 +131,20 @@ void submitPixel(Framebuffer& framebuffer, const int x, const int y, const Color
     if (std::fabs(area) < std::numeric_limits<float>::epsilon()) {
         return 0U;
     }
-    const auto minimumX = std::max(
-        0, static_cast<int>(std::floor(std::min({triangle.points[0].x, triangle.points[1].x,
-                                                triangle.points[2].x}))));
-    const auto maximumX = std::min(
-        framebuffer.width() - 1,
-        static_cast<int>(std::ceil(std::max({triangle.points[0].x, triangle.points[1].x,
-                                            triangle.points[2].x}))));
-    const auto minimumY = std::max(
-        0, static_cast<int>(std::floor(std::min({triangle.points[0].y, triangle.points[1].y,
-                                                triangle.points[2].y}))));
-    const auto maximumY = std::min(
-        framebuffer.height() - 1,
-        static_cast<int>(std::ceil(std::max({triangle.points[0].y, triangle.points[1].y,
-                                            triangle.points[2].y}))));
+    const auto minimumX =
+        std::max(0, static_cast<int>(std::floor(std::min(
+                        {triangle.points[0].x, triangle.points[1].x, triangle.points[2].x}))));
+    const auto maximumX =
+        std::min(framebuffer.width() - 1,
+                 static_cast<int>(std::ceil(std::max(
+                     {triangle.points[0].x, triangle.points[1].x, triangle.points[2].x}))));
+    const auto minimumY =
+        std::max(0, static_cast<int>(std::floor(std::min(
+                        {triangle.points[0].y, triangle.points[1].y, triangle.points[2].y}))));
+    const auto maximumY =
+        std::min(framebuffer.height() - 1,
+                 static_cast<int>(std::ceil(std::max(
+                     {triangle.points[0].y, triangle.points[1].y, triangle.points[2].y}))));
     std::uint32_t pixels = 0U;
     for (auto y = minimumY; y <= maximumY; ++y) {
         for (auto x = minimumX; x <= maximumX; ++x) {
@@ -340,8 +336,7 @@ LowPolyStats LowPolyRenderer::render(const LowPolyMesh& mesh, const Mat4& model,
         }
         if (usesResolvedTexture) {
             item.texture = materialBinding.texture;
-            item.textureCoordinates = {mesh.vertices[triangle.a].uv,
-                                       mesh.vertices[triangle.b].uv,
+            item.textureCoordinates = {mesh.vertices[triangle.a].uv, mesh.vertices[triangle.b].uv,
                                        mesh.vertices[triangle.c].uv};
         }
         const auto allLeft = std::all_of(item.points.begin(), item.points.end(),

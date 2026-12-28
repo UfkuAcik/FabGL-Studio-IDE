@@ -399,8 +399,7 @@ FGL_TEST(scene_component_properties_and_enabled_state_round_trip_through_version
     FGL_CHECK(script->set("notes", PropertyValue(notes)));
     auto* visualScript = addBuiltin(source, registry, "VisualScriptComponent");
     FGL_CHECK(visualScript->set("triggerAction", PropertyValue(ActionReference{"Jump"})));
-    FGL_CHECK(
-        visualScript->set("completionEvent", PropertyValue(EventReference{"Completed"})));
+    FGL_CHECK(visualScript->set("completionEvent", PropertyValue(EventReference{"Completed"})));
     auto* image = addBuiltin(source, registry, "UIImage");
     const PropertyList frames{PropertyType::AssetReference, {assetId}};
     FGL_CHECK(image->set("frames", PropertyValue(frames)));
@@ -450,11 +449,11 @@ FGL_TEST(scene_component_properties_and_enabled_state_round_trip_through_version
               textValue);
     FGL_CHECK(propertyValue<EntityGuid>(*findBuiltin(*loadedSource, registry, "NavigationAgent"),
                                         "target") == targetId);
-    FGL_CHECK(propertyValue<ComponentReference>(
-                  *findBuiltin(*loadedSource, registry, "NavigationAgent"),
-                  "targetComponent") == targetTransform);
+    FGL_CHECK(
+        propertyValue<ComponentReference>(*findBuiltin(*loadedSource, registry, "NavigationAgent"),
+                                          "targetComponent") == targetTransform);
     FGL_CHECK(propertyValue<std::string>(*findBuiltin(*loadedSource, registry, "ScriptComponent"),
-                                          "notes") == notes);
+                                         "notes") == notes);
     FGL_CHECK(propertyValue<ActionReference>(
                   *findBuiltin(*loadedSource, registry, "VisualScriptComponent"),
                   "triggerAction") == ActionReference{"Jump"});
@@ -466,8 +465,8 @@ FGL_TEST(scene_component_properties_and_enabled_state_round_trip_through_version
     FGL_CHECK(propertyValue<Curve>(*findBuiltin(*loadedSource, registry, "Light"), "falloff") ==
               falloff);
     FGL_CHECK(propertyValue<PropertyAnimationCurve>(
-                  *findBuiltin(*loadedSource, registry, "DamageReceiver"),
-                  "responseCurve") == response);
+                  *findBuiltin(*loadedSource, registry, "DamageReceiver"), "responseCurve") ==
+              response);
 
     auto serializedAgain = SceneSerializer::serialize(*loaded.value());
     FGL_CHECK(serializedAgain);
@@ -504,7 +503,8 @@ FGL_TEST(scene_deserializer_migrates_version_one_transform_records_to_version_tw
 
 FGL_TEST(scene_v2_accepts_legacy_vec3_rotation_and_writes_explicit_euler_type) {
     Scene scene("Euler migration", SceneGuid::fromStableName("tests.euler-migration.scene"));
-    auto entity = scene.createEntity("Rotated", EntityGuid::fromStableName("tests.euler-migration.entity"));
+    auto entity =
+        scene.createEntity("Rotated", EntityGuid::fromStableName("tests.euler-migration.entity"));
     FGL_CHECK(entity);
     entity.value()->transform().setLocalRotation({0.25F, -0.5F, 1.0F});
     auto canonical = SceneSerializer::serialize(scene);
@@ -513,16 +513,14 @@ FGL_TEST(scene_v2_accepts_legacy_vec3_rotation_and_writes_explicit_euler_type) {
               std::string::npos);
 
     auto legacy = canonical.value();
-    replaceOnce(legacy, "property \"localRotation\" euler",
-                "property \"localRotation\" vec3");
+    replaceOnce(legacy, "property \"localRotation\" euler", "property \"localRotation\" vec3");
     auto loaded = SceneSerializer::deserialize(legacy);
     FGL_CHECK(loaded);
     FGL_CHECK(loaded.value()->entities().front()->transform().localRotation() ==
               Vec3{0.25F, -0.5F, 1.0F});
     auto migrated = SceneSerializer::serialize(*loaded.value());
     FGL_CHECK(migrated);
-    FGL_CHECK(migrated.value().find("property \"localRotation\" euler") !=
-              std::string::npos);
+    FGL_CHECK(migrated.value().find("property \"localRotation\" euler") != std::string::npos);
 }
 
 FGL_TEST(scene_deserializer_reports_unknown_types_properties_values_and_references) {

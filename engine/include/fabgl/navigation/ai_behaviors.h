@@ -123,8 +123,7 @@ struct AiBehavior2DStep final {
 
 class AiBehaviorController2D final {
   public:
-    [[nodiscard]] Result<void> configure(Vec2 spawnPosition,
-                                         std::vector<Vec2> patrolPoints = {},
+    [[nodiscard]] Result<void> configure(Vec2 spawnPosition, std::vector<Vec2> patrolPoints = {},
                                          AiBehavior2DSettings settings = {});
     [[nodiscard]] Result<void> setState(AiBehavior2DState state);
     [[nodiscard]] Result<AiBehavior2DStep> update(const AiBehavior2DInput& input);
@@ -184,8 +183,7 @@ class RacingBehavior final {
         targetWaypoint_ = 0;
         finished_ = false;
     }
-    [[nodiscard]] Result<RacingControl> update(Vec2 position, float headingRadians,
-                                               float speed);
+    [[nodiscard]] Result<RacingControl> update(Vec2 position, float headingRadians, float speed);
 
   private:
     std::vector<Vec2> racingLine_;

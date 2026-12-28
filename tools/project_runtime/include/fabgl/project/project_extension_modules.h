@@ -146,14 +146,13 @@ class ProjectExtensionModules final {
     ProjectExtensionModules& operator=(const ProjectExtensionModules&) = delete;
 
     [[nodiscard]] static Result<ProjectExtensionModules>
-    load(const std::string& projectManifestPath,
-         const ProjectExtensionLoadOptions& options = {});
+    load(const std::string& projectManifestPath, const ProjectExtensionLoadOptions& options = {});
 
     [[nodiscard]] Result<void> activate();
     void deactivate() noexcept;
-    [[nodiscard]] Result<std::string>
-    invoke(std::string_view qualifiedExtensionId, std::string_view capability,
-           const ExtensionInvocation& invocation) const;
+    [[nodiscard]] Result<std::string> invoke(std::string_view qualifiedExtensionId,
+                                             std::string_view capability,
+                                             const ExtensionInvocation& invocation) const;
     // Invokes only extensions that registered the capability. Missing hooks are intentionally
     // skipped; the first registered-hook failure aborts deterministically with extension context.
     [[nodiscard]] Result<void> invokeAll(std::string_view capability,
@@ -162,9 +161,8 @@ class ProjectExtensionModules final {
     // into host ownership and can later be dispatched without exposing editor implementation
     // pointers across the module boundary.
     [[nodiscard]] Result<void> registerServices(ProjectExtensionHostContext context);
-    [[nodiscard]] Result<std::string>
-    invokeService(std::string_view qualifiedServiceId,
-                  const ExtensionInvocation& invocation) const;
+    [[nodiscard]] Result<std::string> invokeService(std::string_view qualifiedServiceId,
+                                                    const ExtensionInvocation& invocation) const;
 
     [[nodiscard]] const ProjectExtensionModuleStats& stats() const noexcept;
     [[nodiscard]] const std::vector<std::string>& activeExtensionIds() const noexcept;

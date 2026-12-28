@@ -15,10 +15,10 @@ fabgl::AssetGuid guid(const char* value) {
     return parsed.value();
 }
 
-fabgl::AssetStreamingCallbacks callbacks(
-    const std::map<fabgl::AssetGuid, std::vector<fabgl::AssetGuid>>& dependencies,
-    std::vector<fabgl::AssetGuid>& loadOrder, const std::size_t bytes = 4U,
-    const fabgl::AssetGuid failed = {}) {
+fabgl::AssetStreamingCallbacks
+callbacks(const std::map<fabgl::AssetGuid, std::vector<fabgl::AssetGuid>>& dependencies,
+          std::vector<fabgl::AssetGuid>& loadOrder, const std::size_t bytes = 4U,
+          const fabgl::AssetGuid failed = {}) {
     fabgl::AssetStreamingCallbacks result;
     result.dependencies = [dependencies](const fabgl::AssetGuid asset) {
         const auto found = dependencies.find(asset);
@@ -28,8 +28,8 @@ fabgl::AssetStreamingCallbacks callbacks(
         }
         return fabgl::Result<std::vector<fabgl::AssetGuid>>::success(found->second);
     };
-    result.load = [&loadOrder, bytes, failed](
-                      const fabgl::AssetGuid asset, const fabgl::AssetResourceLookup&) {
+    result.load = [&loadOrder, bytes, failed](const fabgl::AssetGuid asset,
+                                              const fabgl::AssetResourceLookup&) {
         loadOrder.push_back(asset);
         if (asset == failed) {
             return fabgl::Result<fabgl::AssetLoadPayload>::failure(
@@ -98,11 +98,10 @@ FGL_TEST(asset_streaming_uses_deterministic_lru_eviction_and_type_safe_lookup) {
 FGL_TEST(asset_streaming_transition_is_transactional_when_a_new_asset_fails) {
     const auto stable = guid("30000000-0000-4000-8000-000000000001");
     const auto corrupt = guid("30000000-0000-4000-8000-000000000002");
-    const std::map<fabgl::AssetGuid, std::vector<fabgl::AssetGuid>> graph{
-        {stable, {}}, {corrupt, {}}};
+    const std::map<fabgl::AssetGuid, std::vector<fabgl::AssetGuid>> graph{{stable, {}},
+                                                                          {corrupt, {}}};
     std::vector<fabgl::AssetGuid> order;
-    auto created =
-        fabgl::AssetStreamingManager::create(callbacks(graph, order, 4U, corrupt));
+    auto created = fabgl::AssetStreamingManager::create(callbacks(graph, order, 4U, corrupt));
     FGL_CHECK(created);
     auto manager = std::move(created.value());
 
@@ -143,8 +142,7 @@ FGL_TEST(asset_streaming_rejects_cycles_and_can_retry_a_transient_failure) {
                 fabgl::Error(fabgl::ErrorCode::NotFound, "unknown"));
         return fabgl::Result<std::vector<fabgl::AssetGuid>>::success({});
     };
-    transient.load = [&fail](const fabgl::AssetGuid,
-                             const fabgl::AssetResourceLookup&) {
+    transient.load = [&fail](const fabgl::AssetGuid, const fabgl::AssetResourceLookup&) {
         if (fail) {
             return fabgl::Result<fabgl::AssetLoadPayload>::failure(
                 fabgl::Error(fabgl::ErrorCode::IoError, "temporary read failure"));

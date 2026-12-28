@@ -16,7 +16,7 @@ namespace fabgl::project {
 namespace {
 
 [[nodiscard]] const ProjectAssetEntry* findAsset(const Manifest& manifest,
-                                                  const AssetGuid guid) noexcept {
+                                                 const AssetGuid guid) noexcept {
     const auto found = std::find_if(manifest.assets.begin(), manifest.assets.end(),
                                     [guid](const auto& asset) { return asset.guid == guid; });
     return found == manifest.assets.end() ? nullptr : &*found;
@@ -79,15 +79,14 @@ ProjectAssetStreamingRuntime::create(std::string projectRoot, Manifest manifest,
     const auto callbackManifest = manifest;
     const auto decoding = config.decoding;
     AssetStreamingCallbacks callbacks;
-    callbacks.dependencies = [callbackRoot, callbackManifest,
-                              decoding](const AssetGuid asset) {
+    callbacks.dependencies = [callbackRoot, callbackManifest, decoding](const AssetGuid asset) {
         return ProjectAssetLibrary::directDependencies(callbackRoot, callbackManifest, asset,
                                                        decoding);
     };
-    callbacks.load = [callbackRoot, callbackManifest, decoding](
-                         const AssetGuid asset, const AssetResourceLookup&) {
-        auto loaded = ProjectAssetLibrary::loadSelected(callbackRoot, callbackManifest, {asset},
-                                                        decoding);
+    callbacks.load = [callbackRoot, callbackManifest, decoding](const AssetGuid asset,
+                                                                const AssetResourceLookup&) {
+        auto loaded =
+            ProjectAssetLibrary::loadSelected(callbackRoot, callbackManifest, {asset}, decoding);
         if (!loaded)
             return Result<AssetLoadPayload>::failure(loaded.error());
         const auto residentBytes =
@@ -152,8 +151,7 @@ Result<void> ProjectAssetStreamingRuntime::beginTransition(std::vector<AssetGuid
     return state_->manager.beginTransition(std::move(roots));
 }
 
-Result<void>
-ProjectAssetStreamingRuntime::loadTransitionBlocking(std::vector<AssetGuid> roots) {
+Result<void> ProjectAssetStreamingRuntime::loadTransitionBlocking(std::vector<AssetGuid> roots) {
     auto begun = beginTransition(std::move(roots));
     if (!begun)
         return begun;
@@ -217,9 +215,8 @@ rendering::ScenePresentationResources ProjectAssetStreamingRuntime::resources() 
     };
     result.mesh = [state](const AssetGuid guid) {
         return resolvePresentationAsset<rendering::LowPolyMesh>(
-            state->manager, guid, [guid](const ProjectAssetLibrary& library) {
-                return library.resources().mesh(guid);
-            });
+            state->manager, guid,
+            [guid](const ProjectAssetLibrary& library) { return library.resources().mesh(guid); });
     };
     result.racerTrack = [state](const AssetGuid guid) {
         return resolvePresentationAsset<rendering::RacerTrackAsset>(
@@ -270,14 +267,14 @@ AssetStreamingStats ProjectAssetStreamingRuntime::stats() const noexcept {
 }
 
 std::size_t ProjectAssetStreamingRuntime::residentAssetCount(const std::string_view type) const {
-    return static_cast<std::size_t>(std::count_if(
-        state_->manifest.assets.begin(), state_->manifest.assets.end(),
-        [this, type](const ProjectAssetEntry& entry) {
-            if (!type.empty() && entry.type != type)
-                return false;
-            const auto status = state_->manager.status(entry.guid);
-            return status && status->state == AssetStreamState::Resident;
-        }));
+    return static_cast<std::size_t>(
+        std::count_if(state_->manifest.assets.begin(), state_->manifest.assets.end(),
+                      [this, type](const ProjectAssetEntry& entry) {
+                          if (!type.empty() && entry.type != type)
+                              return false;
+                          const auto status = state_->manager.status(entry.guid);
+                          return status && status->state == AssetStreamState::Resident;
+                      }));
 }
 
 std::vector<AssetStreamingDiagnostic> ProjectAssetStreamingRuntime::diagnostics() const {

@@ -31,13 +31,11 @@ FGL_TEST(material_validation_reports_structured_target_and_combination_diagnosti
     FGL_CHECK(report.hasWarnings());
     FGL_CHECK(hasIssue(report, "renderer.incompatible", fabgl::MaterialIssueSeverity::Error));
     FGL_CHECK(hasIssue(report, "palette.ambiguous-source", fabgl::MaterialIssueSeverity::Error));
-    FGL_CHECK(hasIssue(report, "palette.transparent-index-range",
-                       fabgl::MaterialIssueSeverity::Error));
+    FGL_CHECK(
+        hasIssue(report, "palette.transparent-index-range", fabgl::MaterialIssueSeverity::Error));
     FGL_CHECK(hasIssue(report, "color.vertex-unsupported", fabgl::MaterialIssueSeverity::Error));
-    FGL_CHECK(hasIssue(report, "lighting.vertex-unsupported",
-                       fabgl::MaterialIssueSeverity::Error));
-    FGL_CHECK(hasIssue(report, "sidedness.not-applicable",
-                       fabgl::MaterialIssueSeverity::Warning));
+    FGL_CHECK(hasIssue(report, "lighting.vertex-unsupported", fabgl::MaterialIssueSeverity::Error));
+    FGL_CHECK(hasIssue(report, "sidedness.not-applicable", fabgl::MaterialIssueSeverity::Warning));
 }
 
 FGL_TEST(material_validation_exposes_supported_fallbacks_as_warnings_not_errors) {
@@ -49,13 +47,12 @@ FGL_TEST(material_validation_exposes_supported_fallbacks_as_warnings_not_errors)
 
     const auto raycast = fabgl::validateMaterial(material, fabgl::RendererBackend::Raycast);
     FGL_CHECK(raycast.valid());
-    FGL_CHECK(hasIssue(raycast, "sampling.bilinear-fallback",
-                       fabgl::MaterialIssueSeverity::Warning));
+    FGL_CHECK(
+        hasIssue(raycast, "sampling.bilinear-fallback", fabgl::MaterialIssueSeverity::Warning));
 
     const auto lowPoly = fabgl::validateMaterial(material, fabgl::RendererBackend::LowPoly);
     FGL_CHECK(lowPoly.valid());
-    FGL_CHECK(hasIssue(lowPoly, "blend.lowpoly-ordering",
-                       fabgl::MaterialIssueSeverity::Warning));
+    FGL_CHECK(hasIssue(lowPoly, "blend.lowpoly-ordering", fabgl::MaterialIssueSeverity::Warning));
 }
 
 FGL_TEST(material_cost_estimator_is_deterministic_and_feature_sensitive) {
@@ -69,8 +66,7 @@ FGL_TEST(material_cost_estimator_is_deterministic_and_feature_sensitive) {
     material.emissiveStrength = 64U;
     material.blend = fabgl::MaterialBlendMode::Alpha;
 
-    const fabgl::MaterialCostContext context{fabgl::RendererBackend::LowPoly, 8U, 4U, 4U,
-                                             true, 0U};
+    const fabgl::MaterialCostContext context{fabgl::RendererBackend::LowPoly, 8U, 4U, 4U, true, 0U};
     const auto first = fabgl::estimateMaterialCost(material, context);
     const auto second = fabgl::estimateMaterialCost(material, context);
     FGL_CHECK(first.persistentRamBytes == 88U);

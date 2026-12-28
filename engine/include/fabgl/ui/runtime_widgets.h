@@ -138,8 +138,7 @@ class RuntimeUI final {
     [[nodiscard]] bool interactive(const UIWidget& widget) const noexcept;
     [[nodiscard]] bool effectivelyInteractive(UIElementId id) const noexcept;
     [[nodiscard]] Result<void> activate(UIElementId id, UIKey key);
-    [[nodiscard]] Result<void> updateSliderFromPointer(UIElementId id,
-                                                       Vec2 logicalPosition);
+    [[nodiscard]] Result<void> updateSliderFromPointer(UIElementId id, Vec2 logicalPosition);
     [[nodiscard]] Result<void> arrangeSubtree(UIElementId id);
     [[nodiscard]] Result<void> layoutAnchoredSubtree(UIElementId id, Rect parentRect);
     void collectSubtree(UIElementId id, std::vector<UIElementId>& output) const;

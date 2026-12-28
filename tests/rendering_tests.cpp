@@ -10,11 +10,11 @@
 #include <fabgl/rendering/renderer_2d.h>
 
 #include <array>
-#include <charconv>
 #include <cctype>
+#include <charconv>
 #include <cmath>
-#include <cstdlib>
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <iostream>
 #include <limits>
@@ -70,14 +70,12 @@ fabgl::rendering::RacerTrackAsset completeRacerTrack() {
          fabgl::AssetGuid::fromStableName("tests.sign"),
          {240U, 220U, 80U, 255U}},
     };
-    track.backgroundLayers = {
-        {4U,
-         fabgl::AssetGuid::fromStableName("tests.mountains"),
-         0.15F,
-         2.0F,
-         1.5F,
-         {90U, 110U, 140U, 255U}},
-    };
+    track.backgroundLayers.push_back({4U,
+                                      fabgl::AssetGuid::fromStableName("tests.mountains"),
+                                      0.15F,
+                                      2.0F,
+                                      1.5F,
+                                      {90U, 110U, 140U, 255U}});
     track.opponentSpawns = {
         {7U, 2U, 0.25F, 48.0F, 0.8F, fabgl::AssetGuid::fromStableName("tests.car-blue")},
         {3U, 6U, -0.3F, 42.0F, 0.4F, fabgl::AssetGuid::fromStableName("tests.car-red")},
@@ -111,8 +109,7 @@ std::string nextPpmToken(const std::vector<std::uint8_t>& bytes, std::size_t& cu
         }
     }
     const auto first = cursor;
-    while (cursor < bytes.size() &&
-           std::isspace(static_cast<unsigned char>(bytes[cursor])) == 0 &&
+    while (cursor < bytes.size() && std::isspace(static_cast<unsigned char>(bytes[cursor])) == 0 &&
            bytes[cursor] != static_cast<std::uint8_t>('#')) {
         ++cursor;
     }
@@ -139,21 +136,19 @@ PpmImage readPpm(const std::filesystem::path& path) {
     FGL_CHECK(result.width > 0 && result.height > 0 && cursor < bytes.size());
     FGL_CHECK(std::isspace(static_cast<unsigned char>(bytes[cursor])) != 0);
     ++cursor;
-    const auto pixelCount = static_cast<std::size_t>(result.width) *
-                            static_cast<std::size_t>(result.height);
+    const auto pixelCount =
+        static_cast<std::size_t>(result.width) * static_cast<std::size_t>(result.height);
     FGL_CHECK(pixelCount <= (std::numeric_limits<std::size_t>::max() / 3U));
     FGL_CHECK(bytes.size() - cursor == pixelCount * 3U);
     result.pixels.reserve(pixelCount);
     for (std::size_t index = 0U; index < pixelCount; ++index) {
-        result.pixels.push_back(
-            {bytes[cursor + index * 3U], bytes[cursor + index * 3U + 1U],
-             bytes[cursor + index * 3U + 2U], 255U});
+        result.pixels.push_back({bytes[cursor + index * 3U], bytes[cursor + index * 3U + 1U],
+                                 bytes[cursor + index * 3U + 2U], 255U});
     }
     return result;
 }
 
-ImageDifference compareImages(const fabgl::rendering::Framebuffer& actual,
-                              const PpmImage& expected,
+ImageDifference compareImages(const fabgl::rendering::Framebuffer& actual, const PpmImage& expected,
                               const std::uint32_t perChannelTolerance) {
     FGL_CHECK(actual.width() == expected.width && actual.height() == expected.height);
     FGL_CHECK(actual.pixels().size() == expected.pixels.size());
@@ -162,8 +157,7 @@ ImageDifference compareImages(const fabgl::rendering::Framebuffer& actual,
         const auto& lhs = actual.pixels()[index];
         const auto& rhs = expected.pixels[index];
         const auto red = static_cast<std::uint32_t>(std::abs(static_cast<int>(lhs.r) - rhs.r));
-        const auto green =
-            static_cast<std::uint32_t>(std::abs(static_cast<int>(lhs.g) - rhs.g));
+        const auto green = static_cast<std::uint32_t>(std::abs(static_cast<int>(lhs.g) - rhs.g));
         const auto blue = static_cast<std::uint32_t>(std::abs(static_cast<int>(lhs.b) - rhs.b));
         difference.maximumRed = std::max(difference.maximumRed, red);
         difference.maximumGreen = std::max(difference.maximumGreen, green);
@@ -184,24 +178,30 @@ fabgl::rendering::Framebuffer renderTwoDimensionalReferenceScene() {
     fabgl::rendering::Framebuffer framebuffer(96, 64);
     framebuffer.clear({11U, 18U, 31U, 255U});
     fabgl::rendering::Renderer2D renderer(framebuffer, 32U);
-    const auto tile = fabgl::rendering::makeCheckerSprite(
-        8, 8, {35U, 94U, 62U, 255U}, {27U, 67U, 49U, 255U});
+    const auto tile =
+        fabgl::rendering::makeCheckerSprite(8, 8, {35U, 94U, 62U, 255U}, {27U, 67U, 49U, 255U});
     fabgl::rendering::Tilemap map;
     map.width = 12;
     map.height = 8;
     map.tileSize = 8;
-    map.tiles = {tile};
+    map.tiles.push_back(tile);
     map.cells.assign(96U, 0U);
     renderer.drawTilemap(map, {0.0F, 0.0F}, {0.0F, 0.0F, 96.0F, 64.0F});
 
-    const auto actor = fabgl::rendering::makeCheckerSprite(
-        10, 10, {245U, 208U, 82U, 255U}, {198U, 66U, 66U, 220U});
-    FGL_CHECK(renderer.submit({{&actor, 29, 24, 2, false, false,
-                                {255U, 255U, 255U, 255U}, nullptr, {}, 18.0F},
-                               1, 4, {1.0F, 1.0F}, false}));
-    FGL_CHECK(renderer.submit({{&actor, 62, 14, 1, true, false,
-                                {100U, 190U, 255U, 210U}, nullptr, {}, -27.0F},
-                               0, 2, {0.5F, 0.5F}, false}));
+    const auto actor = fabgl::rendering::makeCheckerSprite(10, 10, {245U, 208U, 82U, 255U},
+                                                           {198U, 66U, 66U, 220U});
+    FGL_CHECK(renderer.submit(
+        {{&actor, 29, 24, 2, false, false, {255U, 255U, 255U, 255U}, nullptr, {}, 18.0F},
+         1,
+         4,
+         {1.0F, 1.0F},
+         false}));
+    FGL_CHECK(renderer.submit(
+        {{&actor, 62, 14, 1, true, false, {100U, 190U, 255U, 210U}, nullptr, {}, -27.0F},
+         0,
+         2,
+         {0.5F, 0.5F},
+         false}));
     renderer.flush({4.0F, 2.0F}, {0.0F, 0.0F, 96.0F, 64.0F});
     return framebuffer;
 }
@@ -210,10 +210,13 @@ fabgl::rendering::Framebuffer renderRaycastReferenceScene() {
     fabgl::rendering::Framebuffer framebuffer(96, 64);
     fabgl::rendering::RaycastRenderer renderer(framebuffer);
     auto map = fabgl::rendering::makeDemoRaycastMap();
-    const fabgl::rendering::RaycastTexture wall{
-        2, 2, {{210U, 65U, 55U, 255U}, {58U, 125U, 210U, 255U},
-               {224U, 188U, 76U, 255U}, {75U, 176U, 108U, 255U}}};
-    map.wallTextures = {wall};
+    const fabgl::rendering::RaycastTexture wall{2,
+                                                2,
+                                                {{210U, 65U, 55U, 255U},
+                                                 {58U, 125U, 210U, 255U},
+                                                 {224U, 188U, 76U, 255U},
+                                                 {75U, 176U, 108U, 255U}}};
+    map.wallTextures.push_back(wall);
     map.sectorLighting.assign(map.cells.size(), 205U);
     fabgl::rendering::RaycastRenderSettings settings;
     settings.internalWidth = 64;
@@ -224,12 +227,18 @@ fabgl::rendering::Framebuffer renderRaycastReferenceScene() {
     settings.floorTexture = &wall;
     settings.ceilingTexture = &wall;
     const std::vector<fabgl::rendering::Billboard> sprites = {
-        {{3.5F, 3.5F}, {245U, 90U, 75U, 230U}, 0.3F, nullptr,
+        {{3.5F, 3.5F},
+         {245U, 90U, 75U, 230U},
+         0.3F,
+         nullptr,
          fabgl::rendering::Billboard::Kind::Enemy},
-        {{4.5F, 2.5F}, {85U, 235U, 130U, 210U}, 0.2F, nullptr,
+        {{4.5F, 2.5F},
+         {85U, 235U, 130U, 210U},
+         0.2F,
+         nullptr,
          fabgl::rendering::Billboard::Kind::Item}};
-    const auto stats = renderer.render(map, {{2.5F, 2.5F}, {1.0F, 0.35F}, 66.0F, 3.0F},
-                                       sprites, settings);
+    const auto stats =
+        renderer.render(map, {{2.5F, 2.5F}, {1.0F, 0.35F}, 66.0F, 3.0F}, sprites, settings);
     FGL_CHECK(stats.rays == 64U && stats.floorCeilingPixels > 0U);
     return framebuffer;
 }
@@ -255,8 +264,7 @@ void checkGoldenImage(const std::string_view name,
     std::cout << "[GOLDEN DIFF] " << name << " max_rgb=" << difference.maximumRed << ','
               << difference.maximumGreen << ',' << difference.maximumBlue
               << " mismatched=" << difference.mismatchedPixels << '/' << framebuffer.pixels().size()
-              << " ratio=" << difference.mismatchRatio
-              << " limit=" << MaximumMismatchRatio << '\n';
+              << " ratio=" << difference.mismatchRatio << " limit=" << MaximumMismatchRatio << '\n';
     FGL_CHECK(difference.mismatchRatio <= MaximumMismatchRatio);
 }
 
@@ -313,7 +321,7 @@ FGL_TEST(renderer_2d_material_applies_bilinear_flat_blend_and_ordered_dither_pix
     fabgl::rendering::Sprite one;
     one.width = 1;
     one.height = 1;
-    one.pixels = {{255U, 255U, 255U, 255U}};
+    one.pixels.push_back({255U, 255U, 255U, 255U});
     fabgl::Material dithered;
     dithered.colorMode = fabgl::MaterialColorMode::Flat;
     dithered.flatColor = {100U, 100U, 100U, 128U};
@@ -387,8 +395,8 @@ FGL_TEST(tilemap_layers_objects_collision_animation_chunks_and_culling_are_real)
          255U,
          true},
     };
-    map.objects = {{7U, 2U, 9U, {1.0F, 0.0F, 1.0F, 1.0F}}};
-    map.animations = {{1U, {1U, 0U}, 0.1F}};
+    map.objects.push_back({7U, 2U, 9U, {1.0F, 0.0F, 1.0F, 1.0F}});
+    map.animations.push_back({1U, {1U, 0U}, 0.1F});
     FGL_CHECK(map.valid());
     FGL_CHECK(map.collides(2, 0));
     FGL_CHECK(!map.collides(1, 0));
@@ -428,7 +436,7 @@ FGL_TEST(raycast_renderer_uses_textures_floor_ceiling_lighting_fog_doors_sprites
     map.wallPalette = {{120U, 120U, 120U, 255U}, {220U, 80U, 80U, 255U}};
     map.wallTextures = {wall, wall};
     map.sectorLighting.assign(25U, 180U);
-    map.doors = {{2, 2, 0.0F, true}};
+    map.doors.push_back({2, 2, 0.0F, true});
     FGL_CHECK(map.valid());
 
     fabgl::rendering::Framebuffer framebuffer(80, 50);
@@ -481,7 +489,7 @@ FGL_TEST(lowpoly_material_controls_sidedness_vertex_color_emissive_and_fog) {
     material.doubleSided = true;
     material.emissive = {255U, 0U, 0U, 255U};
     material.emissiveStrength = 255U;
-    mesh.triangles = {{0U, 1U, 2U, {255U, 255U, 255U, 255U}, &material}};
+    mesh.triangles.push_back({0U, 1U, 2U, {255U, 255U, 255U, 255U}, &material});
 
     fabgl::rendering::Framebuffer framebuffer(32, 32);
     framebuffer.clear({0U, 0U, 0U, 255U});
@@ -507,37 +515,34 @@ FGL_TEST(lowpoly_nearest_texture_sampling_supports_small_atlas_uv_regions) {
     material.sampling = fabgl::MaterialSamplingMode::Nearest;
     material.lighting = fabgl::MaterialLightingMode::Unlit;
     material.doubleSided = true;
-    mesh.triangles = {{0U, 1U, 2U, {255U, 255U, 255U, 255U}}};
+    mesh.triangles.push_back({0U, 1U, 2U, {255U, 255U, 255U, 255U}});
     const std::vector<fabgl::Color> atlas = {
-        {220U, 30U, 20U, 255U}, {220U, 30U, 20U, 255U},
-        {20U, 210U, 70U, 255U}, {20U, 210U, 70U, 255U},
-        {220U, 30U, 20U, 255U}, {220U, 30U, 20U, 255U},
+        {220U, 30U, 20U, 255U}, {220U, 30U, 20U, 255U}, {20U, 210U, 70U, 255U},
+        {20U, 210U, 70U, 255U}, {220U, 30U, 20U, 255U}, {220U, 30U, 20U, 255U},
         {20U, 210U, 70U, 255U}, {20U, 210U, 70U, 255U},
     };
-    const fabgl::rendering::LowPolyMaterialBinding binding{
-        &material, {4, 2, atlas.data(), atlas.size()}};
+    const fabgl::rendering::LowPolyMaterialBinding binding{&material,
+                                                           {4, 2, atlas.data(), atlas.size()}};
     fabgl::rendering::Framebuffer framebuffer(32, 32);
     framebuffer.clear({0U, 0U, 0U, 255U});
     fabgl::rendering::LowPolyRenderer renderer(framebuffer);
     const auto stats = renderer.render(mesh, fabgl::Mat4::identity(),
                                        fabgl::rendering::LowPolyCamera{}, {}, {}, binding);
-    FGL_CHECK(stats.drawn == 1U && stats.texturedTriangles == 1U &&
-              stats.texturedPixels > 0U);
+    FGL_CHECK(stats.drawn == 1U && stats.texturedTriangles == 1U && stats.texturedPixels > 0U);
     FGL_CHECK(framebuffer.pixel(16, 16) == (fabgl::Color{20U, 210U, 70U, 255U}));
 
     fabgl::rendering::LowPolyRenderSettings lowQuality;
     lowQuality.quality = fabgl::rendering::LowPolyQuality::Low;
     framebuffer.clear({0U, 0U, 0U, 255U});
-    const auto flatFallback = renderer.render(mesh, fabgl::Mat4::identity(),
-                                              fabgl::rendering::LowPolyCamera{}, lowQuality, {},
-                                              binding);
+    const auto flatFallback = renderer.render(
+        mesh, fabgl::Mat4::identity(), fabgl::rendering::LowPolyCamera{}, lowQuality, {}, binding);
     FGL_CHECK(flatFallback.drawn == 1U && flatFallback.texturedTriangles == 0U);
 }
 
 FGL_TEST(lowpoly_camera_rotation_far_culling_orthographic_billboards_and_quality_are_bounded) {
     fabgl::rendering::LowPolyMesh mesh;
     mesh.vertices = {{{4.0F, -1.0F, -1.0F}}, {{4.0F, 1.0F, -1.0F}}, {{4.0F, 0.0F, 1.0F}}};
-    mesh.triangles = {{0U, 1U, 2U, {180U, 120U, 60U, 255U}}};
+    mesh.triangles.push_back({0U, 1U, 2U, {180U, 120U, 60U, 255U}});
     fabgl::rendering::Framebuffer framebuffer(64, 48);
     fabgl::rendering::LowPolyRenderer renderer(framebuffer);
     fabgl::rendering::LowPolyCamera camera;
@@ -629,11 +634,12 @@ FGL_TEST(racer_renderer_consumes_track_scenery_opponents_layers_weather_and_segm
     fabgl::rendering::RacerRenderer renderer(framebuffer);
     fabgl::rendering::RacerCamera camera;
     camera.distance = 0.0F;
-    const auto sprite = std::make_shared<fabgl::rendering::Sprite>(
-        fabgl::rendering::makeCheckerSprite(4, 4, {255U, 255U, 255U, 255U},
-                                            {90U, 140U, 230U, 220U}));
-    const fabgl::rendering::RacerSpriteResolver resolver =
-        [sprite](fabgl::AssetGuid) { return sprite; };
+    const auto sprite =
+        std::make_shared<fabgl::rendering::Sprite>(fabgl::rendering::makeCheckerSprite(
+            4, 4, {255U, 255U, 255U, 255U}, {90U, 140U, 230U, 220U}));
+    const fabgl::rendering::RacerSpriteResolver resolver = [sprite](fabgl::AssetGuid) {
+        return sprite;
+    };
     const auto stats = renderer.render(track, camera, resolver);
     FGL_CHECK(stats.scanlines == 60U);
     FGL_CHECK(stats.segmentsSampled == 60U);

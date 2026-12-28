@@ -79,9 +79,8 @@ struct AnimatorControllerFormatLimits final {
     std::size_t maximumStringBytes = 1024U;
 };
 
-[[nodiscard]] Result<void>
-validateAnimationClipAsset(const AnimationClipAsset& asset,
-                           const AnimationClipFormatLimits& limits = {});
+[[nodiscard]] Result<void> validateAnimationClipAsset(const AnimationClipAsset& asset,
+                                                      const AnimationClipFormatLimits& limits = {});
 [[nodiscard]] Result<void>
 validateAnimatorControllerAsset(const AnimatorControllerAsset& asset,
                                 const AnimatorControllerFormatLimits& limits = {});
@@ -90,8 +89,7 @@ validateAnimatorControllerAsset(const AnimatorControllerAsset& asset,
 serializeAnimationClipAsset(const AnimationClipAsset& asset,
                             const AnimationClipFormatLimits& limits = {});
 [[nodiscard]] Result<AnimationClipAsset>
-deserializeAnimationClipAsset(std::string_view text,
-                              const AnimationClipFormatLimits& limits = {});
+deserializeAnimationClipAsset(std::string_view text, const AnimationClipFormatLimits& limits = {});
 
 [[nodiscard]] Result<std::string>
 serializeAnimatorControllerAsset(const AnimatorControllerAsset& asset,
@@ -104,8 +102,7 @@ using AnimationClipResolver =
     std::function<Result<std::shared_ptr<const AnimationClip>>(AssetGuid clip)>;
 
 [[nodiscard]] Result<std::shared_ptr<const AnimationClip>>
-buildAnimationClip(const AnimationClipAsset& asset,
-                   const AnimationClipFormatLimits& limits = {});
+buildAnimationClip(const AnimationClipAsset& asset, const AnimationClipFormatLimits& limits = {});
 [[nodiscard]] Result<std::unique_ptr<AnimatorController>>
 buildAnimatorController(const AnimatorControllerAsset& asset,
                         const AnimationClipResolver& clipResolver,

@@ -34,8 +34,7 @@ std::string componentKey(ComponentTypeGuid typeId, std::string_view property) {
     return std::string(ComponentPrefix) + typeId.toString() + "/" + std::string(property);
 }
 
-Result<void> insertState(SaveStateMap& state, std::string key, SaveValue value,
-                         EntityGuid entity) {
+Result<void> insertState(SaveStateMap& state, std::string key, SaveValue value, EntityGuid entity) {
     if (key.empty() || key.size() > MaximumStateKeyBytes) {
         return Result<void>::failure(
             Error(ErrorCode::CapacityExceeded, "scene save state key exceeds its limit")
@@ -56,15 +55,13 @@ Result<void> insertState(SaveStateMap& state, std::string key, SaveValue value,
 }
 
 Result<std::optional<SaveValue>> toSaveValue(const PropertyMetadata& metadata,
-                                              const PropertyValue& value,
-                                              bool failOnUnsupported) {
+                                             const PropertyValue& value, bool failOnUnsupported) {
     switch (metadata.type) {
     case PropertyType::Boolean:
         return Result<std::optional<SaveValue>>::success(SaveValue(std::get<bool>(value)));
     case PropertyType::SignedInteger:
     case PropertyType::Enumeration:
-        return Result<std::optional<SaveValue>>::success(
-            SaveValue(std::get<std::int64_t>(value)));
+        return Result<std::optional<SaveValue>>::success(SaveValue(std::get<std::int64_t>(value)));
     case PropertyType::UnsignedInteger:
     case PropertyType::BitFlags: {
         const auto number = std::get<std::uint64_t>(value);
@@ -80,8 +77,7 @@ Result<std::optional<SaveValue>> toSaveValue(const PropertyMetadata& metadata,
         return Result<std::optional<SaveValue>>::success(
             SaveValue(static_cast<std::int64_t>(std::get<Fixed>(value).raw())));
     case PropertyType::String:
-        return Result<std::optional<SaveValue>>::success(
-            SaveValue(std::get<std::string>(value)));
+        return Result<std::optional<SaveValue>>::success(SaveValue(std::get<std::string>(value)));
     case PropertyType::Vec2:
         return Result<std::optional<SaveValue>>::success(SaveValue(std::get<Vec2>(value)));
     case PropertyType::Vec3:
@@ -214,11 +210,11 @@ Result<PropertyValue> fromSaveValue(const PropertyMetadata& metadata, const Save
             value != nullptr && *value >= 0 &&
             *value <= static_cast<std::int64_t>(std::numeric_limits<std::uint32_t>::max())) {
             const auto rgba = static_cast<std::uint32_t>(*value);
-            return Result<PropertyValue>::success(PropertyValue(Color{
-                static_cast<std::uint8_t>((rgba >> 24U) & 0xFFU),
-                static_cast<std::uint8_t>((rgba >> 16U) & 0xFFU),
-                static_cast<std::uint8_t>((rgba >> 8U) & 0xFFU),
-                static_cast<std::uint8_t>(rgba & 0xFFU)}));
+            return Result<PropertyValue>::success(
+                PropertyValue(Color{static_cast<std::uint8_t>((rgba >> 24U) & 0xFFU),
+                                    static_cast<std::uint8_t>((rgba >> 16U) & 0xFFU),
+                                    static_cast<std::uint8_t>((rgba >> 8U) & 0xFFU),
+                                    static_cast<std::uint8_t>(rgba & 0xFFU)}));
         }
         break;
     case PropertyType::AssetReference:
@@ -253,12 +249,12 @@ bool isSaveProperty(const PropertyMetadata& metadata) noexcept {
 
 Result<SaveStateMap> captureEntity(const Entity& entity, bool failOnUnsupported) {
     SaveStateMap state;
-    auto inserted = insertState(state, std::string(EntityNameKey), SaveValue(entity.name()),
-                                entity.id());
+    auto inserted =
+        insertState(state, std::string(EntityNameKey), SaveValue(entity.name()), entity.id());
     if (!inserted)
         return Result<SaveStateMap>::failure(inserted.error());
-    inserted = insertState(state, std::string(EntityActiveKey), SaveValue(entity.active()),
-                           entity.id());
+    inserted =
+        insertState(state, std::string(EntityActiveKey), SaveValue(entity.active()), entity.id());
     if (!inserted)
         return Result<SaveStateMap>::failure(inserted.error());
     inserted = insertState(
@@ -333,8 +329,7 @@ struct EntityWrite final {
 };
 
 Result<EntityWrite> prepareEntityWrite(Scene& scene, Entity& entity, const SaveStateMap& state,
-                                       const SceneSaveRestoreOptions& options,
-                                       bool playerSection) {
+                                       const SceneSaveRestoreOptions& options, bool playerSection) {
     EntityWrite write;
     write.entity = &entity;
     std::set<std::string> consumed;

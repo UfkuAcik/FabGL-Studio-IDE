@@ -128,57 +128,99 @@ struct PixelRect final {
 using GlyphRows = std::array<std::uint8_t, 7U>;
 
 [[nodiscard]] GlyphRows glyphRows(char character) noexcept {
-    const auto upper = static_cast<char>(
-        std::toupper(static_cast<unsigned char>(character)));
+    const auto upper = static_cast<char>(std::toupper(static_cast<unsigned char>(character)));
     switch (upper) {
-    case 'A': return {14, 17, 17, 31, 17, 17, 17};
-    case 'B': return {30, 17, 17, 30, 17, 17, 30};
-    case 'C': return {14, 17, 16, 16, 16, 17, 14};
-    case 'D': return {30, 17, 17, 17, 17, 17, 30};
-    case 'E': return {31, 16, 16, 30, 16, 16, 31};
-    case 'F': return {31, 16, 16, 30, 16, 16, 16};
-    case 'G': return {14, 17, 16, 23, 17, 17, 14};
-    case 'H': return {17, 17, 17, 31, 17, 17, 17};
-    case 'I': return {14, 4, 4, 4, 4, 4, 14};
-    case 'J': return {7, 2, 2, 2, 18, 18, 12};
-    case 'K': return {17, 18, 20, 24, 20, 18, 17};
-    case 'L': return {16, 16, 16, 16, 16, 16, 31};
-    case 'M': return {17, 27, 21, 21, 17, 17, 17};
-    case 'N': return {17, 25, 21, 19, 17, 17, 17};
-    case 'O': return {14, 17, 17, 17, 17, 17, 14};
-    case 'P': return {30, 17, 17, 30, 16, 16, 16};
-    case 'Q': return {14, 17, 17, 17, 21, 18, 13};
-    case 'R': return {30, 17, 17, 30, 20, 18, 17};
-    case 'S': return {15, 16, 16, 14, 1, 1, 30};
-    case 'T': return {31, 4, 4, 4, 4, 4, 4};
-    case 'U': return {17, 17, 17, 17, 17, 17, 14};
-    case 'V': return {17, 17, 17, 17, 17, 10, 4};
-    case 'W': return {17, 17, 17, 21, 21, 21, 10};
-    case 'X': return {17, 17, 10, 4, 10, 17, 17};
-    case 'Y': return {17, 17, 10, 4, 4, 4, 4};
-    case 'Z': return {31, 1, 2, 4, 8, 16, 31};
-    case '0': return {14, 17, 19, 21, 25, 17, 14};
-    case '1': return {4, 12, 4, 4, 4, 4, 14};
-    case '2': return {14, 17, 1, 2, 4, 8, 31};
-    case '3': return {30, 1, 1, 14, 1, 1, 30};
-    case '4': return {2, 6, 10, 18, 31, 2, 2};
-    case '5': return {31, 16, 16, 30, 1, 1, 30};
-    case '6': return {14, 16, 16, 30, 17, 17, 14};
-    case '7': return {31, 1, 2, 4, 8, 8, 8};
-    case '8': return {14, 17, 17, 14, 17, 17, 14};
-    case '9': return {14, 17, 17, 15, 1, 1, 14};
-    case '.': return {0, 0, 0, 0, 0, 12, 12};
-    case ',': return {0, 0, 0, 0, 0, 12, 8};
-    case ':': return {0, 4, 4, 0, 4, 4, 0};
-    case '-': return {0, 0, 0, 31, 0, 0, 0};
-    case '!': return {4, 4, 4, 4, 4, 0, 4};
-    case '?': return {14, 17, 1, 2, 4, 0, 4};
-    default: return {31, 17, 5, 4, 5, 17, 31};
+    case 'A':
+        return {14, 17, 17, 31, 17, 17, 17};
+    case 'B':
+        return {30, 17, 17, 30, 17, 17, 30};
+    case 'C':
+        return {14, 17, 16, 16, 16, 17, 14};
+    case 'D':
+        return {30, 17, 17, 17, 17, 17, 30};
+    case 'E':
+        return {31, 16, 16, 30, 16, 16, 31};
+    case 'F':
+        return {31, 16, 16, 30, 16, 16, 16};
+    case 'G':
+        return {14, 17, 16, 23, 17, 17, 14};
+    case 'H':
+        return {17, 17, 17, 31, 17, 17, 17};
+    case 'I':
+        return {14, 4, 4, 4, 4, 4, 14};
+    case 'J':
+        return {7, 2, 2, 2, 18, 18, 12};
+    case 'K':
+        return {17, 18, 20, 24, 20, 18, 17};
+    case 'L':
+        return {16, 16, 16, 16, 16, 16, 31};
+    case 'M':
+        return {17, 27, 21, 21, 17, 17, 17};
+    case 'N':
+        return {17, 25, 21, 19, 17, 17, 17};
+    case 'O':
+        return {14, 17, 17, 17, 17, 17, 14};
+    case 'P':
+        return {30, 17, 17, 30, 16, 16, 16};
+    case 'Q':
+        return {14, 17, 17, 17, 21, 18, 13};
+    case 'R':
+        return {30, 17, 17, 30, 20, 18, 17};
+    case 'S':
+        return {15, 16, 16, 14, 1, 1, 30};
+    case 'T':
+        return {31, 4, 4, 4, 4, 4, 4};
+    case 'U':
+        return {17, 17, 17, 17, 17, 17, 14};
+    case 'V':
+        return {17, 17, 17, 17, 17, 10, 4};
+    case 'W':
+        return {17, 17, 17, 21, 21, 21, 10};
+    case 'X':
+        return {17, 17, 10, 4, 10, 17, 17};
+    case 'Y':
+        return {17, 17, 10, 4, 4, 4, 4};
+    case 'Z':
+        return {31, 1, 2, 4, 8, 16, 31};
+    case '0':
+        return {14, 17, 19, 21, 25, 17, 14};
+    case '1':
+        return {4, 12, 4, 4, 4, 4, 14};
+    case '2':
+        return {14, 17, 1, 2, 4, 8, 31};
+    case '3':
+        return {30, 1, 1, 14, 1, 1, 30};
+    case '4':
+        return {2, 6, 10, 18, 31, 2, 2};
+    case '5':
+        return {31, 16, 16, 30, 1, 1, 30};
+    case '6':
+        return {14, 16, 16, 30, 17, 17, 14};
+    case '7':
+        return {31, 1, 2, 4, 8, 8, 8};
+    case '8':
+        return {14, 17, 17, 14, 17, 17, 14};
+    case '9':
+        return {14, 17, 17, 15, 1, 1, 14};
+    case '.':
+        return {0, 0, 0, 0, 0, 12, 12};
+    case ',':
+        return {0, 0, 0, 0, 0, 12, 8};
+    case ':':
+        return {0, 4, 4, 0, 4, 4, 0};
+    case '-':
+        return {0, 0, 0, 31, 0, 0, 0};
+    case '!':
+        return {4, 4, 4, 4, 4, 0, 4};
+    case '?':
+        return {14, 17, 1, 2, 4, 0, 4};
+    default:
+        return {31, 17, 5, 4, 5, 17, 31};
     }
 }
 
-[[nodiscard]] std::uint32_t drawText(Framebuffer& framebuffer, const std::string& text,
-                                     int x, int y, int scale, Color color,
+[[nodiscard]] std::uint32_t drawText(Framebuffer& framebuffer, const std::string& text, int x,
+                                     int y, int scale, Color color,
                                      const PixelRect& clip) noexcept {
     std::uint32_t glyphs = 0U;
     const auto startX = x;
@@ -203,8 +245,8 @@ using GlyphRows = std::array<std::uint8_t, 7U>;
                     for (int px = 0; px < scale; ++px) {
                         const auto targetX = x + column * scale + px;
                         const auto targetY = y + row * scale + py;
-                        if (targetX >= clip.left && targetX < clip.right &&
-                            targetY >= clip.top && targetY < clip.bottom) {
+                        if (targetX >= clip.left && targetX < clip.right && targetY >= clip.top &&
+                            targetY < clip.bottom) {
                             framebuffer.blendPixel(targetX, targetY, color);
                         }
                     }
@@ -311,9 +353,8 @@ ScenePresentationStats ScenePresenter::render(const Scene& scene, const SceneRun
         camera.lateral = position.x;
         camera.distance = position.z;
         camera.speed = std::max(0.0F, position.y);
-        const auto rendered =
-            resolved ? racerRenderer_.render(*resolved, camera, resources_.sprite)
-                     : racerRenderer_.render(placeholderTrack_, camera);
+        const auto rendered = resolved ? racerRenderer_.render(*resolved, camera, resources_.sprite)
+                                       : racerRenderer_.render(placeholderTrack_, camera);
         stats.drawCalls = 1U;
         stats.sprites = rendered.roadsideObjectsDrawn + rendered.opponentsDrawn;
         stats.missingAssets += rendered.missingSpriteAssets;
@@ -352,9 +393,9 @@ ScenePresentationStats ScenePresenter::render(const Scene& scene, const SceneRun
                                    texture->pixels.size()};
             }
             auto world = scene.worldTransform(entity->id());
-            const auto rendered = lowPolyRenderer_.render(
-                resolved ? *resolved : placeholderMesh_,
-                world ? world.value() : Mat4::identity(), LowPolyCamera{}, {}, {}, binding);
+            const auto rendered = lowPolyRenderer_.render(resolved ? *resolved : placeholderMesh_,
+                                                          world ? world.value() : Mat4::identity(),
+                                                          LowPolyCamera{}, {}, {}, binding);
             stats.triangles += rendered.drawn;
             ++stats.drawCalls;
         }
@@ -437,8 +478,8 @@ ScenePresentationStats ScenePresenter::render(const Scene& scene, const SceneRun
             stats.sprites += count;
             const auto active = static_cast<std::uint64_t>(particleStats.activeParticles);
             stats.particles =
-                active > static_cast<std::uint64_t>(
-                             std::numeric_limits<std::uint32_t>::max() - stats.particles)
+                active > static_cast<std::uint64_t>(std::numeric_limits<std::uint32_t>::max() -
+                                                    stats.particles)
                     ? std::numeric_limits<std::uint32_t>::max()
                     : stats.particles + static_cast<std::uint32_t>(active);
         }
@@ -509,11 +550,10 @@ ScenePresentationStats ScenePresenter::render(const Scene& scene, const SceneRun
                                        item.rect.height(), fill);
                 drawBorder(*framebuffer_, item.rect, foreground);
                 stats.drawCalls += 2U;
-                const auto textWidth = item.widget->text.empty()
-                                           ? 0
-                                           : static_cast<int>(item.widget->text.size()) *
-                                                     6 * fontScale -
-                                                 fontScale;
+                const auto textWidth =
+                    item.widget->text.empty()
+                        ? 0
+                        : static_cast<int>(item.widget->text.size()) * 6 * fontScale - fontScale;
                 textX = item.rect.left + std::max(2, (item.rect.width() - textWidth) / 2);
                 drewWidget = true;
                 break;
@@ -526,10 +566,10 @@ ScenePresentationStats ScenePresenter::render(const Scene& scene, const SceneRun
                 drawBorder(*framebuffer_, box, foreground);
                 stats.drawCalls += 2U;
                 if (item.widget->checked) {
-                    framebuffer_->drawLine(box.left + 2, box.top + size / 2,
-                                           box.left + size / 2, box.bottom - 3, theme.accent);
-                    framebuffer_->drawLine(box.left + size / 2, box.bottom - 3,
-                                           box.right - 2, box.top + 2, theme.accent);
+                    framebuffer_->drawLine(box.left + 2, box.top + size / 2, box.left + size / 2,
+                                           box.bottom - 3, theme.accent);
+                    framebuffer_->drawLine(box.left + size / 2, box.bottom - 3, box.right - 2,
+                                           box.top + 2, theme.accent);
                     ++stats.drawCalls;
                 }
                 textX = box.right + 4;
@@ -541,15 +581,14 @@ ScenePresentationStats ScenePresenter::render(const Scene& scene, const SceneRun
                 framebuffer_->fillRect(item.rect.left, item.rect.top, item.rect.width(),
                                        item.rect.height(), theme.panel);
                 const auto range = item.widget->maximum - item.widget->minimum;
-                const auto fraction = range > 0.0F
-                                          ? std::clamp((item.widget->value - item.widget->minimum) /
-                                                           range,
-                                                       0.0F, 1.0F)
-                                          : 0.0F;
+                const auto fraction =
+                    range > 0.0F ? std::clamp((item.widget->value - item.widget->minimum) / range,
+                                              0.0F, 1.0F)
+                                 : 0.0F;
                 const auto inset = 2;
                 const auto available = std::max(0, item.rect.width() - inset * 2);
-                const auto filled = static_cast<int>(std::lround(
-                    static_cast<float>(available) * fraction));
+                const auto filled =
+                    static_cast<int>(std::lround(static_cast<float>(available) * fraction));
                 if (filled > 0) {
                     framebuffer_->fillRect(item.rect.left + inset, item.rect.top + inset, filled,
                                            std::max(1, item.rect.height() - inset * 2),
@@ -559,8 +598,8 @@ ScenePresentationStats ScenePresenter::render(const Scene& scene, const SceneRun
                 stats.drawCalls += filled > 0 ? 3U : 2U;
                 if (item.widget->type == UIWidgetType::Slider) {
                     const auto knobX = item.rect.left + inset + filled;
-                    framebuffer_->drawLine(knobX, item.rect.top + 1, knobX,
-                                           item.rect.bottom - 2, foreground);
+                    framebuffer_->drawLine(knobX, item.rect.top + 1, knobX, item.rect.bottom - 2,
+                                           foreground);
                     ++stats.drawCalls;
                 }
                 drewWidget = true;
@@ -574,10 +613,10 @@ ScenePresentationStats ScenePresenter::render(const Scene& scene, const SceneRun
                 if (!resolved)
                     recordMissing(stats, guid);
                 const auto& sprite = resolved ? *resolved : placeholderSprite_;
-                const auto scale = std::clamp(
-                    std::min(item.rect.width() / std::max(1, sprite.width),
-                             item.rect.height() / std::max(1, sprite.height)),
-                    1, 16);
+                const auto scale =
+                    std::clamp(std::min(item.rect.width() / std::max(1, sprite.width),
+                                        item.rect.height() / std::max(1, sprite.height)),
+                               1, 16);
                 renderer2D_.draw({&sprite, item.rect.left, item.rect.top, scale, false, false,
                                   Color{255U, 255U, 255U, 255U}});
                 drewWidget = true;
@@ -602,8 +641,8 @@ ScenePresentationStats ScenePresenter::render(const Scene& scene, const SceneRun
                 text = item.widget->items[*item.widget->selectedItem];
             }
             if (!text.empty()) {
-                const auto glyphs = drawText(*framebuffer_, text, textX, textY, fontScale,
-                                             foreground, item.rect);
+                const auto glyphs =
+                    drawText(*framebuffer_, text, textX, textY, fontScale, foreground, item.rect);
                 if (glyphs > 0U) {
                     stats.uiGlyphs += glyphs;
                     ++stats.drawCalls;

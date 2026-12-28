@@ -41,9 +41,12 @@ class DesktopLifecycleHooks final {
         }
 
         switch (phase) {
-        case Phase::Initialization: return invoke(callbacks_.initialize, phase, nullptr);
-        case Phase::ResourceLoading: return invoke(callbacks_.loadResources, phase, nullptr);
-        case Phase::SceneLoading: return invoke(callbacks_.loadScene, phase, nullptr);
+        case Phase::Initialization:
+            return invoke(callbacks_.initialize, phase, nullptr);
+        case Phase::ResourceLoading:
+            return invoke(callbacks_.loadResources, phase, nullptr);
+        case Phase::SceneLoading:
+            return invoke(callbacks_.loadScene, phase, nullptr);
         case Phase::FixedUpdate:
             return invoke(callbacks_.fixedUpdate, value, phase,
                           metrics_ == nullptr ? nullptr : &metrics_->fixedUpdateCpuSeconds);
@@ -74,7 +77,8 @@ class DesktopLifecycleHooks final {
         case Phase::Present:
             return invoke(callbacks_.present, phase,
                           metrics_ == nullptr ? nullptr : &metrics_->presentCpuSeconds);
-        case Phase::Shutdown: break;
+        case Phase::Shutdown:
+            break;
         }
         return true;
     }

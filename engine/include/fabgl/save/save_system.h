@@ -99,16 +99,14 @@ class SaveSystem final {
     [[nodiscard]] Result<void> registerMigration(std::uint32_t fromVersion, Migration migration);
     [[nodiscard]] Result<void> save(std::string_view slot, std::string payload);
     [[nodiscard]] Result<LoadedSave> load(std::string_view slot) const;
-    [[nodiscard]] Result<void> saveDocument(std::string_view slot,
-                                            const SaveDocument& document);
+    [[nodiscard]] Result<void> saveDocument(std::string_view slot, const SaveDocument& document);
     [[nodiscard]] Result<LoadedSaveDocument> loadDocument(std::string_view slot) const;
     [[nodiscard]] Result<void> remove(std::string_view slot);
     [[nodiscard]] std::vector<std::string> slots() const;
 
     [[nodiscard]] static std::uint32_t checksum(std::uint32_t schemaVersion,
                                                 std::string_view payload) noexcept;
-    [[nodiscard]] static Result<std::string> serializeDocument(
-        const SaveDocument& document);
+    [[nodiscard]] static Result<std::string> serializeDocument(const SaveDocument& document);
     [[nodiscard]] static Result<SaveDocument> deserializeDocument(std::string_view payload);
 
   private:

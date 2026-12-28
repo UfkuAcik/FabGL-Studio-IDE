@@ -39,11 +39,11 @@ struct LowPolyMesh final {
     [[nodiscard]] bool valid(const LowPolyMeshLimits& limits = {}) const noexcept;
 };
 
-[[nodiscard]] Result<LowPolyMesh> importWavefrontObj(
-    std::string_view source, const LowPolyMeshLimits& limits = {});
+[[nodiscard]] Result<LowPolyMesh> importWavefrontObj(std::string_view source,
+                                                     const LowPolyMeshLimits& limits = {});
 [[nodiscard]] Result<std::vector<std::uint8_t>> encodeLowPolyMesh(const LowPolyMesh& mesh);
-[[nodiscard]] Result<LowPolyMesh> inspectLowPolyMesh(
-    const std::vector<std::uint8_t>& bytes, const LowPolyMeshLimits& limits = {});
+[[nodiscard]] Result<LowPolyMesh> inspectLowPolyMesh(const std::vector<std::uint8_t>& bytes,
+                                                     const LowPolyMeshLimits& limits = {});
 
 class WavefrontObjImporter final : public IAssetImporter {
   public:

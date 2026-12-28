@@ -56,9 +56,8 @@ Result<void> AiStateMachine::addTransition(AiTransition transition) {
 Result<void> AiStateMachine::transitionTo(std::string_view state) {
     const auto next = states_.find(std::string(state));
     if (next == states_.end()) {
-        return Result<void>::failure(
-            Error(ErrorCode::NotFound, "AI state was not found")
-                .addContext("state", std::string(state)));
+        return Result<void>::failure(Error(ErrorCode::NotFound, "AI state was not found")
+                                         .addContext("state", std::string(state)));
     }
     if (next->first == currentState_)
         return Result<void>::success();
@@ -165,12 +164,9 @@ Result<WaypointStep> WaypointFollower::update(Vec2 position, float deltaSeconds)
     return Result<WaypointStep>::success(step);
 }
 
-Result<void> AiBehaviorController2D::configure(Vec2 spawnPosition,
-                                               std::vector<Vec2> patrolPoints,
+Result<void> AiBehaviorController2D::configure(Vec2 spawnPosition, std::vector<Vec2> patrolPoints,
                                                AiBehavior2DSettings settings) {
-    const auto validPositive = [](float value) {
-        return std::isfinite(value) && value > 0.0F;
-    };
+    const auto validPositive = [](float value) { return std::isfinite(value) && value > 0.0F; };
     if (!finite(spawnPosition) || patrolPoints.size() > 256U ||
         !std::all_of(patrolPoints.begin(), patrolPoints.end(), finite) ||
         !validPositive(settings.patrolSpeed) || !validPositive(settings.chaseSpeed) ||
@@ -221,8 +217,7 @@ Result<AiBehavior2DStep> AiBehaviorController2D::update(const AiBehavior2DInput&
             Error(ErrorCode::InvalidState, "2D AI is not configured"));
     }
     if (!finite(input.position) || !std::isfinite(input.deltaSeconds) ||
-        input.deltaSeconds < 0.0F ||
-        (input.targetPosition && !finite(*input.targetPosition)) ||
+        input.deltaSeconds < 0.0F || (input.targetPosition && !finite(*input.targetPosition)) ||
         (input.targetVisible && !input.targetPosition)) {
         return Result<AiBehavior2DStep>::failure(
             Error(ErrorCode::InvalidArgument, "2D AI update input is invalid"));
@@ -239,14 +234,12 @@ Result<AiBehavior2DStep> AiBehaviorController2D::update(const AiBehavior2DInput&
             if (targetDistance <= settings_.attackRadius)
                 state_ = AiBehavior2DState::Attack;
             else if (targetDistance <= settings_.detectionRadius ||
-                     state_ == AiBehavior2DState::Chase ||
-                     state_ == AiBehavior2DState::Attack ||
+                     state_ == AiBehavior2DState::Chase || state_ == AiBehavior2DState::Attack ||
                      state_ == AiBehavior2DState::Search) {
                 state_ = AiBehavior2DState::Chase;
             }
         }
-    } else if ((state_ == AiBehavior2DState::Chase ||
-                state_ == AiBehavior2DState::Attack) &&
+    } else if ((state_ == AiBehavior2DState::Chase || state_ == AiBehavior2DState::Attack) &&
                hasLastKnownTarget_) {
         state_ = AiBehavior2DState::Search;
         searchElapsed_ = 0.0F;
@@ -278,8 +271,8 @@ Result<AiBehavior2DStep> AiBehaviorController2D::update(const AiBehavior2DInput&
     }
     case AiBehavior2DState::Chase:
         if (!input.targetPosition || targetDistance > settings_.loseTargetRadius) {
-            state_ = hasLastKnownTarget_ ? AiBehavior2DState::Search
-                                         : AiBehavior2DState::ReturnToSpawn;
+            state_ =
+                hasLastKnownTarget_ ? AiBehavior2DState::Search : AiBehavior2DState::ReturnToSpawn;
             searchElapsed_ = 0.0F;
             output.state = state_;
         } else {
@@ -300,11 +293,10 @@ Result<AiBehavior2DStep> AiBehaviorController2D::update(const AiBehavior2DInput&
         break;
     case AiBehavior2DState::Attack:
         output.desiredPosition = input.targetPosition.value_or(lastKnownTarget_);
-        output.attack = input.targetVisible && input.targetPosition &&
-                        targetDistance <= settings_.attackRadius;
+        output.attack =
+            input.targetVisible && input.targetPosition && targetDistance <= settings_.attackRadius;
         if (!output.attack) {
-            state_ = input.targetVisible ? AiBehavior2DState::Chase
-                                         : AiBehavior2DState::Search;
+            state_ = input.targetVisible ? AiBehavior2DState::Chase : AiBehavior2DState::Search;
             output.state = state_;
         }
         break;
@@ -326,12 +318,10 @@ Result<AiBehavior2DStep> AiBehaviorController2D::update(const AiBehavior2DInput&
         output.desiredPosition = spawnPosition_;
         if (length(spawnPosition_ - input.position) <= settings_.arrivalRadius) {
             output.reachedDestination = true;
-            state_ = patrolPoints_.empty() ? AiBehavior2DState::Idle
-                                           : AiBehavior2DState::Patrol;
+            state_ = patrolPoints_.empty() ? AiBehavior2DState::Idle : AiBehavior2DState::Patrol;
             output.state = state_;
         } else {
-            output.velocity =
-                velocityToward(input.position, spawnPosition_, settings_.returnSpeed);
+            output.velocity = velocityToward(input.position, spawnPosition_, settings_.returnSpeed);
         }
         break;
     }
@@ -424,8 +414,7 @@ Result<RacingControl> RacingBehavior::update(Vec2 position, float headingRadians
     const auto delta = racingLine_[targetWaypoint_] - position;
     const auto desiredHeading = std::atan2(delta.y, delta.x);
     const auto headingError = wrapAngle(desiredHeading - headingRadians);
-    output.steering =
-        std::clamp(headingError / settings_.maximumSteeringRadians, -1.0F, 1.0F);
+    output.steering = std::clamp(headingError / settings_.maximumSteeringRadians, -1.0F, 1.0F);
     const auto cornerFactor = 1.0F - 0.65F * std::abs(output.steering);
     const auto desiredSpeed = settings_.targetSpeed * cornerFactor;
     const auto speedError = desiredSpeed - speed;

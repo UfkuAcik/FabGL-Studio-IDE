@@ -136,12 +136,10 @@ struct ComponentPropertyEdit final {
 // other component state and therefore cannot be completely preflighted.
 class EditMultipleComponentPropertiesCommand final : public QUndoCommand {
   public:
-    EditMultipleComponentPropertiesCommand(SceneDocument* document,
-                                           fabgl::ComponentTypeGuid typeId,
+    EditMultipleComponentPropertiesCommand(SceneDocument* document, fabgl::ComponentTypeGuid typeId,
                                            std::string propertyName,
                                            std::vector<ComponentPropertyEdit> edits,
-                                           QString description,
-                                           QUndoCommand* parent = nullptr);
+                                           QString description, QUndoCommand* parent = nullptr);
 
     void redo() override;
     void undo() override;

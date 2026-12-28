@@ -7,8 +7,8 @@
 #include <fabgl/scene/scene.h>
 
 #include <algorithm>
-#include <cmath>
 #include <cctype>
+#include <cmath>
 #include <limits>
 #include <map>
 #include <optional>
@@ -22,7 +22,7 @@ namespace {
 
 [[nodiscard]] ComponentTypeGuid builtinTypeId(const std::string_view shortName) {
     return ComponentTypeGuid::fromStableName(std::string("fabgl.component.") +
-                                              std::string(shortName) + ".v1");
+                                             std::string(shortName) + ".v1");
 }
 
 [[nodiscard]] DataComponent* component(Entity& entity, const std::string_view shortName) noexcept {
@@ -59,10 +59,9 @@ template <typename Type>
         return static_cast<char>(std::tolower(character));
     });
     auto expected = std::string(needle);
-    std::transform(expected.begin(), expected.end(), expected.begin(),
-                   [](const unsigned char character) {
-                       return static_cast<char>(std::tolower(character));
-                   });
+    std::transform(
+        expected.begin(), expected.end(), expected.begin(),
+        [](const unsigned char character) { return static_cast<char>(std::tolower(character)); });
     return name.find(expected) != std::string::npos;
 }
 
@@ -100,11 +99,8 @@ template <typename Type>
 }
 
 [[nodiscard]] Vec3 normalized(const Vec3 value, const Vec3 fallback = {0.0F, 0.0F, 1.0F}) noexcept {
-    const auto magnitude =
-        std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
-    return std::isfinite(magnitude) && magnitude > 0.00001F
-               ? value * (1.0F / magnitude)
-               : fallback;
+    const auto magnitude = std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
+    return std::isfinite(magnitude) && magnitude > 0.00001F ? value * (1.0F / magnitude) : fallback;
 }
 
 void writeHealth(Entity& entity, const int current, const int maximum) {
@@ -251,8 +247,8 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                     config.acceleration = std::max(1.0F, config.moveSpeed * 10.0F);
                     binding.controller = PlatformerController(config);
                     if (auto* health = component(*entity, "Health"); enabled(health)) {
-                        binding.worldState.maximumHealth = static_cast<int>(
-                            property(*health, "maximum", std::int64_t{3}));
+                        binding.worldState.maximumHealth =
+                            static_cast<int>(property(*health, "maximum", std::int64_t{3}));
                         binding.worldState.health =
                             static_cast<int>(property(*health, "current", std::int64_t{3}));
                     }
@@ -271,7 +267,8 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                             platform.maximum = {bounds.x + 16.0F, bounds.y};
                             static_cast<void>(binding.world.addMovingPlatform(platform));
                         } else if (nameContains(*item, "collectible")) {
-                            static_cast<void>(binding.world.addCollectible({id++, bounds, 10, true}));
+                            static_cast<void>(
+                                binding.world.addCollectible({id++, bounds, 10, true}));
                         } else if (nameContains(*item, "enemy")) {
                             PlatformerEnemy enemy;
                             enemy.id = id++;
@@ -285,8 +282,7 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                                 {id++, bounds, {bounds.x, bounds.y - 12.0F}}));
                         } else if (nameContains(*item, "levelexit") ||
                                    nameContains(*item, "transition")) {
-                            static_cast<void>(
-                                binding.world.addTransition({id++, bounds, true}));
+                            static_cast<void>(binding.world.addTransition({id++, bounds, true}));
                         }
                     }
                     binding.configured = true;
@@ -299,8 +295,7 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                 binding.world.update(binding.controller, binding.player, binding.worldState,
                                      binding.camera, {moveX, primary.pressed, primary.held}, delta,
                                      collectPlatforms(*scene_, entity->id()));
-                stats_.platformerCollectibles +=
-                    binding.worldState.collected - previousCollected;
+                stats_.platformerCollectibles += binding.worldState.collected - previousCollected;
                 stats_.platformerDamageEvents +=
                     binding.worldState.health < previousHealth ? 1U : 0U;
                 stats_.platformerCheckpoints +=
@@ -349,11 +344,10 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                             TopDownPickup pickup;
                             pickup.id = id++;
                             pickup.bounds = entityBounds2D(*item, {12.0F, 12.0F});
-                            pickup.kind = nameContains(*item, "ammo")
-                                              ? TopDownPickupKind::Ammunition
-                                              : nameContains(*item, "health")
-                                                    ? TopDownPickupKind::Health
-                                                    : TopDownPickupKind::Inventory;
+                            pickup.kind =
+                                nameContains(*item, "ammo")     ? TopDownPickupKind::Ammunition
+                                : nameContains(*item, "health") ? TopDownPickupKind::Health
+                                                                : TopDownPickupKind::Inventory;
                             pickup.itemId = 7U;
                             pickup.amount = 5;
                             binding.pickups.push_back(pickup);
@@ -376,15 +370,14 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                 }
                 updateTopDown(binding.player, {moveX, moveY}, aim, std::max(0.0F, speed), delta,
                               TopDownDirectionMode::EightWay);
-                binding.player.position = binding.arena.constrain(binding.player.position,
-                                                                  {8.0F, 8.0F});
+                binding.player.position =
+                    binding.arena.constrain(binding.player.position, {8.0F, 8.0F});
                 binding.weapon.update(delta);
                 binding.projectiles.update(delta);
                 if (binding.weapon.tryFire(primary.pressed, primary.held)) {
                     ++stats_.topDownShots;
-                    static_cast<void>(binding.projectiles.spawn(binding.player.position,
-                                                                binding.player.aim, 120.0F, 1.0F,
-                                                                20));
+                    static_cast<void>(binding.projectiles.spawn(
+                        binding.player.position, binding.player.aim, 120.0F, 1.0F, 20));
                     std::vector<TopDownHitscanTarget> targets;
                     targets.reserve(binding.enemies.size());
                     for (const auto& enemy : binding.enemies)
@@ -412,11 +405,11 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                     binding.currentRoom = room;
                     ++stats_.topDownRoomTransitions;
                 }
-                stats_.topDownEnemies = static_cast<std::uint32_t>(std::count_if(
-                    binding.enemies.begin(), binding.enemies.end(),
-                    [](const TopDownEnemy& enemy) { return enemy.active; }));
-                for (std::size_t index = 0U; index < binding.enemies.size() &&
-                                                   index < binding.enemyEntities.size();
+                stats_.topDownEnemies = static_cast<std::uint32_t>(
+                    std::count_if(binding.enemies.begin(), binding.enemies.end(),
+                                  [](const TopDownEnemy& enemy) { return enemy.active; }));
+                for (std::size_t index = 0U;
+                     index < binding.enemies.size() && index < binding.enemyEntities.size();
                      ++index) {
                     if (auto* target = scene_->findEntity(binding.enemyEntities[index])) {
                         auto targetPosition = target->transform().localPosition();
@@ -449,8 +442,8 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                 binding.player.lateral = position.x;
                 binding.player.speed = std::max(0.0F, position.y);
                 binding.player.distance = position.z;
-                binding.config.acceleration = static_cast<float>(
-                    std::max(0.0, property(*vehicle, "acceleration", 8.0)));
+                binding.config.acceleration =
+                    static_cast<float>(std::max(0.0, property(*vehicle, "acceleration", 8.0)));
                 for (std::size_t index = 0U; index < binding.opponents.size(); ++index) {
                     binding.opponents[index].vehicle.distance = static_cast<float>(index) * 2.0F;
                     binding.opponents[index].vehicle.lateral =
@@ -490,8 +483,9 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
             }
             std::vector<RaceProgress> progress;
             progress.push_back({1U, static_cast<std::uint32_t>(binding.laps.completedLaps()),
-                                binding.checkpointsPassed, std::fmod(binding.player.distance, 16.0F),
-                                binding.laps.finished(), binding.elapsedSeconds});
+                                binding.checkpointsPassed,
+                                std::fmod(binding.player.distance, 16.0F), binding.laps.finished(),
+                                binding.elapsedSeconds});
             for (std::size_t index = 0U; index < binding.opponents.size(); ++index) {
                 const auto distance = binding.opponents[index].vehicle.distance;
                 progress.push_back(
@@ -506,9 +500,9 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                              [](const RacePosition& value) { return value.participantId == 1U; });
             const auto position =
                 playerRank == ranked.end() ? std::uint16_t{1U} : playerRank->position;
-            const auto hud = makeRaceHud(binding.player, binding.laps, position,
-                                         static_cast<std::uint16_t>(progress.size()),
-                                         binding.countdown);
+            const auto hud =
+                makeRaceHud(binding.player, binding.laps, position,
+                            static_cast<std::uint16_t>(progress.size()), binding.countdown);
             stats_.racerOpponents = static_cast<std::uint32_t>(binding.opponents.size());
             stats_.racerPosition = hud.position;
             stats_.racerLap = hud.currentLap;
@@ -556,24 +550,19 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                         pickup.id = id++;
                         pickup.position = {itemPosition.x, itemPosition.y};
                         pickup.radius = 0.75F;
-                        pickup.kind = nameContains(*item, "key")
-                                          ? FpsPickupKind::Key
-                                          : nameContains(*item, "ammo")
-                                                ? FpsPickupKind::Ammunition
-                                                : nameContains(*item, "armor")
-                                                      ? FpsPickupKind::Armor
-                                                      : FpsPickupKind::Health;
+                        pickup.kind = nameContains(*item, "key")     ? FpsPickupKind::Key
+                                      : nameContains(*item, "ammo")  ? FpsPickupKind::Ammunition
+                                      : nameContains(*item, "armor") ? FpsPickupKind::Armor
+                                                                     : FpsPickupKind::Health;
                         pickup.amount = 8;
                         pickup.keyId = 7U;
                         binding.pickups.push_back(pickup);
                     } else if (nameContains(*item, "secret")) {
-                        binding.triggers.push_back(
-                            {id++, entityBounds2D(*item, {1.0F, 1.0F}),
-                             FpsTriggerKind::SecretArea, true, true});
+                        binding.triggers.push_back({id++, entityBounds2D(*item, {1.0F, 1.0F}),
+                                                    FpsTriggerKind::SecretArea, true, true});
                     } else if (nameContains(*item, "levelexit")) {
-                        binding.triggers.push_back(
-                            {id++, entityBounds2D(*item, {1.0F, 1.0F}),
-                             FpsTriggerKind::LevelExit, true, true});
+                        binding.triggers.push_back({id++, entityBounds2D(*item, {1.0F, 1.0F}),
+                                                    FpsTriggerKind::LevelExit, true, true});
                     }
                 }
                 binding.configured = true;
@@ -589,9 +578,8 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
             const auto speed = static_cast<float>(property(*controller, "moveSpeed", 4.0));
             const auto sensitivity =
                 static_cast<float>(property(*controller, "lookSensitivity", 1.0));
-            updateFirstPerson(binding.player, {moveY, moveX, lookX, 0.0F},
-                              std::max(0.0F, speed), std::max(0.0F, sensitivity), 48.0F, 0.2F,
-                              delta, binding.grid);
+            updateFirstPerson(binding.player, {moveY, moveX, lookX, 0.0F}, std::max(0.0F, speed),
+                              std::max(0.0F, sensitivity), 48.0F, 0.2F, delta, binding.grid);
             binding.weapon.update(delta);
             binding.projectiles.update(delta, binding.grid);
             const auto primary = action(input, *controller, "primaryAction", "Fire");
@@ -599,8 +587,8 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                 ++stats_.fpsShots;
                 const Vec2 forward{std::cos(binding.player.yawRadians),
                                    std::sin(binding.player.yawRadians)};
-                static_cast<void>(binding.projectiles.spawn(binding.player.position, forward, 6.0F,
-                                                            1.5F, 20));
+                static_cast<void>(
+                    binding.projectiles.spawn(binding.player.position, forward, 6.0F, 1.5F, 20));
                 std::vector<HitscanTarget> targets;
                 targets.reserve(binding.enemies.size());
                 for (const auto& enemy : binding.enemies)
@@ -623,9 +611,8 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
             stats_.fpsSecrets += triggers.secretArea ? 1U : 0U;
             const auto hud = makeFpsHud(binding.vitality, binding.weapon, binding.keys);
             stats_.fpsKeys = hud.keys;
-            for (std::size_t index = 0U; index < binding.enemies.size() &&
-                                               index < binding.enemyEntities.size();
-                 ++index) {
+            for (std::size_t index = 0U;
+                 index < binding.enemies.size() && index < binding.enemyEntities.size(); ++index) {
                 if (auto* target = scene_->findEntity(binding.enemyEntities[index])) {
                     auto targetPosition = target->transform().localPosition();
                     targetPosition.x = binding.enemies[index].position.x;
@@ -692,17 +679,18 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                 candidates.push_back({enemy.position, enemy.active});
             const Vec3 facing{std::sin(binding.player.facingRadians), 0.0F,
                               std::cos(binding.player.facingRadians)};
-            const auto selected =
-                selectTarget(binding.player.position, facing, binding.weapon.range, 0.5F, candidates);
+            const auto selected = selectTarget(binding.player.position, facing,
+                                               binding.weapon.range, 0.5F, candidates);
             if (selected && selected != binding.selectedTarget)
                 ++stats_.tpsTargets;
             binding.selectedTarget = selected;
             if (primary.pressed) {
                 auto direction = facing;
                 if (selected && *selected < binding.enemies.size())
-                    direction = normalized(binding.enemies[*selected].position - binding.player.position);
-                const auto attack = attackTps(binding.weapon, binding.player.position, direction,
-                                              candidates);
+                    direction =
+                        normalized(binding.enemies[*selected].position - binding.player.position);
+                const auto attack =
+                    attackTps(binding.weapon, binding.player.position, direction, candidates);
                 if (attack.fired)
                     ++stats_.tpsShots;
                 if (attack.target && *attack.target < binding.enemies.size()) {
@@ -713,10 +701,10 @@ Result<void> SceneGameplayRuntime::update(InputMap& input, const float deltaSeco
                 }
             }
             for (auto& pickup : binding.pickups)
-                stats_.tpsPickups += applyTpsPickup(pickup, binding.player, binding.weapon) ? 1U : 0U;
-            for (std::size_t index = 0U; index < binding.enemies.size() &&
-                                               index < binding.enemyEntities.size();
-                 ++index) {
+                stats_.tpsPickups +=
+                    applyTpsPickup(pickup, binding.player, binding.weapon) ? 1U : 0U;
+            for (std::size_t index = 0U;
+                 index < binding.enemies.size() && index < binding.enemyEntities.size(); ++index) {
                 if (auto* target = scene_->findEntity(binding.enemyEntities[index]))
                     target->setActive(binding.enemies[index].active);
             }

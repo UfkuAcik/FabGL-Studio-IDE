@@ -86,16 +86,14 @@ void Demo::update(float deltaSeconds, const InputState& input) noexcept {
         const auto vertical = (input.backward ? 1.0F : 0.0F) - (input.forward ? 1.0F : 0.0F);
         frameworks::updateTopDown(topDownState_, {horizontal, vertical}, topDownState_.aim, 76.0F,
                                   delta);
-        topDownState_.position.x =
-            std::clamp(topDownState_.position.x, 18.0F,
-                       static_cast<float>(framebuffer_.width() - 26));
-        topDownState_.position.y =
-            std::clamp(topDownState_.position.y, 18.0F,
-                       static_cast<float>(framebuffer_.height() - 26));
+        topDownState_.position.x = std::clamp(topDownState_.position.x, 18.0F,
+                                              static_cast<float>(framebuffer_.width() - 26));
+        topDownState_.position.y = std::clamp(topDownState_.position.y, 18.0F,
+                                              static_cast<float>(framebuffer_.height() - 26));
         topDownWeapon_.update(delta);
         if (topDownWeapon_.tryFire(input.action, input.action)) {
-            static_cast<void>(projectiles_.spawn(topDownState_.position, topDownState_.aim, 120.0F,
-                                                 1.5F, 10));
+            static_cast<void>(
+                projectiles_.spawn(topDownState_.position, topDownState_.aim, 120.0F, 1.5F, 10));
         }
         projectiles_.update(delta);
         playerPosition_ = topDownState_.position;
@@ -311,10 +309,10 @@ void Demo::renderRacer() noexcept {
 
 void Demo::renderLowPoly() noexcept {
     framebuffer_.clear({24, 28, 38, 255});
-    const auto model = Mat4::translation({thirdPersonState_.position.x,
-                                          thirdPersonState_.position.y,
-                                          thirdPersonState_.position.z}) *
-                       Mat4::rotationY(cubeAngle_) * Mat4::rotationX(cubeAngle_ * 0.63F);
+    const auto model =
+        Mat4::translation({thirdPersonState_.position.x, thirdPersonState_.position.y,
+                           thirdPersonState_.position.z}) *
+        Mat4::rotationY(cubeAngle_) * Mat4::rotationX(cubeAngle_ * 0.63F);
     static_cast<void>(lowPolyRenderer_.render(cube_, model, {}));
 }
 

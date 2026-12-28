@@ -23,8 +23,7 @@ AnimationClipAsset clipAsset() {
     AnimationCurve position;
     FGL_CHECK(position.addKey({2.0F, 20.0F, 0.0F, 0.0F, CurveInterpolation::Linear}));
     FGL_CHECK(position.addKey({0.0F, 0.0F, 0.0F, 0.0F, CurveInterpolation::Linear}));
-    FGL_CHECK(position.addKey({1.0F, 10.0F, 1.0F, 1.0F,
-                               CurveInterpolation::CubicHermite}));
+    FGL_CHECK(position.addKey({1.0F, 10.0F, 1.0F, 1.0F, CurveInterpolation::CubicHermite}));
     asset.tracks.emplace("transform.position.x", std::move(position));
 
     AnimationCurve visible;
@@ -87,8 +86,7 @@ AnimatorControllerAsset controllerAsset() {
     return asset;
 }
 
-std::string replaceFirst(std::string text, const std::string_view from,
-                         const std::string_view to) {
+std::string replaceFirst(std::string text, const std::string_view from, const std::string_view to) {
     const auto position = text.find(from);
     FGL_CHECK(position != std::string::npos);
     text.replace(position, from.size(), to);
@@ -120,8 +118,7 @@ FGL_TEST(animation_clip_v1_round_trip_is_canonical_and_builds_the_existing_runti
     FGL_CHECK(runtime);
     FGL_CHECK(runtime.value()->valid());
     FGL_CHECK(runtime.value()->looping());
-    FGL_CHECK_NEAR(runtime.value()->sample(0.5F).at("transform.position.x"), 5.0F,
-                   0.0001F);
+    FGL_CHECK_NEAR(runtime.value()->sample(0.5F).at("transform.position.x"), 5.0F, 0.0001F);
     const auto events = runtime.value()->eventsCrossed(0.0F, 1.6F);
     FGL_CHECK(events.size() == 2U);
     FGL_CHECK(events[0] == "footstep.left");
@@ -196,8 +193,8 @@ FGL_TEST(animation_authoring_v1_rejects_corruption_unknown_tags_versions_and_bou
     FGL_CHECK(unsupportedClip.error().code() == ErrorCode::UnsupportedVersion);
     FGL_CHECK(!deserializeAnimationClipAsset(
         replaceFirst(clip.value(), " linear", " unknown_interpolation")));
-    FGL_CHECK(!deserializeAnimationClipAsset(
-        replaceFirst(clip.value(), "duration 2", "duration -1")));
+    FGL_CHECK(
+        !deserializeAnimationClipAsset(replaceFirst(clip.value(), "duration 2", "duration -1")));
     FGL_CHECK(!deserializeAnimationClipAsset(clip.value() + "trailing\n"));
 
     AnimationClipFormatLimits clipSourceLimit;
@@ -213,14 +210,13 @@ FGL_TEST(animation_authoring_v1_rejects_corruption_unknown_tags_versions_and_bou
     FGL_CHECK(!unsupportedController);
     FGL_CHECK(unsupportedController.error().code() == ErrorCode::UnsupportedVersion);
     FGL_CHECK(!deserializeAnimatorControllerAsset(replaceFirst(
-        controller.value(), "parameter \"armed\" boolean 1",
-        "parameter \"armed\" vector 1")));
-    FGL_CHECK(!deserializeAnimatorControllerAsset(replaceFirst(
-        controller.value(), "condition \"speed\" float_greater 0.5",
-        "condition \"speed\" boolean_equals 1")));
-    FGL_CHECK(!deserializeAnimatorControllerAsset(replaceFirst(
-        controller.value(), AssetGuid::fromStableName("test.animation.run").toString(),
-        "00000000-0000-0000-0000-000000000000")));
+        controller.value(), "parameter \"armed\" boolean 1", "parameter \"armed\" vector 1")));
+    FGL_CHECK(!deserializeAnimatorControllerAsset(
+        replaceFirst(controller.value(), "condition \"speed\" float_greater 0.5",
+                     "condition \"speed\" boolean_equals 1")));
+    FGL_CHECK(!deserializeAnimatorControllerAsset(
+        replaceFirst(controller.value(), AssetGuid::fromStableName("test.animation.run").toString(),
+                     "00000000-0000-0000-0000-000000000000")));
     FGL_CHECK(!deserializeAnimatorControllerAsset(controller.value() + "trailing\n"));
 }
 

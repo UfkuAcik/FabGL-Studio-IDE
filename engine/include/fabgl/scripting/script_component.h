@@ -70,15 +70,11 @@ template <typename Value> [[nodiscard]] constexpr PropertyType scriptPropertyTyp
     using Type = std::remove_cv_t<Value>;
     if constexpr (std::is_same_v<Type, bool>)
         return PropertyType::Boolean;
-    else if constexpr (std::is_same_v<Type, std::int8_t> ||
-                       std::is_same_v<Type, std::int16_t> ||
-                       std::is_same_v<Type, std::int32_t> ||
-                       std::is_same_v<Type, std::int64_t>)
+    else if constexpr (std::is_same_v<Type, std::int8_t> || std::is_same_v<Type, std::int16_t> ||
+                       std::is_same_v<Type, std::int32_t> || std::is_same_v<Type, std::int64_t>)
         return PropertyType::SignedInteger;
-    else if constexpr (std::is_same_v<Type, std::uint8_t> ||
-                       std::is_same_v<Type, std::uint16_t> ||
-                       std::is_same_v<Type, std::uint32_t> ||
-                       std::is_same_v<Type, std::uint64_t>)
+    else if constexpr (std::is_same_v<Type, std::uint8_t> || std::is_same_v<Type, std::uint16_t> ||
+                       std::is_same_v<Type, std::uint32_t> || std::is_same_v<Type, std::uint64_t>)
         return PropertyType::UnsignedInteger;
     else if constexpr (std::is_same_v<Type, float> || std::is_same_v<Type, double>) {
         return PropertyType::Float;

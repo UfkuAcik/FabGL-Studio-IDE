@@ -50,8 +50,7 @@ struct PlaneShape3D final {
     Vec3 normal{0.0F, 1.0F, 0.0F};
 };
 
-using CollisionShape3D =
-    std::variant<AabbShape3D, SphereShape3D, CapsuleShape3D, PlaneShape3D>;
+using CollisionShape3D = std::variant<AabbShape3D, SphereShape3D, CapsuleShape3D, PlaneShape3D>;
 
 struct PhysicsBody3D final {
     PhysicsBody3DId id;
@@ -152,24 +151,22 @@ class PhysicsWorld3D final {
     [[nodiscard]] Result<void> setPosition(PhysicsBody3DId id, Vec3 position);
     [[nodiscard]] Result<void> setVelocity(PhysicsBody3DId id, Vec3 velocity);
 
-    [[nodiscard]] Result<std::vector<Contact3D>> detectContacts(
-        bool includeTriggers = true) const;
-    [[nodiscard]] Result<std::optional<RaycastHit3D>> raycast(
-        Vec3 origin, Vec3 direction, float maximumDistance,
-        std::uint32_t layerMask = 0xFFFFFFFFU, bool includeTriggers = true) const;
-    [[nodiscard]] Result<std::vector<PhysicsBody3DId>> overlap(
-        Vec3 position, CollisionShape3D shape,
-        std::uint32_t layerMask = 0xFFFFFFFFU, bool includeTriggers = true) const;
-    [[nodiscard]] Result<KinematicMove3D>
-    moveKinematic(PhysicsBody3DId id, Vec3 displacement,
-                  std::uint32_t maximumSubsteps = 32U);
+    [[nodiscard]] Result<std::vector<Contact3D>> detectContacts(bool includeTriggers = true) const;
+    [[nodiscard]] Result<std::optional<RaycastHit3D>> raycast(Vec3 origin, Vec3 direction,
+                                                              float maximumDistance,
+                                                              std::uint32_t layerMask = 0xFFFFFFFFU,
+                                                              bool includeTriggers = true) const;
+    [[nodiscard]] Result<std::vector<PhysicsBody3DId>>
+    overlap(Vec3 position, CollisionShape3D shape, std::uint32_t layerMask = 0xFFFFFFFFU,
+            bool includeTriggers = true) const;
+    [[nodiscard]] Result<KinematicMove3D> moveKinematic(PhysicsBody3DId id, Vec3 displacement,
+                                                        std::uint32_t maximumSubsteps = 32U);
     [[nodiscard]] Result<KinematicMove3D>
     moveCharacter(Vec3 position, Vec3 velocity, float deltaSeconds,
                   const CharacterController3DSettings& settings = {}) const;
     [[nodiscard]] Result<ArcadeVehicle3DState>
-    stepArcadeVehicle(ArcadeVehicle3DState state, float throttle, float steering,
-                      float brake, float deltaSeconds,
-                      const ArcadeVehicle3DSettings& settings = {}) const;
+    stepArcadeVehicle(ArcadeVehicle3DState state, float throttle, float steering, float brake,
+                      float deltaSeconds, const ArcadeVehicle3DSettings& settings = {}) const;
     [[nodiscard]] std::vector<PhysicsDebugPrimitive3D> debugPrimitives() const;
     [[nodiscard]] std::size_t bodyCount() const noexcept {
         return bodies_.size();
@@ -178,8 +175,7 @@ class PhysicsWorld3D final {
   private:
     [[nodiscard]] Result<KinematicMove3D>
     moveShape(Vec3 position, Vec3 velocity, CollisionShape3D shape, Vec3 displacement,
-              std::uint32_t layer, std::uint32_t collisionMask,
-              std::uint32_t maximumSubsteps,
+              std::uint32_t layer, std::uint32_t collisionMask, std::uint32_t maximumSubsteps,
               std::optional<PhysicsBody3DId> ignoredBody) const;
 
     std::map<std::uint32_t, PhysicsBody3D> bodies_;

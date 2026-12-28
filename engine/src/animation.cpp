@@ -337,8 +337,7 @@ Result<AnimationFrame> AnimatorController::update(float deltaSeconds) {
     if (!activeBlend_) {
         frame.values = targetValues;
     } else {
-        const auto weight =
-            std::clamp(activeBlend_->elapsed / activeBlend_->duration, 0.0F, 1.0F);
+        const auto weight = std::clamp(activeBlend_->elapsed / activeBlend_->duration, 0.0F, 1.0F);
         frame.blendWeight = weight;
         const auto sourceValues = activeBlend_->source->sample(activeBlend_->sourceTime);
         for (const auto& [property, value] : sourceValues)

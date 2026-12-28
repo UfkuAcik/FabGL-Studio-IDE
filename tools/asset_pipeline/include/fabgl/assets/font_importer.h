@@ -47,8 +47,8 @@ struct BdfImportSettings final {
 [[nodiscard]] Result<BitmapFont> importBdfFont(std::string_view source,
                                                const BdfImportSettings& settings = {});
 [[nodiscard]] Result<std::vector<std::uint8_t>> encodeBitmapFont(const BitmapFont& font);
-[[nodiscard]] Result<BitmapFont> inspectBitmapFont(
-    const std::vector<std::uint8_t>& bytes, const BitmapFontLimits& limits = {});
+[[nodiscard]] Result<BitmapFont> inspectBitmapFont(const std::vector<std::uint8_t>& bytes,
+                                                   const BitmapFontLimits& limits = {});
 
 class BdfFontImporter final : public IAssetImporter {
   public:

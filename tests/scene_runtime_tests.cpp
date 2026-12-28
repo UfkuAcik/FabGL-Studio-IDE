@@ -168,8 +168,7 @@ VisualGraph delayedStartVisualGraph(const AssetGuid asset) {
     auto health = runtimeVisualNode(VisualBuiltinNodeType::NumberConstant, 5U, "Health");
     health.numberValue = 99.0;
     addRuntimeVisualNode(graph, std::move(health));
-    addRuntimeVisualNode(graph,
-                         runtimeVisualNode(VisualBuiltinNodeType::FlowReturn, 6U, "Return"));
+    addRuntimeVisualNode(graph, runtimeVisualNode(VisualBuiltinNodeType::FlowReturn, 6U, "Return"));
     graph.setEntryNode(1U);
     addRuntimeVisualEdge(graph, 1U, 1U, 2U, 1U);
     addRuntimeVisualEdge(graph, 3U, 1U, 2U, 2U);
@@ -397,28 +396,27 @@ FGL_TEST(scene_runtime_resumes_visual_delay_on_later_updates_without_synchronous
     std::size_t synchronousDelayCalls = 0U;
     std::size_t healthCalls = 0U;
     SceneRuntimeConfig config{{0.0F, 0.0F}};
-    config.visualGraphSourceResolver =
-        [graphAsset, source = graphText.value()](const AssetGuid requested) {
-            if (requested != graphAsset) {
-                return Result<std::string>::failure(
-                    Error(ErrorCode::NotFound, "delayed visual graph was not found"));
-            }
-            return Result<std::string>::success(source);
-        };
+    config.visualGraphSourceResolver = [graphAsset,
+                                        source = graphText.value()](const AssetGuid requested) {
+        if (requested != graphAsset) {
+            return Result<std::string>::failure(
+                Error(ErrorCode::NotFound, "delayed visual graph was not found"));
+        }
+        return Result<std::string>::success(source);
+    };
     FGL_CHECK(config.visualHostCallbacks.add(
         "time.delay", std::uint8_t{1},
-        [&synchronousDelayCalls](const VisualHostCallDescriptor&,
-                                 const std::vector<double>&) {
+        [&synchronousDelayCalls](const VisualHostCallDescriptor&, const std::vector<double>&) {
             ++synchronousDelayCalls;
             return Result<double>::success(0.0);
         }));
     FGL_CHECK(config.visualHostCallbacks.add(
         "tests.health.set", std::uint8_t{1},
         [&health, &healthCalls](const VisualHostCallDescriptor&,
-                               const std::vector<double>& arguments) {
+                                const std::vector<double>& arguments) {
             ++healthCalls;
-            auto set = health->set(
-                "current", PropertyValue(static_cast<std::int64_t>(arguments.at(0U))));
+            auto set =
+                health->set("current", PropertyValue(static_cast<std::int64_t>(arguments.at(0U))));
             return set ? Result<double>::success(arguments.at(0U))
                        : Result<double>::failure(set.error());
         }));

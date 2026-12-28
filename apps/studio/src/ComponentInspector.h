@@ -3,11 +3,11 @@
 #include <fabgl/core/guid.h>
 #include <fabgl/reflection/reflection.h>
 
-#include <QWidget>
 #include <QString>
+#include <QWidget>
 
-#include <optional>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -28,8 +28,8 @@ struct CustomInspectorPresentation final {
 };
 
 using CustomInspectorInspectHook = std::function<fabgl::Result<CustomInspectorPresentation>(
-    const std::vector<fabgl::EntityGuid>&, fabgl::ComponentTypeGuid,
-    const fabgl::PropertyMetadata&, const fabgl::PropertyValue&, bool)>;
+    const std::vector<fabgl::EntityGuid>&, fabgl::ComponentTypeGuid, const fabgl::PropertyMetadata&,
+    const fabgl::PropertyValue&, bool)>;
 using CustomInspectorApplyHook = std::function<fabgl::Result<fabgl::PropertyValue>(
     const QString&, const std::vector<fabgl::EntityGuid>&, fabgl::ComponentTypeGuid,
     const fabgl::PropertyMetadata&, const fabgl::PropertyValue&)>;
@@ -50,13 +50,11 @@ class ComponentInspector final : public QWidget {
     void statusMessage(const QString& message);
 
   private:
-    [[nodiscard]] QWidget* createPropertyEditor(fabgl::EntityGuid entityId,
-                                                fabgl::ComponentTypeGuid typeId,
-                                                const QString& componentName,
-                                                const fabgl::PropertyMetadata& metadata,
-                                                const fabgl::PropertyValue& value, bool editable,
-                                                bool mixed,
-                                                const CustomInspectorPresentation& extension);
+    [[nodiscard]] QWidget*
+    createPropertyEditor(fabgl::EntityGuid entityId, fabgl::ComponentTypeGuid typeId,
+                         const QString& componentName, const fabgl::PropertyMetadata& metadata,
+                         const fabgl::PropertyValue& value, bool editable, bool mixed,
+                         const CustomInspectorPresentation& extension);
     void submitProperty(fabgl::ComponentTypeGuid typeId, QString componentName,
                         fabgl::PropertyMetadata metadata, fabgl::PropertyValue after,
                         CustomInspectorPresentation extension);

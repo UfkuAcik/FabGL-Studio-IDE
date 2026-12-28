@@ -170,8 +170,8 @@ Result<void> writeBinaryFileAtomic(const std::string& utf8Path,
     HANDLE handle = INVALID_HANDLE_VALUE;
     DWORD openError = ERROR_SUCCESS;
     for (int attempt = 0; attempt < 24; ++attempt) {
-        handle = CreateFileW(temporary.value().c_str(), GENERIC_WRITE, 0, nullptr,
-                             CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        handle = CreateFileW(temporary.value().c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                             FILE_ATTRIBUTE_NORMAL, nullptr);
         if (handle != INVALID_HANDLE_VALUE) {
             break;
         }

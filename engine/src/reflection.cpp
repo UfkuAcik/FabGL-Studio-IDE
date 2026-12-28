@@ -8,7 +8,8 @@ namespace fabgl {
 namespace {
 
 Error valueError(std::string message, const PropertyMetadata& metadata) {
-    return Error(ErrorCode::InvalidArgument, std::move(message)).addContext("property", metadata.name);
+    return Error(ErrorCode::InvalidArgument, std::move(message))
+        .addContext("property", metadata.name);
 }
 
 bool finite(EulerAngles value) noexcept {
@@ -71,34 +72,43 @@ Result<void> validateListElement(PropertyType type, const PropertyListElement& v
     if (!listElementMatches(type, value)) {
         return Result<void>::failure(valueError("property list element type mismatch", metadata));
     }
-    if (const auto* number = std::get_if<double>(&value); number != nullptr && !std::isfinite(*number))
-        return Result<void>::failure(valueError("property list contains a non-finite number", metadata));
-    if (const auto* vector = std::get_if<Vec2>(&value); vector != nullptr &&
-        (!std::isfinite(vector->x) || !std::isfinite(vector->y)))
-        return Result<void>::failure(valueError("property list contains a non-finite Vec2", metadata));
-    if (const auto* vector = std::get_if<Vec3>(&value); vector != nullptr &&
+    if (const auto* number = std::get_if<double>(&value);
+        number != nullptr && !std::isfinite(*number))
+        return Result<void>::failure(
+            valueError("property list contains a non-finite number", metadata));
+    if (const auto* vector = std::get_if<Vec2>(&value);
+        vector != nullptr && (!std::isfinite(vector->x) || !std::isfinite(vector->y)))
+        return Result<void>::failure(
+            valueError("property list contains a non-finite Vec2", metadata));
+    if (const auto* vector = std::get_if<Vec3>(&value);
+        vector != nullptr &&
         (!std::isfinite(vector->x) || !std::isfinite(vector->y) || !std::isfinite(vector->z)))
-        return Result<void>::failure(valueError("property list contains a non-finite Vec3", metadata));
+        return Result<void>::failure(
+            valueError("property list contains a non-finite Vec3", metadata));
     if (const auto* euler = std::get_if<EulerAngles>(&value); euler != nullptr && !finite(*euler))
-        return Result<void>::failure(valueError("property list contains non-finite Euler angles", metadata));
-    if (const auto* quaternion = std::get_if<Quaternion>(&value); quaternion != nullptr &&
-        !finite(*quaternion))
-        return Result<void>::failure(valueError("property list contains a non-finite quaternion", metadata));
-    if (const auto* rectangle = std::get_if<Rect>(&value); rectangle != nullptr &&
+        return Result<void>::failure(
+            valueError("property list contains non-finite Euler angles", metadata));
+    if (const auto* quaternion = std::get_if<Quaternion>(&value);
+        quaternion != nullptr && !finite(*quaternion))
+        return Result<void>::failure(
+            valueError("property list contains a non-finite quaternion", metadata));
+    if (const auto* rectangle = std::get_if<Rect>(&value);
+        rectangle != nullptr &&
         (!std::isfinite(rectangle->x) || !std::isfinite(rectangle->y) ||
          !std::isfinite(rectangle->width) || !std::isfinite(rectangle->height)))
-        return Result<void>::failure(valueError("property list contains a non-finite Rect", metadata));
-    if (const auto* text = std::get_if<std::string>(&value); text != nullptr &&
-        text->size() > MaximumPropertyStringLength)
+        return Result<void>::failure(
+            valueError("property list contains a non-finite Rect", metadata));
+    if (const auto* text = std::get_if<std::string>(&value);
+        text != nullptr && text->size() > MaximumPropertyStringLength)
         return Result<void>::failure(valueError("property list string is too long", metadata));
-    if (const auto* action = std::get_if<ActionReference>(&value); action != nullptr &&
-        action->name.size() > MaximumActionOrEventNameLength)
+    if (const auto* action = std::get_if<ActionReference>(&value);
+        action != nullptr && action->name.size() > MaximumActionOrEventNameLength)
         return Result<void>::failure(valueError("property list action name is too long", metadata));
-    if (const auto* event = std::get_if<EventReference>(&value); event != nullptr &&
-        event->name.size() > MaximumActionOrEventNameLength)
+    if (const auto* event = std::get_if<EventReference>(&value);
+        event != nullptr && event->name.size() > MaximumActionOrEventNameLength)
         return Result<void>::failure(valueError("property list event name is too long", metadata));
-    if (const auto* reference = std::get_if<ComponentReference>(&value); reference != nullptr &&
-        reference->entity.isNil() != reference->component.isNil())
+    if (const auto* reference = std::get_if<ComponentReference>(&value);
+        reference != nullptr && reference->entity.isNil() != reference->component.isNil())
         return Result<void>::failure(
             valueError("component reference must be either fully set or fully empty", metadata));
     return Result<void>::success();
@@ -200,34 +210,40 @@ Result<void> validatePropertyValue(const PropertyMetadata& metadata, const Prope
     if (!propertyValueMatches(metadata.type, value)) {
         return Result<void>::failure(valueError("property value type mismatch", metadata));
     }
-    if (const auto* number = std::get_if<double>(&value); number != nullptr && !std::isfinite(*number))
+    if (const auto* number = std::get_if<double>(&value);
+        number != nullptr && !std::isfinite(*number))
         return Result<void>::failure(valueError("property value must be finite", metadata));
-    if (const auto* vector = std::get_if<Vec2>(&value); vector != nullptr &&
-        (!std::isfinite(vector->x) || !std::isfinite(vector->y)))
+    if (const auto* vector = std::get_if<Vec2>(&value);
+        vector != nullptr && (!std::isfinite(vector->x) || !std::isfinite(vector->y)))
         return Result<void>::failure(valueError("Vec2 property value must be finite", metadata));
-    if (const auto* vector = std::get_if<Vec3>(&value); vector != nullptr &&
+    if (const auto* vector = std::get_if<Vec3>(&value);
+        vector != nullptr &&
         (!std::isfinite(vector->x) || !std::isfinite(vector->y) || !std::isfinite(vector->z)))
         return Result<void>::failure(valueError("Vec3 property value must be finite", metadata));
     if (const auto* euler = std::get_if<EulerAngles>(&value); euler != nullptr && !finite(*euler))
-        return Result<void>::failure(valueError("Euler angle property value must be finite", metadata));
-    if (const auto* quaternion = std::get_if<Quaternion>(&value); quaternion != nullptr &&
-        !finite(*quaternion))
-        return Result<void>::failure(valueError("quaternion property value must be finite", metadata));
-    if (const auto* rectangle = std::get_if<Rect>(&value); rectangle != nullptr &&
+        return Result<void>::failure(
+            valueError("Euler angle property value must be finite", metadata));
+    if (const auto* quaternion = std::get_if<Quaternion>(&value);
+        quaternion != nullptr && !finite(*quaternion))
+        return Result<void>::failure(
+            valueError("quaternion property value must be finite", metadata));
+    if (const auto* rectangle = std::get_if<Rect>(&value);
+        rectangle != nullptr &&
         (!std::isfinite(rectangle->x) || !std::isfinite(rectangle->y) ||
          !std::isfinite(rectangle->width) || !std::isfinite(rectangle->height)))
         return Result<void>::failure(valueError("Rect property value must be finite", metadata));
-    if (const auto* text = std::get_if<std::string>(&value); text != nullptr &&
-        text->size() > MaximumPropertyStringLength)
+    if (const auto* text = std::get_if<std::string>(&value);
+        text != nullptr && text->size() > MaximumPropertyStringLength)
         return Result<void>::failure(valueError("string property value is too long", metadata));
-    if (const auto* reference = std::get_if<ComponentReference>(&value); reference != nullptr &&
-        reference->entity.isNil() != reference->component.isNil())
+    if (const auto* reference = std::get_if<ComponentReference>(&value);
+        reference != nullptr && reference->entity.isNil() != reference->component.isNil())
         return Result<void>::failure(
             valueError("component reference must be either fully set or fully empty", metadata));
     if (const auto* list = std::get_if<PropertyList>(&value); list != nullptr) {
         if (list->elementType != metadata.listElementType ||
             !propertyListElementTypeSupported(list->elementType))
-            return Result<void>::failure(valueError("property list element type mismatch", metadata));
+            return Result<void>::failure(
+                valueError("property list element type mismatch", metadata));
         if (list->values.size() > MaximumPropertyListItems)
             return Result<void>::failure(valueError("property list has too many items", metadata));
         for (const auto& element : list->values) {
@@ -261,18 +277,20 @@ Result<void> validatePropertyValue(const PropertyMetadata& metadata, const Prope
             previous = key.time;
         }
     }
-    if (const auto* action = std::get_if<ActionReference>(&value); action != nullptr &&
-        action->name.size() > MaximumActionOrEventNameLength)
+    if (const auto* action = std::get_if<ActionReference>(&value);
+        action != nullptr && action->name.size() > MaximumActionOrEventNameLength)
         return Result<void>::failure(valueError("action name is too long", metadata));
-    if (const auto* event = std::get_if<EventReference>(&value); event != nullptr &&
-        event->name.size() > MaximumActionOrEventNameLength)
+    if (const auto* event = std::get_if<EventReference>(&value);
+        event != nullptr && event->name.size() > MaximumActionOrEventNameLength)
         return Result<void>::failure(valueError("event name is too long", metadata));
 
     if (const auto numeric = numericValue(metadata.type, value); numeric) {
         if (metadata.numeric.minimum && *numeric < *metadata.numeric.minimum)
-            return Result<void>::failure(valueError("property value is below its minimum", metadata));
+            return Result<void>::failure(
+                valueError("property value is below its minimum", metadata));
         if (metadata.numeric.maximum && *numeric > *metadata.numeric.maximum)
-            return Result<void>::failure(valueError("property value is above its maximum", metadata));
+            return Result<void>::failure(
+                valueError("property value is above its maximum", metadata));
     }
     return Result<void>::success();
 }
@@ -375,8 +393,8 @@ Result<void> ReflectionRegistry::registerType(TypeMetadata metadata) {
                     .addContext("property", property.name));
         }
         if (property.editorHint == PropertyEditorHint::Slider &&
-            (!numericPropertyType(property.type) ||
-             !property.numeric.minimum || !property.numeric.maximum)) {
+            (!numericPropertyType(property.type) || !property.numeric.minimum ||
+             !property.numeric.maximum)) {
             return Result<void>::failure(
                 Error(ErrorCode::InvalidArgument,
                       "slider properties require a numeric type and finite bounds")

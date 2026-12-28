@@ -14,8 +14,8 @@
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QGroupBox>
-#include <QHeaderView>
 #include <QHBoxLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
@@ -139,9 +139,9 @@ QString listElementText(const fabgl::PropertyListElement& value) {
             else if constexpr (std::is_same_v<Value, fabgl::ComponentReference>)
                 return typed.entity.isNil()
                            ? QString{}
-                           : QStringLiteral("%1 / %2")
-                                 .arg(QString::fromStdString(typed.entity.toString()),
-                                      QString::fromStdString(typed.component.toString()));
+                           : QStringLiteral("%1 / %2").arg(
+                                 QString::fromStdString(typed.entity.toString()),
+                                 QString::fromStdString(typed.component.toString()));
             else
                 return QString::fromStdString(typed.name);
         },
@@ -223,9 +223,9 @@ std::optional<fabgl::PropertyListElement> parseListElementText(fabgl::PropertyTy
             return fabgl::PropertyListElement(fabgl::Vec3{static_cast<float>((*values)[0]),
                                                           static_cast<float>((*values)[1]),
                                                           static_cast<float>((*values)[2])});
-        return fabgl::PropertyListElement(fabgl::EulerAngles{
-            static_cast<float>((*values)[0]), static_cast<float>((*values)[1]),
-            static_cast<float>((*values)[2])});
+        return fabgl::PropertyListElement(fabgl::EulerAngles{static_cast<float>((*values)[0]),
+                                                             static_cast<float>((*values)[1]),
+                                                             static_cast<float>((*values)[2])});
     }
     case fabgl::PropertyType::Quaternion:
     case fabgl::PropertyType::Rect: {
@@ -281,8 +281,7 @@ std::optional<fabgl::PropertyListElement> parseListElementText(fabgl::PropertyTy
     }
     case fabgl::PropertyType::ActionReference:
     case fabgl::PropertyType::EventReference:
-        if (static_cast<std::size_t>(text.toUtf8().size()) >
-            fabgl::MaximumActionOrEventNameLength)
+        if (static_cast<std::size_t>(text.toUtf8().size()) > fabgl::MaximumActionOrEventNameLength)
             return std::nullopt;
         if (type == fabgl::PropertyType::ActionReference)
             return fabgl::PropertyListElement(fabgl::ActionReference{text.toStdString()});
@@ -318,8 +317,8 @@ void ComponentInspector::setEntities(std::vector<fabgl::EntityGuid> entityIds,
     std::sort(entityIds.begin(), entityIds.end());
     entityIds.erase(std::unique(entityIds.begin(), entityIds.end()), entityIds.end());
     m_entityIds = std::move(entityIds);
-    m_entityId = m_entityIds.empty() ? std::nullopt
-                                     : std::optional<fabgl::EntityGuid>(m_entityIds.front());
+    m_entityId =
+        m_entityIds.empty() ? std::nullopt : std::optional<fabgl::EntityGuid>(m_entityIds.front());
     m_editable = editable;
     rebuild();
 }
@@ -338,7 +337,8 @@ void ComponentInspector::rebuild() {
     }
 
     if (m_document == nullptr || m_entityIds.empty() || !m_entityId) {
-        auto* emptyLabel = new QLabel(tr("Select one or more entities to inspect their common components."), this);
+        auto* emptyLabel =
+            new QLabel(tr("Select one or more entities to inspect their common components."), this);
         emptyLabel->setWordWrap(true);
         m_layout->addWidget(emptyLabel);
         m_layout->addStretch();
@@ -407,7 +407,8 @@ void ComponentInspector::rebuild() {
         const bool commonComponent = std::all_of(
             m_entityIds.cbegin(), m_entityIds.cend(), [this, component](const auto entityId) {
                 const auto* selected = m_document->scene().findEntity(entityId);
-                return selected != nullptr && selected->getComponent(component->typeId()) != nullptr;
+                return selected != nullptr &&
+                       selected->getComponent(component->typeId()) != nullptr;
             });
         if (!commonComponent)
             continue;
@@ -467,17 +468,16 @@ void ComponentInspector::rebuild() {
                     selectedEntity != nullptr ? selectedEntity->getComponent(component->typeId())
                                               : nullptr;
                 const auto selectedValue =
-                    selectedComponent != nullptr ? property.read(selectedComponent)
-                                                 : fabgl::Result<fabgl::PropertyValue>::failure(
-                                                       fabgl::Error(fabgl::ErrorCode::NotFound,
-                                                                    "common component vanished"));
+                    selectedComponent != nullptr
+                        ? property.read(selectedComponent)
+                        : fabgl::Result<fabgl::PropertyValue>::failure(fabgl::Error(
+                              fabgl::ErrorCode::NotFound, "common component vanished"));
                 if (!selectedValue) {
                     readableForAll = false;
-                    emit statusMessage(tr("Could not read %1.%2 for every selected entity: %3")
-                                           .arg(displayName,
-                                                QString::fromStdString(property.name),
-                                                QString::fromStdString(
-                                                    selectedValue.error().message())));
+                    emit statusMessage(
+                        tr("Could not read %1.%2 for every selected entity: %3")
+                            .arg(displayName, QString::fromStdString(property.name),
+                                 QString::fromStdString(selectedValue.error().message())));
                     break;
                 }
                 mixed = mixed || selectedValue.value() != value.value();
@@ -487,8 +487,8 @@ void ComponentInspector::rebuild() {
 
             CustomInspectorPresentation extension;
             if (m_inspectHook) {
-                auto inspected = m_inspectHook(m_entityIds, component->typeId(), property,
-                                               value.value(), mixed);
+                auto inspected =
+                    m_inspectHook(m_entityIds, component->typeId(), property, value.value(), mixed);
                 if (!inspected) {
                     extension.handled = true;
                     extension.readOnly = true;
@@ -512,9 +512,9 @@ void ComponentInspector::rebuild() {
                 componentLayout->addWidget(categoryGroup);
                 categoryIt = categories.emplace(category, form).first;
             }
-            auto* editor = createPropertyEditor(*m_entityId, component->typeId(), displayName,
-                                                property, value.value(), m_editable, mixed,
-                                                extension);
+            auto* editor =
+                createPropertyEditor(*m_entityId, component->typeId(), displayName, property,
+                                     value.value(), m_editable, mixed, extension);
             editor->setProperty("mixedState", mixed);
             if (mixed) {
                 if (auto* check = qobject_cast<QCheckBox*>(editor)) {
@@ -595,12 +595,11 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
         spin->setEnabled(canEdit);
         layout->addWidget(slider, 1);
         layout->addWidget(spin);
-        connect(slider, &QSlider::valueChanged, spin,
-                [spin, minimum, maximum](const int position) {
-                    const QSignalBlocker blocker(spin);
-                    spin->setValue(minimum + (maximum - minimum) *
-                                                 (static_cast<double>(position) / 1000.0));
-                });
+        connect(slider, &QSlider::valueChanged, spin, [spin, minimum, maximum](const int position) {
+            const QSignalBlocker blocker(spin);
+            spin->setValue(minimum +
+                           (maximum - minimum) * (static_cast<double>(position) / 1000.0));
+        });
         connect(spin, &QDoubleSpinBox::valueChanged, slider,
                 [slider, sliderPosition](const double number) {
                     const QSignalBlocker blocker(slider);
@@ -612,12 +611,12 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
                     fabgl::Fixed::fromFloat(static_cast<float>(spin->value()))));
             } else if (propertyType == fabgl::PropertyType::SignedInteger ||
                        propertyType == fabgl::PropertyType::Enumeration) {
-                submit(fabgl::PropertyValue(
-                    static_cast<std::int64_t>(std::llround(spin->value()))));
+                submit(
+                    fabgl::PropertyValue(static_cast<std::int64_t>(std::llround(spin->value()))));
             } else if (propertyType == fabgl::PropertyType::UnsignedInteger ||
                        propertyType == fabgl::PropertyType::BitFlags) {
-                submit(fabgl::PropertyValue(static_cast<std::uint64_t>(
-                    std::max(0.0, std::round(spin->value())))));
+                submit(fabgl::PropertyValue(
+                    static_cast<std::uint64_t>(std::max(0.0, std::round(spin->value())))));
             } else {
                 submit(fabgl::PropertyValue(spin->value()));
             }
@@ -633,8 +632,8 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
         container->setObjectName(objectName);
         auto* layout = new QVBoxLayout(container);
         layout->setContentsMargins(0, 0, 0, 0);
-        auto* editor = new QPlainTextEdit(QString::fromStdString(std::get<std::string>(value)),
-                                          container);
+        auto* editor =
+            new QPlainTextEdit(QString::fromStdString(std::get<std::string>(value)), container);
         editor->setObjectName(objectName + QStringLiteral(".text"));
         editor->setReadOnly(!canEdit);
         editor->setMaximumHeight(120);
@@ -737,10 +736,9 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
     case fabgl::PropertyType::AnimationCurve: {
         const bool animation = metadata.type == fabgl::PropertyType::AnimationCurve;
         const int columns = animation ? 4 : 2;
-        const int rows = animation
-                             ? static_cast<int>(std::get<fabgl::PropertyAnimationCurve>(value)
-                                                    .keys.size())
-                             : static_cast<int>(std::get<fabgl::Curve>(value).points.size());
+        const int rows =
+            animation ? static_cast<int>(std::get<fabgl::PropertyAnimationCurve>(value).keys.size())
+                      : static_cast<int>(std::get<fabgl::Curve>(value).points.size());
         auto* container = new QWidget(this);
         container->setObjectName(objectName);
         auto* layout = new QVBoxLayout(container);
@@ -753,8 +751,7 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
         table->horizontalHeader()->setStretchLastSection(true);
         table->verticalHeader()->setVisible(false);
         const auto setNumber = [table](const int row, const int column, const double number) {
-            table->setItem(row, column,
-                           new QTableWidgetItem(QString::number(number, 'g', 15)));
+            table->setItem(row, column, new QTableWidgetItem(QString::number(number, 'g', 15)));
         };
         if (animation) {
             const auto& keys = std::get<fabgl::PropertyAnimationCurve>(value).keys;
@@ -817,7 +814,8 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
                 table->removeRow(row);
         });
         connect(apply, &QPushButton::clicked, this, [this, table, animation, submit]() {
-            const auto cellNumber = [table](const int row, const int column) -> std::optional<double> {
+            const auto cellNumber = [table](const int row,
+                                            const int column) -> std::optional<double> {
                 const auto* item = table->item(row, column);
                 bool ok = false;
                 const double number = item == nullptr ? 0.0 : item->text().toDouble(&ok);
@@ -830,7 +828,8 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
                 const auto position = cellNumber(row, 0);
                 const auto itemValue = cellNumber(row, 1);
                 if (!position || !itemValue || *position <= previous) {
-                    emit statusMessage(tr("Curve positions must be finite and strictly increasing."));
+                    emit statusMessage(
+                        tr("Curve positions must be finite and strictly increasing."));
                     return;
                 }
                 previous = *position;
@@ -841,8 +840,7 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
                         emit statusMessage(tr("Animation curve tangents must be finite."));
                         return;
                     }
-                    animationCurve.keys.push_back(
-                        {*position, *itemValue, *inTangent, *outTangent});
+                    animationCurve.keys.push_back({*position, *itemValue, *inTangent, *outTangent});
                 } else {
                     curve.points.push_back({*position, *itemValue});
                 }
@@ -1036,16 +1034,16 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
                                             static_cast<float>(editors.at(1)->value()),
                                             static_cast<float>(editors.at(2)->value())}));
                         } else if (propertyType == fabgl::PropertyType::EulerAngles) {
-                            submit(fabgl::PropertyValue(fabgl::EulerAngles{
-                                static_cast<float>(editors.at(0)->value()),
-                                static_cast<float>(editors.at(1)->value()),
-                                static_cast<float>(editors.at(2)->value())}));
+                            submit(fabgl::PropertyValue(
+                                fabgl::EulerAngles{static_cast<float>(editors.at(0)->value()),
+                                                   static_cast<float>(editors.at(1)->value()),
+                                                   static_cast<float>(editors.at(2)->value())}));
                         } else if (propertyType == fabgl::PropertyType::Quaternion) {
-                            submit(fabgl::PropertyValue(fabgl::Quaternion{
-                                static_cast<float>(editors.at(0)->value()),
-                                static_cast<float>(editors.at(1)->value()),
-                                static_cast<float>(editors.at(2)->value()),
-                                static_cast<float>(editors.at(3)->value())}));
+                            submit(fabgl::PropertyValue(
+                                fabgl::Quaternion{static_cast<float>(editors.at(0)->value()),
+                                                  static_cast<float>(editors.at(1)->value()),
+                                                  static_cast<float>(editors.at(2)->value()),
+                                                  static_cast<float>(editors.at(3)->value())}));
                         } else {
                             submit(fabgl::PropertyValue(
                                 fabgl::Rect{static_cast<float>(editors.at(0)->value()),
@@ -1157,20 +1155,20 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
             current.entity.isNil() ? QString{} : SceneDocument::guidString(current.entity)));
         auto* componentEditor = new QComboBox(container);
         componentEditor->setObjectName(objectName + QStringLiteral(".component"));
-        const auto populateComponents = [this, entityEditor, componentEditor](
-                                            fabgl::ComponentTypeGuid selected) {
+        const auto populateComponents = [this, entityEditor,
+                                         componentEditor](fabgl::ComponentTypeGuid selected) {
             const QSignalBlocker blocker(componentEditor);
             componentEditor->clear();
             componentEditor->addItem(tr("None"), QString{});
             const auto selectedEntityId =
                 SceneDocument::parseEntityGuid(entityEditor->currentData().toString());
-            const auto* entity = selectedEntityId
-                                     ? m_document->scene().findEntity(*selectedEntityId)
-                                     : nullptr;
+            const auto* entity =
+                selectedEntityId ? m_document->scene().findEntity(*selectedEntityId) : nullptr;
             if (entity != nullptr) {
                 for (const auto* component : entity->components()) {
-                    componentEditor->addItem(componentDisplayName(*component),
-                                             QString::fromStdString(component->typeId().toString()));
+                    componentEditor->addItem(
+                        componentDisplayName(*component),
+                        QString::fromStdString(component->typeId().toString()));
                 }
             }
             componentEditor->setCurrentIndex(
@@ -1213,15 +1211,15 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
                                        ? tr("Input action")
                                        : tr("Event name"));
         editor->setReadOnly(!canEdit);
-        connect(editor, &QLineEdit::editingFinished, this,
-                [editor, submit, type = metadata.type]() {
-                    if (type == fabgl::PropertyType::ActionReference)
-                        submit(fabgl::PropertyValue(
-                            fabgl::ActionReference{editor->text().toStdString()}));
-                    else
-                        submit(fabgl::PropertyValue(
-                            fabgl::EventReference{editor->text().toStdString()}));
-                });
+        connect(
+            editor, &QLineEdit::editingFinished, this, [editor, submit, type = metadata.type]() {
+                if (type == fabgl::PropertyType::ActionReference)
+                    submit(
+                        fabgl::PropertyValue(fabgl::ActionReference{editor->text().toStdString()}));
+                else
+                    submit(
+                        fabgl::PropertyValue(fabgl::EventReference{editor->text().toStdString()}));
+            });
         return editor;
     }
     }
@@ -1233,8 +1231,7 @@ QWidget* ComponentInspector::createPropertyEditor(const fabgl::EntityGuid entity
 }
 
 void ComponentInspector::submitProperty(const fabgl::ComponentTypeGuid typeId,
-                                        QString componentName,
-                                        fabgl::PropertyMetadata metadata,
+                                        QString componentName, fabgl::PropertyMetadata metadata,
                                         fabgl::PropertyValue after,
                                         CustomInspectorPresentation extension) {
     if (!m_editable || m_undoStack == nullptr || m_entityIds.empty()) {
@@ -1242,7 +1239,8 @@ void ComponentInspector::submitProperty(const fabgl::ComponentTypeGuid typeId,
     }
     if (extension.handled) {
         if (!m_applyHook || extension.serviceId.isEmpty()) {
-            emit statusMessage(tr("The extension inspector did not provide an applicable mutation hook."));
+            emit statusMessage(
+                tr("The extension inspector did not provide an applicable mutation hook."));
             return;
         }
         auto transformed = m_applyHook(extension.serviceId, m_entityIds, typeId, metadata, after);
@@ -1258,8 +1256,7 @@ void ComponentInspector::submitProperty(const fabgl::ComponentTypeGuid typeId,
     edits.reserve(m_entityIds.size());
     for (const auto entityId : m_entityIds) {
         QString error;
-        auto before =
-            m_document->componentProperty(entityId, typeId, metadata.name, error);
+        auto before = m_document->componentProperty(entityId, typeId, metadata.name, error);
         if (!before) {
             emit statusMessage(tr("Multi-edit was cancelled before mutation: %1").arg(error));
             return;
@@ -1272,9 +1269,8 @@ void ComponentInspector::submitProperty(const fabgl::ComponentTypeGuid typeId,
         }
         edits.push_back({entityId, std::move(*before), after});
     }
-    const bool changed = std::any_of(edits.cbegin(), edits.cend(), [](const auto& edit) {
-        return edit.before != edit.after;
-    });
+    const bool changed = std::any_of(edits.cbegin(), edits.cend(),
+                                     [](const auto& edit) { return edit.before != edit.after; });
     if (!changed)
         return;
 

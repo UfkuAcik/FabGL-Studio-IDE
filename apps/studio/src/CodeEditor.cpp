@@ -667,6 +667,16 @@ CodeEditorWidget::CodeEditorWidget(QWidget* parent) : QWidget(parent) {
     createUntitledTab();
 }
 
+CodeEditorWidget::~CodeEditorWidget() {
+    if (m_fileWatcher != nullptr) {
+        m_fileWatcher->disconnect(this);
+    }
+    if (m_clangd != nullptr) {
+        m_clangd->disconnect(this);
+        m_clangd->stop();
+    }
+}
+
 void CodeEditorWidget::openFile(const QString& filePath, const int line) {
     const QFileInfo info(filePath);
     const QString absolutePath = info.absoluteFilePath();
@@ -1544,6 +1554,9 @@ void CodeEditorWidget::applyLanguageServerFile(const QString& filePath, const QS
 }
 
 void CodeEditorWidget::updateLanguageServerStatus(const ClangdClient::State state) {
+    if (m_clangdStatus == nullptr) {
+        return;
+    }
     switch (state) {
     case ClangdClient::State::Stopped:
         m_clangdStatus->setText(m_projectRoot.isEmpty() ? tr("clangd: no project")

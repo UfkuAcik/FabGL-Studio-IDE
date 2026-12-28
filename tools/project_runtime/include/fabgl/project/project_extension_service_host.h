@@ -45,7 +45,9 @@ struct ProjectExtensionDispatchReport final {
     std::uint32_t skippedDisabled = 0U;
     std::vector<ProjectExtensionServiceFailure> failures;
 
-    [[nodiscard]] bool ok() const noexcept { return failures.empty(); }
+    [[nodiscard]] bool ok() const noexcept {
+        return failures.empty();
+    }
 };
 
 struct ProjectExtensionServiceHostStats final {
@@ -69,14 +71,13 @@ class ProjectExtensionServiceHost final {
     [[nodiscard]] static Result<ProjectExtensionServiceHost>
     create(ProjectExtensionModules& modules, ProjectExtensionHostContext registrationContext);
 
-    [[nodiscard]] Result<std::string>
-    invoke(std::string_view qualifiedServiceId, std::string_view operation,
-           std::string payload, const ProjectExtensionHostContext& context);
+    [[nodiscard]] Result<std::string> invoke(std::string_view qualifiedServiceId,
+                                             std::string_view operation, std::string payload,
+                                             const ProjectExtensionHostContext& context);
 
     // Product schema parsers use this when native code returned malformed or hostile output.
     // Rejection is session-scoped and deterministic, matching a hook failure.
-    [[nodiscard]] Result<void> rejectResponse(std::string_view qualifiedServiceId,
-                                              Error error);
+    [[nodiscard]] Result<void> rejectResponse(std::string_view qualifiedServiceId, Error error);
 
     [[nodiscard]] ProjectExtensionDispatchReport
     invokeKind(PackageEntryPointKind kind, std::string_view operation, std::string payload,
@@ -98,7 +99,9 @@ class ProjectExtensionServiceHost final {
         return services_;
     }
     [[nodiscard]] ProjectExtensionServiceHostStats stats() const noexcept;
-    [[nodiscard]] bool active() const noexcept { return modules_ != nullptr; }
+    [[nodiscard]] bool active() const noexcept {
+        return modules_ != nullptr;
+    }
 
   private:
     explicit ProjectExtensionServiceHost(ProjectExtensionModules& modules);
@@ -111,7 +114,7 @@ class ProjectExtensionServiceHost final {
 };
 
 [[nodiscard]] bool projectExtensionServiceSupportsOperation(PackageEntryPointKind kind,
-                                                             std::string_view operation) noexcept;
+                                                            std::string_view operation) noexcept;
 [[nodiscard]] std::string_view
 projectExtensionServiceStateName(ProjectExtensionServiceStateKind state) noexcept;
 

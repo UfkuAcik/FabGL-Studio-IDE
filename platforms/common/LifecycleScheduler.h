@@ -32,20 +32,34 @@ enum class Phase : std::uint8_t {
 
 inline const char* phaseName(const Phase phase) noexcept {
     switch (phase) {
-    case Phase::Initialization: return "initialization";
-    case Phase::ResourceLoading: return "resource_loading";
-    case Phase::SceneLoading: return "scene_loading";
-    case Phase::FixedUpdate: return "fixed_update";
-    case Phase::PhysicsUpdate: return "physics_update";
-    case Phase::VariableUpdate: return "variable_update";
-    case Phase::AiUpdate: return "ai_update";
-    case Phase::AnimationUpdate: return "animation_update";
-    case Phase::AudioUpdate: return "audio_update";
-    case Phase::AssetStreaming: return "asset_streaming";
-    case Phase::RenderSubmission: return "render_submission";
-    case Phase::Rendering: return "rendering";
-    case Phase::Present: return "present";
-    case Phase::Shutdown: return "shutdown";
+    case Phase::Initialization:
+        return "initialization";
+    case Phase::ResourceLoading:
+        return "resource_loading";
+    case Phase::SceneLoading:
+        return "scene_loading";
+    case Phase::FixedUpdate:
+        return "fixed_update";
+    case Phase::PhysicsUpdate:
+        return "physics_update";
+    case Phase::VariableUpdate:
+        return "variable_update";
+    case Phase::AiUpdate:
+        return "ai_update";
+    case Phase::AnimationUpdate:
+        return "animation_update";
+    case Phase::AudioUpdate:
+        return "audio_update";
+    case Phase::AssetStreaming:
+        return "asset_streaming";
+    case Phase::RenderSubmission:
+        return "render_submission";
+    case Phase::Rendering:
+        return "rendering";
+    case Phase::Present:
+        return "present";
+    case Phase::Shutdown:
+        return "shutdown";
     }
     return "unknown";
 }
@@ -56,8 +70,7 @@ struct Config final {
     std::uint32_t maximumCatchUpSteps;
 
     Config() noexcept
-        : fixedStepSeconds(1.0 / 60.0), maximumFrameDeltaSeconds(0.25),
-          maximumCatchUpSteps(5U) {}
+        : fixedStepSeconds(1.0 / 60.0), maximumFrameDeltaSeconds(0.25), maximumCatchUpSteps(5U) {}
 };
 
 struct State final {
@@ -81,10 +94,9 @@ struct Frame final {
     bool catchUpLimited;
 
     Frame() noexcept
-        : frameIndex(0U), inputDeltaSeconds(0.0), simulatedDeltaSeconds(0.0),
-          fixedStepSeconds(0.0), accumulatorSeconds(0.0), interpolationAlpha(0.0),
-          fixedUpdateCount(0U), droppedFixedUpdateCount(0U), frameDeltaClamped(false),
-          catchUpLimited(false) {}
+        : frameIndex(0U), inputDeltaSeconds(0.0), simulatedDeltaSeconds(0.0), fixedStepSeconds(0.0),
+          accumulatorSeconds(0.0), interpolationAlpha(0.0), fixedUpdateCount(0U),
+          droppedFixedUpdateCount(0U), frameDeltaClamped(false), catchUpLimited(false) {}
 };
 
 struct Outcome final {
@@ -101,8 +113,7 @@ inline bool validConfig(const Config& config) noexcept {
            config.maximumFrameDeltaSeconds > 0.0 && config.maximumCatchUpSteps != 0U;
 }
 
-template <typename Hooks>
-Outcome initialize(const Config& config, State& state, Hooks& hooks) {
+template <typename Hooks> Outcome initialize(const Config& config, State& state, Hooks& hooks) {
     Outcome outcome;
     if (!validConfig(config)) {
         outcome.ok = false;
@@ -147,9 +158,9 @@ Outcome tick(const Config& config, State& state, const double frameDeltaSeconds,
     metrics.frameIndex = state.nextFrameIndex;
     metrics.inputDeltaSeconds = frameDeltaSeconds;
     metrics.fixedStepSeconds = config.fixedStepSeconds;
-    metrics.simulatedDeltaSeconds =
-        frameDeltaSeconds < config.maximumFrameDeltaSeconds ? frameDeltaSeconds
-                                                            : config.maximumFrameDeltaSeconds;
+    metrics.simulatedDeltaSeconds = frameDeltaSeconds < config.maximumFrameDeltaSeconds
+                                        ? frameDeltaSeconds
+                                        : config.maximumFrameDeltaSeconds;
     metrics.frameDeltaClamped = metrics.simulatedDeltaSeconds != frameDeltaSeconds;
     state.accumulatorSeconds += metrics.simulatedDeltaSeconds;
 
@@ -172,17 +183,15 @@ Outcome tick(const Config& config, State& state, const double frameDeltaSeconds,
     if (state.accumulatorSeconds + 1.0e-12 >= config.fixedStepSeconds) {
         metrics.catchUpLimited = true;
         const double dropped = std::floor(state.accumulatorSeconds / config.fixedStepSeconds);
-        const double maximum =
-            static_cast<double>((std::numeric_limits<std::uint32_t>::max)());
-        metrics.droppedFixedUpdateCount =
-            dropped > maximum ? (std::numeric_limits<std::uint32_t>::max)()
-                              : static_cast<std::uint32_t>(dropped);
+        const double maximum = static_cast<double>((std::numeric_limits<std::uint32_t>::max)());
+        metrics.droppedFixedUpdateCount = dropped > maximum
+                                              ? (std::numeric_limits<std::uint32_t>::max)()
+                                              : static_cast<std::uint32_t>(dropped);
         state.accumulatorSeconds = std::fmod(state.accumulatorSeconds, config.fixedStepSeconds);
     }
 
-    const Phase timedPhases[] = {Phase::VariableUpdate, Phase::AiUpdate,
-                                 Phase::AnimationUpdate, Phase::AudioUpdate,
-                                 Phase::AssetStreaming};
+    const Phase timedPhases[] = {Phase::VariableUpdate, Phase::AiUpdate, Phase::AnimationUpdate,
+                                 Phase::AudioUpdate, Phase::AssetStreaming};
     for (std::size_t index = 0U; index < sizeof(timedPhases) / sizeof(timedPhases[0]); ++index) {
         if (!hooks.run(timedPhases[index], metrics.simulatedDeltaSeconds)) {
             outcome.ok = false;

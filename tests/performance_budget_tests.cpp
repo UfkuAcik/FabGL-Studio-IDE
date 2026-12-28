@@ -41,10 +41,8 @@ FGL_TEST(performance_budget_custom_selection_and_diagnostics_preserve_measuremen
 
     const std::vector<PerformanceObservation> observations = {
         {PerformanceMetric::DrawCalls, 11.0, PerformanceObservationSource::EstimatedEsp32},
-        {PerformanceMetric::InternalRamBytes, 1500.0,
-         PerformanceObservationSource::MeasuredEsp32},
-        {PerformanceMetric::Triangles, 1000000.0,
-         PerformanceObservationSource::Unavailable},
+        {PerformanceMetric::InternalRamBytes, 1500.0, PerformanceObservationSource::MeasuredEsp32},
+        {PerformanceMetric::Triangles, 1000000.0, PerformanceObservationSource::Unavailable},
     };
     const auto diagnostics = evaluatePerformanceBudget(selected, observations);
     FGL_CHECK(diagnostics.size() == 2U);

@@ -141,9 +141,8 @@ QString visualNodeAuthoringError(const fabgl::VisualNode& node) {
             return QObject::tr("Animation payload must name an Animator state.");
         break;
     case Type::UiAction:
-        if (!QStringList{QString{}, QStringLiteral("set_value"),
-                         QStringLiteral("set_checked"), QStringLiteral("select_index"),
-                         QStringLiteral("set_scale")}
+        if (!QStringList{QString{}, QStringLiteral("set_value"), QStringLiteral("set_checked"),
+                         QStringLiteral("select_index"), QStringLiteral("set_scale")}
                  .contains(payload))
             return QObject::tr("UI payload is not supported by the desktop host.");
         break;
@@ -787,8 +786,8 @@ VisualScriptEditorWidget::VisualScriptEditorWidget(QWidget* parent) : QWidget(pa
             &VisualScriptEditorWidget::applySelectedNodeEdits);
     connect(m_callbackEdit->lineEdit(), &QLineEdit::editingFinished, this,
             &VisualScriptEditorWidget::applySelectedNodeEdits);
-    for (auto* edit : {m_payloadEdit, m_assetReferenceEdit, m_entityReferenceEdit,
-                       m_componentReferenceEdit}) {
+    for (auto* edit :
+         {m_payloadEdit, m_assetReferenceEdit, m_entityReferenceEdit, m_componentReferenceEdit}) {
         connect(edit, &QLineEdit::editingFinished, this,
                 &VisualScriptEditorWidget::applySelectedNodeEdits);
     }
@@ -891,9 +890,8 @@ bool VisualScriptEditorWidget::executeDebugPreview(QString& errorMessage) {
         return false;
     }
     fabgl::VisualBytecodeVm vm;
-    auto execution = vm.execute(
-        bytecode.value(), {}, fabgl::VisualMaximumCompiledInstructions,
-        &fabgl::project::ProjectVisualHost::validationCallbacks());
+    auto execution = vm.execute(bytecode.value(), {}, fabgl::VisualMaximumCompiledInstructions,
+                                &fabgl::project::ProjectVisualHost::validationCallbacks());
     if (!execution) {
         errorMessage = animationError(execution.error());
         return false;
@@ -1904,34 +1902,33 @@ void VisualScriptEditorWidget::refreshNodeEditors() {
     m_nodeEditorError.clear();
     const auto* node = selectedNode();
     const bool available = node != nullptr;
-    const auto* definition = available
-                                 ? (node->builtinType == fabgl::VisualBuiltinNodeType::Legacy
-                                        ? fabgl::VisualNodeRegistry::builtins().findLegacy(node->kind)
-                                        : fabgl::VisualNodeRegistry::builtins().find(node->builtinType))
-                                 : nullptr;
+    const auto* definition =
+        available ? (node->builtinType == fabgl::VisualBuiltinNodeType::Legacy
+                         ? fabgl::VisualNodeRegistry::builtins().findLegacy(node->kind)
+                         : fabgl::VisualNodeRegistry::builtins().find(node->builtinType))
+                  : nullptr;
     m_nameEdit->setEnabled(available);
     m_numberEdit->setEnabled(available && node->kind == fabgl::VisualNodeKind::ConstantNumber);
     m_booleanEdit->setEnabled(available && node->kind == fabgl::VisualNodeKind::ConstantBoolean);
-    m_variableEdit->setEnabled(
-        available &&
-        (node->builtinType == fabgl::VisualBuiltinNodeType::VariableGet ||
-         node->builtinType == fabgl::VisualBuiltinNodeType::VariableSet ||
-         node->kind == fabgl::VisualNodeKind::GetVariable));
+    m_variableEdit->setEnabled(available &&
+                               (node->builtinType == fabgl::VisualBuiltinNodeType::VariableGet ||
+                                node->builtinType == fabgl::VisualBuiltinNodeType::VariableSet ||
+                                node->kind == fabgl::VisualNodeKind::GetVariable));
     m_callbackEdit->setEnabled(available && definition != nullptr &&
                                definition->callbackNameRequired);
-    const bool hostNode = definition != nullptr &&
-                          (definition->execution == fabgl::VisualExecutionKind::HostFlow ||
-                           definition->execution == fabgl::VisualExecutionKind::HostValue);
+    const bool hostNode =
+        definition != nullptr && (definition->execution == fabgl::VisualExecutionKind::HostFlow ||
+                                  definition->execution == fabgl::VisualExecutionKind::HostValue);
     m_payloadEdit->setEnabled(available && hostNode &&
                               node->builtinType != fabgl::VisualBuiltinNodeType::FlowDelay &&
                               node->builtinType != fabgl::VisualBuiltinNodeType::VectorLength3);
     m_assetReferenceEdit->setEnabled(
         available && definition != nullptr &&
         (definition->assetReferenceRequired || node->assetReference.has_value()));
-    m_entityReferenceEdit->setEnabled(
-        available && definition != nullptr &&
-        (definition->entityReferenceRequired || definition->componentReferenceRequired ||
-         node->entityReference.has_value()));
+    m_entityReferenceEdit->setEnabled(available && definition != nullptr &&
+                                      (definition->entityReferenceRequired ||
+                                       definition->componentReferenceRequired ||
+                                       node->entityReference.has_value()));
     m_componentReferenceEdit->setEnabled(
         available && definition != nullptr &&
         (definition->componentReferenceRequired || node->componentReference.has_value()));
@@ -1941,13 +1938,12 @@ void VisualScriptEditorWidget::refreshNodeEditors() {
     m_variableEdit->setText(available ? QString::fromStdString(node->variableName) : QString{});
     m_callbackEdit->setEditText(available ? QString::fromStdString(node->callbackName) : QString{});
     m_payloadEdit->setText(available ? QString::fromStdString(node->callbackPayload) : QString{});
-    m_assetReferenceEdit->setText(
-        available && node->assetReference ? QString::fromStdString(node->assetReference->toString())
-                                          : QString{});
-    m_entityReferenceEdit->setText(
-        available && node->entityReference
-            ? QString::fromStdString(node->entityReference->toString())
-            : QString{});
+    m_assetReferenceEdit->setText(available && node->assetReference
+                                      ? QString::fromStdString(node->assetReference->toString())
+                                      : QString{});
+    m_entityReferenceEdit->setText(available && node->entityReference
+                                       ? QString::fromStdString(node->entityReference->toString())
+                                       : QString{});
     m_componentReferenceEdit->setText(
         available && node->componentReference
             ? QString::fromStdString(node->componentReference->toString())
@@ -2003,8 +1999,10 @@ void VisualScriptEditorWidget::applySelectedNodeEdits() {
     std::optional<fabgl::EntityGuid> nextEntity;
     std::optional<fabgl::ComponentTypeGuid> nextComponent;
     QString editorError;
-    if (!parseOptionalGuid(m_assetReferenceEdit->text(), nextAsset, editorError, tr("Asset reference")) ||
-        !parseOptionalGuid(m_entityReferenceEdit->text(), nextEntity, editorError, tr("Entity reference")) ||
+    if (!parseOptionalGuid(m_assetReferenceEdit->text(), nextAsset, editorError,
+                           tr("Asset reference")) ||
+        !parseOptionalGuid(m_entityReferenceEdit->text(), nextEntity, editorError,
+                           tr("Entity reference")) ||
         !parseOptionalGuid(m_componentReferenceEdit->text(), nextComponent, editorError,
                            tr("Component reference"))) {
         m_nodeEditorError = editorError;
@@ -3621,8 +3619,7 @@ MemoryAnalyzerWidget::MemoryAnalyzerWidget(SceneDocument* document, QWidget* par
     };
     m_pcProfile = populateProfiles(QStringLiteral("pcPerformanceProfileCombo"));
     m_esp32Profile = populateProfiles(QStringLiteral("esp32PerformanceProfileCombo"));
-    m_pcProfile->setCurrentIndex(
-        m_pcProfile->findData(static_cast<int>(m_performance.pcProfile)));
+    m_pcProfile->setCurrentIndex(m_pcProfile->findData(static_cast<int>(m_performance.pcProfile)));
     m_esp32Profile->setCurrentIndex(
         m_esp32Profile->findData(static_cast<int>(m_performance.esp32Profile)));
     m_pcBudgetBar = new QProgressBar(budgets);
@@ -3687,17 +3684,16 @@ void MemoryAnalyzerWidget::setPerformanceBudgets(
     m_performance = settings;
     const QSignalBlocker blockPc(m_pcProfile);
     const QSignalBlocker blockEsp32(m_esp32Profile);
-    m_pcProfile->setCurrentIndex(
-        m_pcProfile->findData(static_cast<int>(m_performance.pcProfile)));
+    m_pcProfile->setCurrentIndex(m_pcProfile->findData(static_cast<int>(m_performance.pcProfile)));
     m_esp32Profile->setCurrentIndex(
         m_esp32Profile->findData(static_cast<int>(m_performance.esp32Profile)));
     refresh();
 }
 
 void MemoryAnalyzerWidget::setEsp32StorageEstimates(const std::uint64_t flashBytes,
-                                                     const std::uint64_t internalRamBytes,
-                                                     const std::uint64_t psramBytes,
-                                                     const std::uint64_t sdBytes) {
+                                                    const std::uint64_t internalRamBytes,
+                                                    const std::uint64_t psramBytes,
+                                                    const std::uint64_t sdBytes) {
     if (m_flashEstimate == flashBytes && m_internalRamEstimate == internalRamBytes &&
         m_psramEstimate == psramBytes && m_sdEstimate == sdBytes) {
         return;
@@ -3709,8 +3705,7 @@ void MemoryAnalyzerWidget::setEsp32StorageEstimates(const std::uint64_t flashByt
     refresh();
 }
 
-void MemoryAnalyzerWidget::setMeasuredPcResidentBytes(
-    const std::optional<std::uint64_t> bytes) {
+void MemoryAnalyzerWidget::setMeasuredPcResidentBytes(const std::optional<std::uint64_t> bytes) {
     if (m_measuredPcResidentBytes == bytes)
         return;
     m_measuredPcResidentBytes = bytes;
@@ -3782,8 +3777,7 @@ void MemoryAnalyzerWidget::refresh() {
 
     const std::uint64_t estimatedEsp32Resident = m_internalRamEstimate + m_psramEstimate;
     const std::array<std::array<QString, 4>, 10> rows = {
-        std::array{tr("Source assets"), QString::number(m_assetCount),
-                   formattedBytes(m_assetBytes),
+        std::array{tr("Source assets"), QString::number(m_assetCount), formattedBytes(m_assetBytes),
                    assetsPath.isEmpty() ? tr("Unavailable — no Assets directory")
                                         : tr("Measured file bytes (not resident RAM)")},
         std::array{tr("Serialized scene"), QStringLiteral("1"), formattedBytes(sceneBytes),
@@ -3851,16 +3845,15 @@ void MemoryAnalyzerWidget::refresh() {
             .arg(formattedBytes(static_cast<std::size_t>(m_internalRamEstimate)),
                  formattedBytes(static_cast<std::size_t>(esp32.internalRamBytes))));
 
-    const std::array storageChecks = {
-        std::pair{m_internalRamEstimate, esp32.internalRamBytes},
-        std::pair{m_psramEstimate, esp32.psramBytes},
-        std::pair{m_flashEstimate, esp32.flashBytes}, std::pair{m_sdEstimate, esp32.sdBytes}};
+    const std::array storageChecks = {std::pair{m_internalRamEstimate, esp32.internalRamBytes},
+                                      std::pair{m_psramEstimate, esp32.psramBytes},
+                                      std::pair{m_flashEstimate, esp32.flashBytes},
+                                      std::pair{m_sdEstimate, esp32.sdBytes}};
     bool warning = pcUsage > pc.assetResidentBytes;
     bool error = pcUsage > pc.assetResidentBytes * 5U / 4U;
     for (const auto& [usage, budget] : storageChecks) {
         const bool exceeded = budget == 0U ? usage > 0U : usage > budget;
-        const bool severelyExceeded =
-            budget == 0U ? usage > 0U : usage > budget + budget / 4U;
+        const bool severelyExceeded = budget == 0U ? usage > 0U : usage > budget + budget / 4U;
         warning = warning || exceeded;
         error = error || severelyExceeded;
     }
@@ -3870,13 +3863,11 @@ void MemoryAnalyzerWidget::refresh() {
                 : QString{};
     m_status->setText(
         tr("%1 — PC resident: %2 (%3); ESP32 Internal RAM estimate: %4 / %5.%6")
-            .arg(severity,
-                 formattedBytes(static_cast<std::size_t>(pcUsage)),
+            .arg(severity, formattedBytes(static_cast<std::size_t>(pcUsage)),
                  m_measuredPcResidentBytes ? tr("measured") : tr("authoring estimate"),
                  formattedBytes(static_cast<std::size_t>(m_internalRamEstimate)),
-                 formattedBytes(static_cast<std::size_t>(esp32.internalRamBytes)),
-                 recommendation));
-    m_status->setStyleSheet(error   ? QStringLiteral("color: #ff4d4d; font-weight: bold;")
+                 formattedBytes(static_cast<std::size_t>(esp32.internalRamBytes)), recommendation));
+    m_status->setStyleSheet(error     ? QStringLiteral("color: #ff4d4d; font-weight: bold;")
                             : warning ? QStringLiteral("color: #ffb347;")
                                       : QStringLiteral("color: #65d46e;"));
     emit statusMessage(m_status->text());

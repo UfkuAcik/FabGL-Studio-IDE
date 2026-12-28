@@ -11,8 +11,7 @@
 
 namespace {
 
-fabgl::DataComponent* addBuiltin(fabgl::Entity& entity,
-                                 const fabgl::ReflectionRegistry& registry,
+fabgl::DataComponent* addBuiltin(fabgl::Entity& entity, const fabgl::ReflectionRegistry& registry,
                                  const std::string_view name) {
     auto created = fabgl::createBuiltinDataComponent(registry, name);
     FGL_CHECK(created);
@@ -52,8 +51,7 @@ fabgl::project::Manifest baseManifest() {
 FGL_TEST(esp32_capability_contract_matches_the_allocation_free_runtime_limits) {
     FGL_CHECK(fabgl::project::Esp32RuntimeMaximumEntities ==
               fabgl_project_runtime::kMaximumEntities);
-    FGL_CHECK(fabgl::project::Esp32RuntimeMaximumAssets ==
-              fabgl_project_runtime::kMaximumAssets);
+    FGL_CHECK(fabgl::project::Esp32RuntimeMaximumAssets == fabgl_project_runtime::kMaximumAssets);
     FGL_CHECK(fabgl::project::Esp32RuntimeMaximumInputValues ==
               fabgl_project_runtime::kMaximumInputValues);
     FGL_CHECK(fabgl::project::Esp32RuntimeMaximumInputBindings ==
@@ -114,8 +112,7 @@ FGL_TEST(esp32_capability_contract_distinguishes_unported_and_unknown_components
     FGL_CHECK(fabgl::registerBuiltinComponentTypes(registry));
     auto manifest = baseManifest();
 
-    fabgl::Scene knownScene("Known",
-                            fabgl::SceneGuid::fromStableName("tests.esp32.known.scene"));
+    fabgl::Scene knownScene("Known", fabgl::SceneGuid::fromStableName("tests.esp32.known.scene"));
     auto knownEntity = knownScene.createEntity("Audio");
     FGL_CHECK(knownEntity);
     static_cast<void>(addBuiltin(*knownEntity.value(), registry, "AudioSource"));

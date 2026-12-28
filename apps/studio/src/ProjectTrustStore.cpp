@@ -38,9 +38,9 @@ bool ProjectTrustStore::isTrusted(const QString& projectPath) const {
     }
     QSettings settings;
     settings.beginGroup(QStringLiteral("security/projectTrust/%1").arg(key));
-    const bool trusted = settings.value(QStringLiteral("trusted"), false).toBool() &&
-                         settings.value(QStringLiteral("path")).toString() ==
-                             normalizedProjectPath(projectPath);
+    const bool trusted =
+        settings.value(QStringLiteral("trusted"), false).toBool() &&
+        settings.value(QStringLiteral("path")).toString() == normalizedProjectPath(projectPath);
     settings.endGroup();
     return trusted;
 }

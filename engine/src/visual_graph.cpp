@@ -1197,12 +1197,12 @@ Result<VisualVmResult> VisualBytecodeVm::execute(const VisualBytecode& bytecode,
                   hostCallbacks, context);
 }
 
-Result<VisualVmResult>
-VisualBytecodeVm::resume(const VisualBytecode& bytecode, VisualVmContinuation continuation,
-                         std::map<std::string, double> variables,
-                         std::size_t maximumInstructions,
-                         const VisualHostCallbackTable* hostCallbacks,
-                         const VisualHostExecutionContext& context) const {
+Result<VisualVmResult> VisualBytecodeVm::resume(const VisualBytecode& bytecode,
+                                                VisualVmContinuation continuation,
+                                                std::map<std::string, double> variables,
+                                                std::size_t maximumInstructions,
+                                                const VisualHostCallbackTable* hostCallbacks,
+                                                const VisualHostExecutionContext& context) const {
     if (maximumInstructions == 0U) {
         return Result<VisualVmResult>::failure(
             Error(ErrorCode::InvalidArgument, "VM instruction budget is zero"));
@@ -1363,8 +1363,8 @@ VisualBytecodeVm::resume(const VisualBytecode& bytecode, VisualVmContinuation co
                 arguments[index - 1U] = value.value();
             }
             if (descriptor.name == "time.delay") {
-                if (arguments.size() != 1U || !std::isfinite(arguments[0]) ||
-                    arguments[0] < 0.0 || arguments[0] > 86400.0) {
+                if (arguments.size() != 1U || !std::isfinite(arguments[0]) || arguments[0] < 0.0 ||
+                    arguments[0] > 86400.0) {
                     return Result<VisualVmResult>::failure(
                         Error(ErrorCode::InvalidArgument,
                               "visual delay must be between zero and 86400 seconds"));

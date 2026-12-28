@@ -745,8 +745,8 @@ std::string generateExportResult(const Manifest& manifest, std::string_view sket
            << ",\n  \"externalPayloadChecksum\": "
            << jsonStringLiteral(hexadecimal64(externalPayloadChecksum))
            << ",\n  \"externalPackBuildChecksum\": "
-           << jsonStringLiteral(hexadecimal64(externalPack == nullptr ? 0U
-                                                                       : externalPack->buildChecksum))
+           << jsonStringLiteral(
+                  hexadecimal64(externalPack == nullptr ? 0U : externalPack->buildChecksum))
            << "\n"
            << "}\n";
     return output.str();
@@ -769,12 +769,11 @@ std::string generatePayloadHeader(const Manifest& manifest, std::size_t entityCo
            << "static constexpr uint64_t kPayloadChecksum = 0x" << std::hex << std::setw(16)
            << std::setfill('0') << payloadChecksum << "ULL;\n"
            << "static constexpr uint64_t kPackBuildChecksum = 0x" << std::setw(16)
-           << pack.buildChecksum
-           << "ULL;\n"
+           << pack.buildChecksum << "ULL;\n"
            << "static constexpr uint32_t kExternalAssetCount = " << std::dec
            << (externalPack == nullptr ? 0U : externalPack->index.size()) << "U;\n"
-           << "static constexpr uint64_t kExternalPayloadChecksum = 0x" << std::hex
-           << std::setw(16) << externalPayloadChecksum << "ULL;\n"
+           << "static constexpr uint64_t kExternalPayloadChecksum = 0x" << std::hex << std::setw(16)
+           << externalPayloadChecksum << "ULL;\n"
            << "static constexpr uint64_t kExternalPackBuildChecksum = 0x" << std::setw(16)
            << (externalPack == nullptr ? 0U : externalPack->buildChecksum)
            << "ULL;\n\n"
@@ -1135,21 +1134,19 @@ Result<Esp32ExportSummary> exportEsp32Project(const std::string& projectManifest
             if (wrapped.value().size() >
                 MaximumExternalPayloadBytes -
                     std::min<std::size_t>(MaximumExternalPayloadBytes,
-                                          std::accumulate(
-                                              externalPackInputs.begin(), externalPackInputs.end(),
-                                              std::size_t{0U}, [](const std::size_t total,
-                                                                 const assets::PackInput& input) {
-                                                  return total + input.payload.size();
-                                              }))) {
+                                          std::accumulate(externalPackInputs.begin(),
+                                                          externalPackInputs.end(), std::size_t{0U},
+                                                          [](const std::size_t total,
+                                                             const assets::PackInput& input) {
+                                                              return total + input.payload.size();
+                                                          }))) {
                 return Result<Esp32ExportSummary>::failure(
                     Error(ErrorCode::CapacityExceeded,
                           "external ESP32 SD asset payload exceeds its bounded export limit")
-                        .addContext("maximum_bytes",
-                                    std::to_string(MaximumExternalPayloadBytes)));
+                        .addContext("maximum_bytes", std::to_string(MaximumExternalPayloadBytes)));
             }
-            externalPackInputs.push_back(
-                {asset.guid, Esp32AssetPayloadType, assets::StorageClass::Sd,
-                 std::move(wrapped.value())});
+            externalPackInputs.push_back({asset.guid, Esp32AssetPayloadType,
+                                          assets::StorageClass::Sd, std::move(wrapped.value())});
             SourceFile placeholder{asset.file.relativePath, {}};
             auto envelope = wrapAssetPayload(placeholder);
             if (!envelope)
@@ -1160,8 +1157,7 @@ Result<Esp32ExportSummary> exportEsp32Project(const std::string& projectManifest
                 return Result<Esp32ExportSummary>::failure(
                     Error(ErrorCode::CapacityExceeded,
                           "project SD placeholders exceed the ESP32 embed limit")
-                        .addContext("maximum_bytes",
-                                    std::to_string(MaximumEmbeddedPayloadBytes)));
+                        .addContext("maximum_bytes", std::to_string(MaximumEmbeddedPayloadBytes)));
             }
             sourcePayloadBytes += envelope.value().size();
             packInputs.push_back({asset.guid, Esp32AssetPayloadType, assets::StorageClass::Sd,
@@ -1229,8 +1225,8 @@ Result<Esp32ExportSummary> exportEsp32Project(const std::string& projectManifest
     if (!templateFiles)
         return Result<Esp32ExportSummary>::failure(templateFiles.error());
     std::optional<SourceFile> sharedLifecycleHeader;
-    const auto sharedLifecyclePath = joinPath(
-        parentPath(parentPath(templateRoot.value())), "common/LifecycleScheduler.h");
+    const auto sharedLifecyclePath =
+        joinPath(parentPath(parentPath(templateRoot.value())), "common/LifecycleScheduler.h");
     auto sharedLifecycleType = inspectNode(sharedLifecyclePath);
     if (!sharedLifecycleType)
         return Result<Esp32ExportSummary>::failure(sharedLifecycleType.error());
@@ -1253,8 +1249,8 @@ Result<Esp32ExportSummary> exportEsp32Project(const std::string& projectManifest
     for (auto& file : templateFiles.value()) {
         const auto lower = lowercaseAscii(file.relativePath);
         if (lower == "projectpayload.h" || lower == "projectpayload.fglpak" ||
-            lower == "projectassets.fglpak" ||
-            lower == "projectscriptconfig.h" || lower == "exportresult.json") {
+            lower == "projectassets.fglpak" || lower == "projectscriptconfig.h" ||
+            lower == "exportresult.json") {
             return Result<Esp32ExportSummary>::failure(
                 Error(ErrorCode::AlreadyExists,
                       "firmware template uses a reserved generated payload filename")
@@ -1288,9 +1284,9 @@ Result<Esp32ExportSummary> exportEsp32Project(const std::string& projectManifest
             ErrorCode::NotFound, "firmware template must contain BoardProfile.h and firmware.ino"));
     }
 
-    const auto header = generatePayloadHeader(
-        manifest.value(), scene.value()->entityCount(), embeddedAssets.size(), pack.value(),
-        payloadChecksum, externalPackView, externalPayloadChecksum);
+    const auto header = generatePayloadHeader(manifest.value(), scene.value()->entityCount(),
+                                              embeddedAssets.size(), pack.value(), payloadChecksum,
+                                              externalPackView, externalPayloadChecksum);
     stagedFiles.push_back(
         SourceFile{"ProjectPayload.h", std::vector<std::uint8_t>(header.begin(), header.end())});
     stagedFiles.push_back(SourceFile{"ProjectPayload.fglpak", pack.value().bytes});
@@ -1323,10 +1319,10 @@ Result<Esp32ExportSummary> exportEsp32Project(const std::string& projectManifest
         }
         stagedFiles.push_back(std::move(script));
     }
-    const auto exportResult = generateExportResult(
-        manifest.value(), sketchName + ".ino", scene.value()->entityCount(), embeddedAssets.size(),
-        portableScriptFileCount, pack.value(), payloadChecksum, externalPackView,
-        externalPayloadChecksum);
+    const auto exportResult =
+        generateExportResult(manifest.value(), sketchName + ".ino", scene.value()->entityCount(),
+                             embeddedAssets.size(), portableScriptFileCount, pack.value(),
+                             payloadChecksum, externalPackView, externalPayloadChecksum);
     stagedFiles.push_back(SourceFile{
         "ExportResult.json", std::vector<std::uint8_t>(exportResult.begin(), exportResult.end())});
     std::sort(stagedFiles.begin(), stagedFiles.end(),
@@ -1358,8 +1354,7 @@ Result<Esp32ExportSummary> exportEsp32Project(const std::string& projectManifest
     summary.payloadChecksum = payloadChecksum;
     summary.packBuildChecksum = pack.value().buildChecksum;
     summary.externalAssetCount = externalPackView == nullptr ? 0U : externalPack.index.size();
-    summary.externalPayloadSize =
-        externalPackView == nullptr ? 0U : externalPack.bytes.size();
+    summary.externalPayloadSize = externalPackView == nullptr ? 0U : externalPack.bytes.size();
     summary.externalPayloadChecksum = externalPayloadChecksum;
     summary.externalPackBuildChecksum =
         externalPackView == nullptr ? 0U : externalPack.buildChecksum;

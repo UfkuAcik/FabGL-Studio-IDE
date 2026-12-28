@@ -23,12 +23,12 @@ constexpr std::size_t MeshHeaderSize = 40U;
 }
 
 [[nodiscard]] std::string_view trim(std::string_view value) noexcept {
-    while (!value.empty() && (value.front() == ' ' || value.front() == '\t' ||
-                              value.front() == '\r')) {
+    while (!value.empty() &&
+           (value.front() == ' ' || value.front() == '\t' || value.front() == '\r')) {
         value.remove_prefix(1U);
     }
-    while (!value.empty() && (value.back() == ' ' || value.back() == '\t' ||
-                              value.back() == '\r')) {
+    while (!value.empty() &&
+           (value.back() == ' ' || value.back() == '\t' || value.back() == '\r')) {
         value.remove_suffix(1U);
     }
     return value;
@@ -77,8 +77,8 @@ constexpr std::size_t MeshHeaderSize = 40U;
 
 [[nodiscard]] bool resolveIndex(const std::int32_t raw, const std::size_t count,
                                 std::size_t& resolved) noexcept {
-    const auto candidate = raw > 0 ? static_cast<std::int64_t>(raw) - 1
-                                   : static_cast<std::int64_t>(count) + raw;
+    const auto candidate =
+        raw > 0 ? static_cast<std::int64_t>(raw) - 1 : static_cast<std::int64_t>(count) + raw;
     if (candidate < 0 || candidate >= static_cast<std::int64_t>(count)) {
         return false;
     }
@@ -266,7 +266,7 @@ Result<LowPolyMesh> importWavefrontObj(const std::string_view source,
     while (position <= source.size()) {
         const auto end = source.find('\n', position);
         auto line = source.substr(position, end == std::string_view::npos ? source.size() - position
-                                                                         : end - position);
+                                                                          : end - position);
         ++lineNumber;
         if (line.size() > 4096U) {
             return Result<LowPolyMesh>::failure(formatError("OBJ line exceeds 4096 bytes"));
@@ -279,15 +279,15 @@ Result<LowPolyMesh> importWavefrontObj(const std::string_view source,
         if (!line.empty()) {
             const auto separator = line.find_first_of(" \t\r");
             const auto directive = line.substr(0U, separator);
-            const auto fields = words(separator == std::string_view::npos
-                                          ? std::string_view{}
-                                          : line.substr(separator));
+            const auto fields = words(separator == std::string_view::npos ? std::string_view{}
+                                                                          : line.substr(separator));
             if (directive == "v") {
                 MeshPosition vertex;
                 if (fields.size() != 3U || !parseFloat(fields[0], vertex.x) ||
                     !parseFloat(fields[1], vertex.y) || !parseFloat(fields[2], vertex.z)) {
-                    return Result<LowPolyMesh>::failure(formatError("OBJ vertex must contain finite XYZ values")
-                                                            .addContext("line", std::to_string(lineNumber)));
+                    return Result<LowPolyMesh>::failure(
+                        formatError("OBJ vertex must contain finite XYZ values")
+                            .addContext("line", std::to_string(lineNumber)));
                 }
                 if (sourcePositions.size() >= limits.maximumVertices ||
                     sourcePositions.size() >= std::numeric_limits<std::uint16_t>::max()) {
@@ -297,7 +297,8 @@ Result<LowPolyMesh> importWavefrontObj(const std::string_view source,
                 sourcePositions.push_back(vertex);
             } else if (directive == "vt") {
                 if (fields.empty() || fields.size() > 3U) {
-                    return Result<LowPolyMesh>::failure(formatError("OBJ texture coordinate is invalid"));
+                    return Result<LowPolyMesh>::failure(
+                        formatError("OBJ texture coordinate is invalid"));
                 }
                 MeshTextureCoordinate coordinate;
                 if (!parseFloat(fields[0], coordinate.u) ||
@@ -308,7 +309,8 @@ Result<LowPolyMesh> importWavefrontObj(const std::string_view source,
                 for (std::size_t field = 2U; field < fields.size(); ++field) {
                     float ignored = 0.0F;
                     if (!parseFloat(fields[field], ignored)) {
-                        return Result<LowPolyMesh>::failure(formatError("OBJ texture coordinate is invalid"));
+                        return Result<LowPolyMesh>::failure(
+                            formatError("OBJ texture coordinate is invalid"));
                     }
                 }
                 sourceTextureCoordinates.push_back(coordinate);
@@ -325,15 +327,17 @@ Result<LowPolyMesh> importWavefrontObj(const std::string_view source,
                 ++normalCount;
             } else if (directive == "f") {
                 if (fields.size() < 3U || fields.size() > limits.maximumFaceVertices) {
-                    return Result<LowPolyMesh>::failure(formatError("OBJ face size is outside limits"));
+                    return Result<LowPolyMesh>::failure(
+                        formatError("OBJ face size is outside limits"));
                 }
                 std::vector<FaceReference> references(fields.size());
                 for (auto index = std::size_t{0}; index < fields.size(); ++index) {
                     if (!parseFaceReference(fields[index], sourcePositions.size(),
                                             sourceTextureCoordinates.size(), normalCount,
                                             references[index])) {
-                        return Result<LowPolyMesh>::failure(formatError("OBJ face reference is invalid")
-                                                                .addContext("line", std::to_string(lineNumber)));
+                        return Result<LowPolyMesh>::failure(
+                            formatError("OBJ face reference is invalid")
+                                .addContext("line", std::to_string(lineNumber)));
                     }
                 }
                 for (auto index = std::size_t{1}; index + 1U < references.size(); ++index) {
@@ -344,9 +348,11 @@ Result<LowPolyMesh> importWavefrontObj(const std::string_view source,
                     const auto a = references[0].position;
                     const auto b = references[index].position;
                     const auto c = references[index + 1U].position;
-                    if (!nonDegenerate(sourcePositions[a], sourcePositions[b], sourcePositions[c])) {
-                        return Result<LowPolyMesh>::failure(formatError("OBJ face creates a degenerate triangle")
-                                                                .addContext("line", std::to_string(lineNumber)));
+                    if (!nonDegenerate(sourcePositions[a], sourcePositions[b],
+                                       sourcePositions[c])) {
+                        return Result<LowPolyMesh>::failure(
+                            formatError("OBJ face creates a degenerate triangle")
+                                .addContext("line", std::to_string(lineNumber)));
                     }
                     const std::array triangleReferences{references[0], references[index],
                                                         references[index + 1U]};
@@ -360,9 +366,9 @@ Result<LowPolyMesh> importWavefrontObj(const std::string_view source,
                             if (result.positions.size() >= limits.maximumVertices ||
                                 result.positions.size() >=
                                     std::numeric_limits<std::uint16_t>::max()) {
-                                return Result<LowPolyMesh>::failure(Error(
-                                    ErrorCode::CapacityExceeded,
-                                    "OBJ position/UV pairs exceed the vertex limit"));
+                                return Result<LowPolyMesh>::failure(
+                                    Error(ErrorCode::CapacityExceeded,
+                                          "OBJ position/UV pairs exceed the vertex limit"));
                             }
                             const auto outputIndex =
                                 static_cast<std::uint16_t>(result.positions.size());
@@ -380,9 +386,10 @@ Result<LowPolyMesh> importWavefrontObj(const std::string_view source,
                 }
             } else if (directive != "o" && directive != "g" && directive != "s" &&
                        directive != "usemtl" && directive != "mtllib") {
-                return Result<LowPolyMesh>::failure(formatError("OBJ directive is unsupported")
-                                                        .addContext("directive", std::string(directive))
-                                                        .addContext("line", std::to_string(lineNumber)));
+                return Result<LowPolyMesh>::failure(
+                    formatError("OBJ directive is unsupported")
+                        .addContext("directive", std::string(directive))
+                        .addContext("line", std::to_string(lineNumber)));
             }
         }
         if (end == std::string_view::npos) {
@@ -440,8 +447,8 @@ Result<std::vector<std::uint8_t>> encodeLowPolyMesh(const LowPolyMesh& mesh) {
 
 Result<LowPolyMesh> inspectLowPolyMesh(const std::vector<std::uint8_t>& bytes,
                                        const LowPolyMeshLimits& limits) {
-    if (bytes.size() < MeshHeaderSize || bytes[0] != 'F' || bytes[1] != 'G' ||
-        bytes[2] != 'L' || bytes[3] != 'M') {
+    if (bytes.size() < MeshHeaderSize || bytes[0] != 'F' || bytes[1] != 'G' || bytes[2] != 'L' ||
+        bytes[3] != 'M') {
         return Result<LowPolyMesh>::failure(formatError("mesh magic is invalid"));
     }
     const auto version = readU16(bytes, 4U);
@@ -456,15 +463,14 @@ Result<LowPolyMesh> inspectLowPolyMesh(const std::vector<std::uint8_t>& bytes,
     const bool hasTextureCoordinates = version == 2U && (flags & 1U) != 0U;
     const auto vertexCount = readU32(bytes, 8U);
     const auto indexCount = readU32(bytes, 12U);
-    const auto expectedSize = static_cast<std::uint64_t>(MeshHeaderSize) +
-                              static_cast<std::uint64_t>(vertexCount) * 12U +
-                              (hasTextureCoordinates
-                                   ? static_cast<std::uint64_t>(vertexCount) * 8U
-                                   : 0U) +
-                              static_cast<std::uint64_t>(indexCount) * 2U;
+    const auto expectedSize =
+        static_cast<std::uint64_t>(MeshHeaderSize) + static_cast<std::uint64_t>(vertexCount) * 12U +
+        (hasTextureCoordinates ? static_cast<std::uint64_t>(vertexCount) * 8U : 0U) +
+        static_cast<std::uint64_t>(indexCount) * 2U;
     if (expectedSize != bytes.size() || vertexCount > limits.maximumVertices ||
         indexCount / 3U > limits.maximumTriangles) {
-        return Result<LowPolyMesh>::failure(formatError("mesh length or declared counts are invalid"));
+        return Result<LowPolyMesh>::failure(
+            formatError("mesh length or declared counts are invalid"));
     }
     LowPolyMesh result;
     result.boundsMinimum = {readFloat(bytes, 16U), readFloat(bytes, 20U), readFloat(bytes, 24U)};
@@ -472,8 +478,8 @@ Result<LowPolyMesh> inspectLowPolyMesh(const std::vector<std::uint8_t>& bytes,
     result.positions.reserve(vertexCount);
     auto offset = MeshHeaderSize;
     for (std::uint32_t index = 0; index < vertexCount; ++index) {
-        result.positions.push_back(
-            {readFloat(bytes, offset), readFloat(bytes, offset + 4U), readFloat(bytes, offset + 8U)});
+        result.positions.push_back({readFloat(bytes, offset), readFloat(bytes, offset + 4U),
+                                    readFloat(bytes, offset + 8U)});
         offset += 12U;
     }
     if (hasTextureCoordinates) {
@@ -495,13 +501,21 @@ Result<LowPolyMesh> inspectLowPolyMesh(const std::vector<std::uint8_t>& bytes,
     return Result<LowPolyMesh>::success(std::move(result));
 }
 
-std::string_view WavefrontObjImporter::id() const noexcept { return "fabgl.mesh.obj"; }
-std::uint32_t WavefrontObjImporter::version() const noexcept { return 2U; }
-AssetKind WavefrontObjImporter::kind() const noexcept { return AssetKind::LowPolyMesh; }
-std::vector<std::string> WavefrontObjImporter::extensions() const { return {"obj"}; }
+std::string_view WavefrontObjImporter::id() const noexcept {
+    return "fabgl.mesh.obj";
+}
+std::uint32_t WavefrontObjImporter::version() const noexcept {
+    return 2U;
+}
+AssetKind WavefrontObjImporter::kind() const noexcept {
+    return AssetKind::LowPolyMesh;
+}
+std::vector<std::string> WavefrontObjImporter::extensions() const {
+    return {"obj"};
+}
 Result<ImportedAsset> WavefrontObjImporter::import(const AssetImportRequest& request) const {
-    const auto source = std::string_view(
-        reinterpret_cast<const char*>(request.sourceBytes.data()), request.sourceBytes.size());
+    const auto source = std::string_view(reinterpret_cast<const char*>(request.sourceBytes.data()),
+                                         request.sourceBytes.size());
     auto mesh = importWavefrontObj(source);
     if (!mesh) {
         return Result<ImportedAsset>::failure(mesh.error());
@@ -513,10 +527,10 @@ Result<ImportedAsset> WavefrontObjImporter::import(const AssetImportRequest& req
     ImportedAsset output;
     output.payload = std::move(encoded.value());
     output.flashBytes = output.payload.size();
-    output.internalRamBytes = mesh.value().positions.size() * sizeof(MeshPosition) +
-                              mesh.value().textureCoordinates.size() *
-                                  sizeof(MeshTextureCoordinate) +
-                              mesh.value().indices.size() * sizeof(std::uint16_t);
+    output.internalRamBytes =
+        mesh.value().positions.size() * sizeof(MeshPosition) +
+        mesh.value().textureCoordinates.size() * sizeof(MeshTextureCoordinate) +
+        mesh.value().indices.size() * sizeof(std::uint16_t);
     output.estimatedDecodeMicros = static_cast<std::uint32_t>(mesh.value().indices.size() / 3U);
     return Result<ImportedAsset>::success(std::move(output));
 }

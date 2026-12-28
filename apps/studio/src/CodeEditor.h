@@ -111,6 +111,7 @@ class CodeEditorWidget final : public QWidget {
 
   public:
     explicit CodeEditorWidget(QWidget* parent = nullptr);
+    ~CodeEditorWidget() override;
 
     void openFile(const QString& filePath, int line = 0);
     void setProjectRoot(const QString& projectRoot);

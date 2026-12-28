@@ -12,8 +12,8 @@ namespace {
 }
 
 [[nodiscard]] bool finite(Rect value) noexcept {
-    return std::isfinite(value.x) && std::isfinite(value.y) &&
-           std::isfinite(value.width) && std::isfinite(value.height);
+    return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.width) &&
+           std::isfinite(value.height);
 }
 
 [[nodiscard]] bool keyboardFocusable(UIWidgetType type) noexcept {
@@ -152,12 +152,12 @@ Result<void> RuntimeUI::layoutAnchoredSubtree(UIElementId id, Rect parentRect) {
     if (element == nullptr)
         return Result<void>::failure(Error(ErrorCode::InvalidState, "UI child is missing"));
     const auto& properties = element->properties;
-    const auto left = parentRect.x + parentRect.width * properties.anchors.minimum.x +
-                      properties.minimumOffset.x;
+    const auto left =
+        parentRect.x + parentRect.width * properties.anchors.minimum.x + properties.minimumOffset.x;
     const auto top = parentRect.y + parentRect.height * properties.anchors.minimum.y +
                      properties.minimumOffset.y;
-    const auto right = parentRect.x + parentRect.width * properties.anchors.maximum.x +
-                       properties.maximumOffset.x;
+    const auto right =
+        parentRect.x + parentRect.width * properties.anchors.maximum.x + properties.maximumOffset.x;
     const auto bottom = parentRect.y + parentRect.height * properties.anchors.maximum.y +
                         properties.maximumOffset.y;
     if (right < left || bottom < top)
@@ -271,7 +271,8 @@ std::optional<UIElementId> RuntimeUI::hitTest(Vec2 physicalPosition) const noexc
     for (auto iterator = widgets_.rbegin(); iterator != widgets_.rend(); ++iterator) {
         const auto id = iterator->first;
         const auto* element = model_.find(id);
-        if (element != nullptr && effectivelyInteractive(id) && element->computedRect.contains(logical))
+        if (element != nullptr && effectivelyInteractive(id) &&
+            element->computedRect.contains(logical))
             return id;
     }
     return std::nullopt;
@@ -309,10 +310,10 @@ Result<void> RuntimeUI::updateSliderFromPointer(UIElementId id, Vec2 logicalPosi
     if (target == nullptr || element == nullptr || target->type != UIWidgetType::Slider)
         return Result<void>::failure(Error(ErrorCode::TypeMismatch, "UI target is not a slider"));
     const auto width = element->computedRect.width;
-    const auto normalized = width <= 0.0F
-                                ? 0.0F
-                                : std::clamp((logicalPosition.x - element->computedRect.x) / width,
-                                             0.0F, 1.0F);
+    const auto normalized =
+        width <= 0.0F
+            ? 0.0F
+            : std::clamp((logicalPosition.x - element->computedRect.x) / width, 0.0F, 1.0F);
     const auto raw = target->minimum + (target->maximum - target->minimum) * normalized;
     const auto steps = std::round((raw - target->minimum) / target->step);
     return setValue(id, target->minimum + steps * target->step, true);
@@ -333,21 +334,21 @@ Result<void> RuntimeUI::pointerDown(Vec2 physicalPosition) {
 
     auto* target = widget(*pressed_);
     if (target != nullptr && target->type == UIWidgetType::Slider) {
-        return updateSliderFromPointer(
-            *pressed_, {physicalPosition.x / scale_, physicalPosition.y / scale_});
+        return updateSliderFromPointer(*pressed_,
+                                       {physicalPosition.x / scale_, physicalPosition.y / scale_});
     }
     if (target != nullptr && target->type == UIWidgetType::List && !target->items.empty()) {
         const auto* element = model_.find(*pressed_);
         const auto localY = physicalPosition.y / scale_ - element->computedRect.y;
-        const auto itemHeight = element->computedRect.height /
-                                static_cast<float>(target->items.size());
-        const auto rawIndex = itemHeight <= 0.0F ? std::size_t{0}
-                                                : static_cast<std::size_t>(localY / itemHeight);
+        const auto itemHeight =
+            element->computedRect.height / static_cast<float>(target->items.size());
+        const auto rawIndex =
+            itemHeight <= 0.0F ? std::size_t{0} : static_cast<std::size_t>(localY / itemHeight);
         const auto selected = std::min(rawIndex, target->items.size() - 1U);
         if (!target->selectedItem || *target->selectedItem != selected) {
             target->selectedItem = selected;
-            pushEvent(UIEventType::SelectionChanged, *pressed_,
-                      static_cast<float>(selected), selected);
+            pushEvent(UIEventType::SelectionChanged, *pressed_, static_cast<float>(selected),
+                      selected);
         }
     }
     return Result<void>::success();
@@ -356,7 +357,8 @@ Result<void> RuntimeUI::pointerDown(Vec2 physicalPosition) {
 Result<void> RuntimeUI::activate(UIElementId id, UIKey key) {
     auto* target = widget(id);
     if (target == nullptr || !effectivelyInteractive(id))
-        return Result<void>::failure(Error(ErrorCode::InvalidState, "UI widget is not interactive"));
+        return Result<void>::failure(
+            Error(ErrorCode::InvalidState, "UI widget is not interactive"));
     if (target->type == UIWidgetType::Button) {
         if (key == UIKey::Enter || key == UIKey::Space)
             pushEvent(UIEventType::Clicked, id);
@@ -414,8 +416,8 @@ Result<void> RuntimeUI::pointerUp(Vec2 physicalPosition) {
         return Result<void>::success();
     const auto* target = widget(*wasPressed);
     if (target != nullptr && target->type == UIWidgetType::Slider)
-        return updateSliderFromPointer(
-            *wasPressed, {physicalPosition.x / scale_, physicalPosition.y / scale_});
+        return updateSliderFromPointer(*wasPressed,
+                                       {physicalPosition.x / scale_, physicalPosition.y / scale_});
     return activate(*wasPressed, UIKey::Space);
 }
 

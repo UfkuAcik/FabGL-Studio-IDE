@@ -29,13 +29,11 @@ class RecoveryManager final {
     bool endSession(QString& errorMessage);
     [[nodiscard]] bool previousSessionWasUnclean() const noexcept;
 
-    [[nodiscard]] bool writeAutosave(const QString& projectPath,
-                                     const QString& sceneRelativePath,
+    [[nodiscard]] bool writeAutosave(const QString& projectPath, const QString& sceneRelativePath,
                                      const QByteArray& projectData, const QByteArray& sceneData,
                                      QString& errorMessage);
     [[nodiscard]] QVector<RecoveryEntry> entries() const;
-    [[nodiscard]] bool restore(const RecoveryEntry& entry,
-                               const QString& destinationProjectPath,
+    [[nodiscard]] bool restore(const RecoveryEntry& entry, const QString& destinationProjectPath,
                                QString& errorMessage) const;
     [[nodiscard]] bool discard(const RecoveryEntry& entry, QString& errorMessage) const;
     [[nodiscard]] bool discardProject(const QString& projectPath, QString& errorMessage) const;

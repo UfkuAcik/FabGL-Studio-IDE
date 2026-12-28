@@ -2706,8 +2706,7 @@ void StudioSmokeTests::extensionCustomWindowOpenRefreshHideUnloadAndFailClosed()
         QDir(temporaryDirectory.path()).filePath(QStringLiteral("CustomWindowPkg"));
     const QString moduleFileName = QFileInfo(modulePath).fileName();
     QVERIFY(QDir().mkpath(QDir(packageDir).filePath(QStringLiteral("bin"))));
-    const QString stagedModule =
-        QDir(packageDir).filePath(QStringLiteral("bin/") + moduleFileName);
+    const QString stagedModule = QDir(packageDir).filePath(QStringLiteral("bin/") + moduleFileName);
     QVERIFY(QFile::copy(modulePath, stagedModule));
     const QByteArray manifest =
         QByteArrayLiteral("schema=2\nid=test.custom-window\ndisplayName=Custom Window Test\n"
@@ -2718,8 +2717,8 @@ void StudioSmokeTests::extensionCustomWindowOpenRefreshHideUnloadAndFailClosed()
 
     fabgl::project::LocalPackageInstallOptions installOptions;
     installOptions.allowExecutable = true;
-    auto installed = fabgl::project::installLocalPackage(
-        projectPath.toStdString(), packageDir.toStdString(), installOptions);
+    auto installed = fabgl::project::installLocalPackage(projectPath.toStdString(),
+                                                         packageDir.toStdString(), installOptions);
     QVERIFY2(installed.hasValue(), installed.hasValue() ? "" : installed.error().message().c_str());
 
     const QString tracePath =

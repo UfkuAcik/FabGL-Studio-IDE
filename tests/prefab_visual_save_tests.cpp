@@ -275,10 +275,9 @@ FGL_TEST(save_system_round_trips_canonical_typed_gameplay_state) {
     FGL_CHECK(std::get<bool>(decoded.value().primitives.at("completed")));
     FGL_CHECK(std::get<std::int64_t>(decoded.value().primitives.at("lives")) == 3);
     FGL_CHECK(std::get<std::string>(decoded.value().primitives.at("chapter")) == "citadel");
-    FGL_CHECK_NEAR(std::get<Vec2>(decoded.value().player.at("position2d")).x, 12.5F,
-                   0.0001F);
-    FGL_CHECK(std::get<std::int64_t>(
-                  decoded.value().entities.at("enemy.guard.01").at("health")) == 75);
+    FGL_CHECK_NEAR(std::get<Vec2>(decoded.value().player.at("position2d")).x, 12.5F, 0.0001F);
+    FGL_CHECK(std::get<std::int64_t>(decoded.value().entities.at("enemy.guard.01").at("health")) ==
+              75);
 
     auto storage = std::make_shared<MemorySaveStorage>();
     SaveSystem versionOne(storage, 1U);

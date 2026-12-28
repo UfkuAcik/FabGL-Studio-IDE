@@ -160,7 +160,8 @@ void visualScriptResolvesFromManifest() {
     action.componentReference =
         fabgl::ComponentTypeGuid::fromStableName("fabgl.component.Health.v1");
     take(graph.addNode(std::move(action)), "add visual component action");
-    auto returnedValue = visualNode(fabgl::VisualBuiltinNodeType::NumberConstant, 4U, "Return value");
+    auto returnedValue =
+        visualNode(fabgl::VisualBuiltinNodeType::NumberConstant, 4U, "Return value");
     returnedValue.numberValue = 1.0;
     take(graph.addNode(std::move(returnedValue)), "add visual return constant");
     take(graph.addNode(visualNode(fabgl::VisualBuiltinNodeType::FlowReturn, 5U, "Return")),
@@ -182,8 +183,8 @@ void visualScriptResolvesFromManifest() {
                        "create visual component");
     take(visual->set("graph", fabgl::PropertyValue(graphGuid)), "assign visual graph");
     take(entity->addComponent(std::move(visual)), "attach visual component");
-    auto health = take(fabgl::createBuiltinDataComponent(registry, "Health"),
-                       "create health component");
+    auto health =
+        take(fabgl::createBuiltinDataComponent(registry, "Health"), "create health component");
     auto* healthData = health.get();
     take(entity->addComponent(std::move(health)), "attach health component");
 
@@ -200,8 +201,7 @@ void visualScriptResolvesFromManifest() {
             "Studio Play did not initialize VisualScriptComponent");
     require(std::get<std::int64_t>(healthData->get("current").value()) == 42,
             "Studio Play visual host did not mutate a reflected component");
-    require(session->stats().visualHostCalls == 1U &&
-                session->stats().visualHostFailures == 0U,
+    require(session->stats().visualHostCalls == 1U && session->stats().visualHostFailures == 0U,
             "Studio Play did not route typed bytecode through the production visual host");
     take(session->tick(1.0 / 60.0), "advance visual Studio Play session");
     require(session->runtime().visualVariable(owner, "runtime.delta_seconds").has_value(),

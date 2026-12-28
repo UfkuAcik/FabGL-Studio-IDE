@@ -79,13 +79,11 @@ MaterialValidationReport validateMaterial(const Material& material, RendererBack
                      "This renderer falls back to nearest sampling for its constrained hot path.");
         }
     }
-    if (material.colorMode == MaterialColorMode::Vertex &&
-        renderer != RendererBackend::LowPoly) {
+    if (material.colorMode == MaterialColorMode::Vertex && renderer != RendererBackend::LowPoly) {
         addIssue(report, MaterialIssueSeverity::Error, "color.vertex-unsupported",
                  "Vertex colors are only supported by the low-poly renderer.");
     }
-    if (material.lighting == MaterialLightingMode::Vertex &&
-        renderer != RendererBackend::LowPoly) {
+    if (material.lighting == MaterialLightingMode::Vertex && renderer != RendererBackend::LowPoly) {
         addIssue(report, MaterialIssueSeverity::Error, "lighting.vertex-unsupported",
                  "Vertex lighting is only supported by the low-poly renderer.");
     }
@@ -103,7 +101,8 @@ MaterialValidationReport validateMaterial(const Material& material, RendererBack
     }
     if (material.blend != MaterialBlendMode::Opaque && renderer == RendererBackend::LowPoly) {
         addIssue(report, MaterialIssueSeverity::Warning, "blend.lowpoly-ordering",
-                 "Low-poly transparency is triangle-sorted and may show intersecting-surface artifacts.");
+                 "Low-poly transparency is triangle-sorted and may show intersecting-surface "
+                 "artifacts.");
     }
     return report;
 }
@@ -113,7 +112,8 @@ MaterialCostEstimate estimateMaterialCost(const Material& material,
     MaterialCostEstimate estimate;
     const auto pixelCount = saturatingMultiply(static_cast<std::size_t>(context.textureWidth),
                                                static_cast<std::size_t>(context.textureHeight));
-    const auto sourceBytes = context.indexedTexture ? 1U : std::max<std::uint8_t>(1U, context.sourceBytesPerPixel);
+    const auto sourceBytes =
+        context.indexedTexture ? 1U : std::max<std::uint8_t>(1U, context.sourceBytesPerPixel);
     const auto textureBytes = saturatingMultiply(pixelCount, sourceBytes);
     const auto embeddedPaletteBytes = saturatingMultiply(material.palette.size(), sizeof(Color));
 

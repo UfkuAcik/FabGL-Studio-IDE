@@ -49,8 +49,8 @@ FGL_TEST(scene_save_state_round_trips_hierarchy_player_and_reflected_runtime_val
 
     SaveDocument document;
     document.primitives.emplace("chapter", std::int64_t{3});
-    FGL_CHECK(SceneSaveState::captureInto(
-        scene, document, SceneSaveCaptureOptions{playerId, false}));
+    FGL_CHECK(
+        SceneSaveState::captureInto(scene, document, SceneSaveCaptureOptions{playerId, false}));
     FGL_CHECK(std::get<std::int64_t>(document.primitives.at("chapter")) == 3);
     FGL_CHECK(document.entities.size() == 2U);
     FGL_CHECK(std::get<std::string>(document.player.at("$entity")) == playerId.toString());
@@ -97,8 +97,7 @@ FGL_TEST(scene_save_state_validates_identity_missing_targets_and_player_override
     auto* health = addBuiltin(*player.value(), registry, "Health");
     FGL_CHECK(health->set("current", PropertyValue(std::int64_t{50})));
 
-    auto captured = SceneSaveState::capture(
-        scene, SceneSaveCaptureOptions{playerId, false});
+    auto captured = SceneSaveState::capture(scene, SceneSaveCaptureOptions{playerId, false});
     FGL_CHECK(captured);
     captured.value().player[propertyKey(*health, "current")] = std::int64_t{77};
     FGL_CHECK(health->set("current", PropertyValue(std::int64_t{1})));
@@ -106,8 +105,7 @@ FGL_TEST(scene_save_state_validates_identity_missing_targets_and_player_override
     FGL_CHECK(std::get<std::int64_t>(health->get("current").value()) == 77);
 
     auto wrongScene = captured.value();
-    wrongScene.scene["$scene_id"] =
-        SceneGuid::fromStableName("save.scene.other").toString();
+    wrongScene.scene["$scene_id"] = SceneGuid::fromStableName("save.scene.other").toString();
     auto mismatch = SceneSaveState::restore(scene, wrongScene);
     FGL_CHECK(!mismatch && mismatch.error().code() == ErrorCode::InvalidState);
 
@@ -139,7 +137,6 @@ FGL_TEST(scene_save_state_can_reject_unrepresentable_runtime_properties_explicit
 
     auto permissive = SceneSaveState::capture(scene);
     FGL_CHECK(permissive);
-    auto strict = SceneSaveState::capture(
-        scene, SceneSaveCaptureOptions{std::nullopt, true});
+    auto strict = SceneSaveState::capture(scene, SceneSaveCaptureOptions{std::nullopt, true});
     FGL_CHECK(!strict && strict.error().code() == ErrorCode::TypeMismatch);
 }

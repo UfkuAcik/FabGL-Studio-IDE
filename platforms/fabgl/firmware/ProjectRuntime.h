@@ -392,9 +392,8 @@ struct RuntimeProject final {
     }
 
     [[nodiscard]] std::uint8_t lastPersistenceError() const noexcept {
-        return persistenceErrorCallback == nullptr
-                   ? 0U
-                   : persistenceErrorCallback(persistenceContext);
+        return persistenceErrorCallback == nullptr ? 0U
+                                                   : persistenceErrorCallback(persistenceContext);
     }
 
     [[nodiscard]] const PackedAsset* findAsset(const Guid& guid) const noexcept {
@@ -503,18 +502,15 @@ struct RuntimeProject final {
                     (first.colliderMask & second.colliderLayer) == 0U ||
                     (second.colliderMask & first.colliderLayer) == 0U)
                     continue;
-                const auto firstHalfWidth =
-                    std::fabs(first.colliderWidth * first.scaleX) * 0.5F;
-                const auto firstHalfHeight =
-                    std::fabs(first.colliderHeight * first.scaleY) * 0.5F;
-                const auto secondHalfWidth =
-                    std::fabs(second.colliderWidth * second.scaleX) * 0.5F;
+                const auto firstHalfWidth = std::fabs(first.colliderWidth * first.scaleX) * 0.5F;
+                const auto firstHalfHeight = std::fabs(first.colliderHeight * first.scaleY) * 0.5F;
+                const auto secondHalfWidth = std::fabs(second.colliderWidth * second.scaleX) * 0.5F;
                 const auto secondHalfHeight =
                     std::fabs(second.colliderHeight * second.scaleY) * 0.5F;
-                const auto overlapX = firstHalfWidth + secondHalfWidth -
-                                      std::fabs(second.x - first.x);
-                const auto overlapY = firstHalfHeight + secondHalfHeight -
-                                      std::fabs(second.y - first.y);
+                const auto overlapX =
+                    firstHalfWidth + secondHalfWidth - std::fabs(second.x - first.x);
+                const auto overlapY =
+                    firstHalfHeight + secondHalfHeight - std::fabs(second.y - first.y);
                 if (overlapX <= 0.0F || overlapY <= 0.0F || first.colliderTrigger ||
                     second.colliderTrigger)
                     continue;
@@ -2294,8 +2290,7 @@ invalid:
 // Routes tagged external offsets to a bounded SD/file reader while preserving
 // the existing embedded PROGMEM reader contract. External offsets never enter
 // the manifest/scene parser; they are assigned only after both packs validate.
-template <typename EmbeddedReader, typename ExternalReader>
-struct RoutedAssetReader final {
+template <typename EmbeddedReader, typename ExternalReader> struct RoutedAssetReader final {
     const EmbeddedReader& embedded;
     const ExternalReader& external;
 
@@ -2364,16 +2359,16 @@ bool bindExternalAssetPack(const Reader& reader, const std::size_t expectedAsset
         const auto offset = detail::u32(reader, entryOffset + 24U);
         const auto size = detail::u32(reader, entryOffset + 28U);
         const auto checksum = detail::u64(reader, entryOffset + 32U);
-        const bool rangeValid = offset >= dataOffset && offset <= reader.size() &&
-                                size <= reader.size() - offset;
+        const bool rangeValid =
+            offset >= dataOffset && offset <= reader.size() && size <= reader.size() - offset;
         if (guid.isNil() || type != kAssetPayloadType ||
             storage != static_cast<std::uint8_t>(StorageClass::Sd) || !rangeValid ||
             (offset & (alignment - 1U)) != 0U || size < 8U ||
             detail::checksum(reader, offset, size) != checksum ||
-            !detail::startsWith(reader, offset, size, "FGLA") || detail::u16(reader, offset + 4U) != 1U ||
+            !detail::startsWith(reader, offset, size, "FGLA") ||
+            detail::u16(reader, offset + 4U) != 1U ||
             (hasPrevious && std::memcmp(previous.bytes, guid.bytes, 16U) >= 0)) {
-            failure.set(ErrorCode::InvalidPack, entryOffset,
-                        "invalid external asset pack entry");
+            failure.set(ErrorCode::InvalidPack, entryOffset, "invalid external asset pack entry");
             return false;
         }
         previous = guid;

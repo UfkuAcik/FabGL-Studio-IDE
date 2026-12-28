@@ -73,22 +73,26 @@ void absorb(WorkloadResult& result, const std::uint64_t value) noexcept {
 class RepresentativeRendererWorkload final {
   public:
     RepresentativeRendererWorkload()
-        : framebuffer_(Width, Height), renderer2d_(framebuffer_, 128U),
-          raycast_(framebuffer_), racer_(framebuffer_), lowpoly_(framebuffer_),
-          sprite_(fabgl::rendering::makeCheckerSprite(
-              8, 8, {244U, 196U, 64U, 255U}, {52U, 122U, 214U, 220U})),
+        : framebuffer_(Width, Height), renderer2d_(framebuffer_, 128U), raycast_(framebuffer_),
+          racer_(framebuffer_), lowpoly_(framebuffer_),
+          sprite_(fabgl::rendering::makeCheckerSprite(8, 8, {244U, 196U, 64U, 255U},
+                                                      {52U, 122U, 214U, 220U})),
           rayMap_(fabgl::rendering::makeDemoRaycastMap()),
           track_(fabgl::rendering::makeDemoTrack()), mesh_(fabgl::rendering::makeDemoCube()) {
         configureTilemap();
         configureRaycast();
-        rayBillboards_ = {{{4.5F, 3.5F}, {230U, 70U, 65U, 255U}, 0.28F, &rayTexture_,
+        rayBillboards_ = {{{4.5F, 3.5F},
+                           {230U, 70U, 65U, 255U},
+                           0.28F,
+                           &rayTexture_,
                            fabgl::rendering::Billboard::Kind::Enemy},
-                          {{7.5F, 4.5F}, {70U, 220U, 100U, 230U}, 0.22F, &rayTexture_,
+                          {{7.5F, 4.5F},
+                           {70U, 220U, 100U, 230U},
+                           0.22F,
+                           &rayTexture_,
                            fabgl::rendering::Billboard::Kind::Item}};
-        lowpolyBillboards_ = {{{-1.6F, 0.0F, 1.0F}, {0.45F, 0.9F},
-                               {70U, 220U, 110U, 220U}},
-                              {{1.6F, 0.0F, 1.5F}, {0.45F, 0.9F},
-                               {220U, 90U, 75U, 220U}}};
+        lowpolyBillboards_ = {{{-1.6F, 0.0F, 1.0F}, {0.45F, 0.9F}, {70U, 220U, 110U, 220U}},
+                              {{1.6F, 0.0F, 1.5F}, {0.45F, 0.9F}, {220U, 90U, 75U, 220U}}};
     }
 
     [[nodiscard]] WorkloadResult run(const std::size_t frames) {
@@ -136,10 +140,9 @@ class RepresentativeRendererWorkload final {
         tilemap_.tileSize = 8;
         tilemap_.chunkSize = 8;
         tilemap_.tiles = {
-            fabgl::rendering::makeCheckerSprite(
-                8, 8, {35U, 52U, 76U, 255U}, {42U, 65U, 92U, 255U}),
-            fabgl::rendering::makeCheckerSprite(
-                8, 8, {56U, 122U, 70U, 230U}, {75U, 150U, 86U, 230U})};
+            fabgl::rendering::makeCheckerSprite(8, 8, {35U, 52U, 76U, 255U}, {42U, 65U, 92U, 255U}),
+            fabgl::rendering::makeCheckerSprite(8, 8, {56U, 122U, 70U, 230U},
+                                                {75U, 150U, 86U, 230U})};
         const auto cellCount = static_cast<std::size_t>(tilemap_.width * tilemap_.height);
         fabgl::rendering::TilemapLayer ground;
         ground.cells.resize(cellCount);
@@ -182,18 +185,17 @@ class RepresentativeRendererWorkload final {
             command.command.sprite = &sprite_;
             command.command.x = static_cast<int>((index * 29U + frame * 3U) % 176U) - 8;
             command.command.y = static_cast<int>((index * 17U + frame * 2U) % 98U) - 4;
-            command.command.rotationDegrees =
-                static_cast<float>((index * 11U + frame * 5U) % 360U);
+            command.command.rotationDegrees = static_cast<float>((index * 11U + frame * 5U) % 360U);
             command.sortingLayer = static_cast<int>(index % 4U);
             command.zOrder = static_cast<int>(index);
-            command.parallax = index % 3U == 0U ? fabgl::Vec2{0.5F, 0.75F}
-                                                : fabgl::Vec2{1.0F, 1.0F};
+            command.parallax =
+                index % 3U == 0U ? fabgl::Vec2{0.5F, 0.75F} : fabgl::Vec2{1.0F, 1.0F};
             command.uiOverlay = index >= 30U;
             const auto accepted = renderer2d_.submit(command);
             result.operations += accepted ? 1U : 0U;
         }
-        renderer2d_.flush(
-            camera, {0.0F, 0.0F, static_cast<float>(Width), static_cast<float>(Height)});
+        renderer2d_.flush(camera,
+                          {0.0F, 0.0F, static_cast<float>(Width), static_cast<float>(Height)});
         result.operations += static_cast<std::uint64_t>(tileStats.tiles) +
                              static_cast<std::uint64_t>(tileStats.culledTiles);
         result.draws += renderer2d_.drawCalls();
@@ -210,8 +212,8 @@ class RepresentativeRendererWorkload final {
                              static_cast<std::uint64_t>(stats.ddaSteps) +
                              static_cast<std::uint64_t>(stats.floorCeilingPixels) +
                              static_cast<std::uint64_t>(stats.transparentSpritePixels);
-        result.draws += static_cast<std::uint64_t>(stats.rays) +
-                        static_cast<std::uint64_t>(stats.billboards);
+        result.draws +=
+            static_cast<std::uint64_t>(stats.rays) + static_cast<std::uint64_t>(stats.billboards);
         absorb(result, framebuffer_.checksum());
     }
 

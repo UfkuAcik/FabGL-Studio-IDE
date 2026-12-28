@@ -53,8 +53,7 @@ class LineReader final {
             const auto first = line.find_first_not_of(" \t");
             if (first != std::string::npos && line[first] != '#') {
                 return Result<void>::failure(
-                    Error(ErrorCode::InvalidFormat,
-                          "unexpected data after visual graph terminator")
+                    Error(ErrorCode::InvalidFormat, "unexpected data after visual graph terminator")
                         .addContext("line", std::to_string(lineNumber_)));
             }
         }
@@ -174,8 +173,7 @@ Result<std::string> parseQuoted(LineReader& reader, const char* expectedKey,
     stream.imbue(std::locale::classic());
     std::string key;
     std::string encoded;
-    if (!(stream >> key >> std::quoted(encoded)) || key != expectedKey ||
-        !streamFinished(stream)) {
+    if (!(stream >> key >> std::quoted(encoded)) || key != expectedKey || !streamFinished(stream)) {
         return Result<std::string>::failure(
             parseError(reader, std::string("expected '") + expectedKey + " \"text\"'"));
     }
@@ -256,8 +254,8 @@ Result<VisualNodeLayout> parseLayout(LineReader& reader) {
     VisualNodeLayout layout;
     if (!(stream >> key >> layout.x >> layout.y >> layout.width >> layout.height) ||
         key != "layout" || !streamFinished(stream) || !std::isfinite(layout.x) ||
-        !std::isfinite(layout.y) || !std::isfinite(layout.width) ||
-        !std::isfinite(layout.height) || layout.width <= 0.0F || layout.height <= 0.0F) {
+        !std::isfinite(layout.y) || !std::isfinite(layout.width) || !std::isfinite(layout.height) ||
+        layout.width <= 0.0F || layout.height <= 0.0F) {
         return Result<VisualNodeLayout>::failure(
             parseError(reader, "layout must contain four finite values and a positive size"));
     }
@@ -273,8 +271,7 @@ Result<void> expectLiteral(LineReader& reader, const char* literal) {
     if (!line)
         return Result<void>::failure(line.error());
     if (line.value() != literal) {
-        return Result<void>::failure(
-            parseError(reader, std::string("expected '") + literal + "'"));
+        return Result<void>::failure(parseError(reader, std::string("expected '") + literal + "'"));
     }
     return Result<void>::success();
 }
@@ -397,8 +394,8 @@ Result<VisualEdge> parseEdge(LineReader& reader) {
     std::string targetPin;
     if (!(stream >> key >> sourceNode >> sourcePin >> targetNode >> targetPin) || key != "edge" ||
         !streamFinished(stream)) {
-        return Result<VisualEdge>::failure(
-            parseError(reader, "expected 'edge <source-node> <source-pin> <target-node> <target-pin>'"));
+        return Result<VisualEdge>::failure(parseError(
+            reader, "expected 'edge <source-node> <source-pin> <target-node> <target-pin>'"));
     }
     const auto parsedSourceNode = parseInteger<std::uint32_t>(sourceNode);
     const auto parsedSourcePin = parseInteger<std::uint32_t>(sourcePin);
@@ -431,9 +428,8 @@ bool validLimits(const VisualGraphFormatLimits& limits) noexcept {
 }
 
 bool finiteLayout(const VisualNodeLayout& layout) noexcept {
-    return std::isfinite(layout.x) && std::isfinite(layout.y) &&
-           std::isfinite(layout.width) && std::isfinite(layout.height) &&
-           layout.width > 0.0F && layout.height > 0.0F;
+    return std::isfinite(layout.x) && std::isfinite(layout.y) && std::isfinite(layout.width) &&
+           std::isfinite(layout.height) && layout.width > 0.0F && layout.height > 0.0F;
 }
 
 bool validOptionalGuid(const std::optional<AssetGuid>& value) noexcept {
@@ -485,8 +481,9 @@ Result<void> validateForFormat(const VisualGraph& graph, const VisualNodeRegistr
             !finiteLayout(node.layout) || !stringFits(node.name, limits) ||
             !stringFits(node.variableName, limits) || !stringFits(node.callbackName, limits) ||
             !stringFits(node.callbackPayload, limits) ||
-            !stringFits(definition->stableName, limits) || !validOptionalGuid(node.assetReference) ||
-            !validOptionalGuid(node.entityReference) || !validOptionalGuid(node.componentReference)) {
+            !stringFits(definition->stableName, limits) ||
+            !validOptionalGuid(node.assetReference) || !validOptionalGuid(node.entityReference) ||
+            !validOptionalGuid(node.componentReference)) {
             return Result<void>::failure(
                 Error(ErrorCode::InvalidFormat, "visual node cannot be represented in v1")
                     .addContext("node", std::to_string(node.id)));
@@ -521,9 +518,8 @@ void writeQuoted(std::ostringstream& stream, const char* key, const std::string_
 void writeLayout(std::ostringstream& stream, const VisualNodeLayout& layout) {
     const auto oldPrecision = stream.precision();
     stream << std::setprecision(std::numeric_limits<float>::max_digits10) << "layout "
-           << (layout.x == 0.0F ? 0.0F : layout.x) << ' '
-           << (layout.y == 0.0F ? 0.0F : layout.y) << ' ' << layout.width << ' ' << layout.height
-           << '\n';
+           << (layout.x == 0.0F ? 0.0F : layout.x) << ' ' << (layout.y == 0.0F ? 0.0F : layout.y)
+           << ' ' << layout.width << ' ' << layout.height << '\n';
     stream.precision(oldPrecision);
 }
 
@@ -566,9 +562,8 @@ Result<std::string> serializeVisualGraph(const VisualGraph& graph,
     comments.reserve(graph.comments().size());
     for (const auto& comment : graph.comments())
         comments.push_back(&comment);
-    std::sort(comments.begin(), comments.end(), [](const auto* lhs, const auto* rhs) {
-        return lhs->id < rhs->id;
-    });
+    std::sort(comments.begin(), comments.end(),
+              [](const auto* lhs, const auto* rhs) { return lhs->id < rhs->id; });
     stream << "comment_count " << comments.size() << '\n';
     for (const auto* comment : comments) {
         stream << "comment_begin\n";
@@ -649,13 +644,11 @@ Result<VisualGraph> deserializeVisualGraph(const std::string_view text,
     std::string versionToken;
     if (!(headerStream >> magic >> versionToken) || magic != "fglvisual" ||
         !streamFinished(headerStream)) {
-        return Result<VisualGraph>::failure(
-            parseError(reader, "expected 'fglvisual <version>'"));
+        return Result<VisualGraph>::failure(parseError(reader, "expected 'fglvisual <version>'"));
     }
     const auto version = parseInteger<std::uint32_t>(versionToken);
     if (!version) {
-        return Result<VisualGraph>::failure(
-            parseError(reader, "visual graph version is invalid"));
+        return Result<VisualGraph>::failure(parseError(reader, "visual graph version is invalid"));
     }
     if (*version != VisualGraphFormatVersion) {
         return Result<VisualGraph>::failure(
@@ -805,15 +798,14 @@ Result<VisualGraph> deserializeVisualGraph(const std::string_view text,
             const auto& expected = definition->pins[pinIndex];
             if (actual.id != expected.id || actual.name != expected.name ||
                 actual.type != expected.type || actual.direction != expected.direction) {
-                return Result<VisualGraph>::failure(
-                    parseError(reader, "visual node pin schema does not match its registered type"));
+                return Result<VisualGraph>::failure(parseError(
+                    reader, "visual node pin schema does not match its registered type"));
             }
         }
         auto added = graph.addNode(std::move(node));
         if (!added) {
-            return Result<VisualGraph>::failure(
-                parseError(reader, "visual node record is invalid")
-                    .addContext("reason", added.error().message()));
+            return Result<VisualGraph>::failure(parseError(reader, "visual node record is invalid")
+                                                    .addContext("reason", added.error().message()));
         }
     }
 
@@ -826,9 +818,8 @@ Result<VisualGraph> deserializeVisualGraph(const std::string_view text,
             return Result<VisualGraph>::failure(edge.error());
         auto added = graph.addEdge(edge.value());
         if (!added) {
-            return Result<VisualGraph>::failure(
-                parseError(reader, "visual edge record is invalid")
-                    .addContext("reason", added.error().message()));
+            return Result<VisualGraph>::failure(parseError(reader, "visual edge record is invalid")
+                                                    .addContext("reason", added.error().message()));
         }
     }
     auto terminator = expectLiteral(reader, "graph_end");

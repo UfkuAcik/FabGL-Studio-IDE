@@ -79,15 +79,50 @@ performanceBudgetPreset(const PerformanceTarget target,
                         const PerformanceBudgetProfile profile) noexcept {
     if (target == PerformanceTarget::Pc) {
         if (profile == PerformanceBudgetProfile::Safe) {
-            return {12.0,  1.0,  1.75, 1.25, 1.0, 0.75, 4.0, 0.5, 0.5,
-                    1024U, 4096U, 256U, 4096U, 20000U, 512U, 2048U, 32U,
-                    128U * 1024U * 1024U, 256U * 1024U * 1024U, 0U,
-                    512U * 1024U * 1024U, 2ULL * 1024ULL * 1024ULL * 1024ULL};
+            return {12.0,
+                    1.0,
+                    1.75,
+                    1.25,
+                    1.0,
+                    0.75,
+                    4.0,
+                    0.5,
+                    0.5,
+                    1024U,
+                    4096U,
+                    256U,
+                    4096U,
+                    20000U,
+                    512U,
+                    2048U,
+                    32U,
+                    128U * 1024U * 1024U,
+                    256U * 1024U * 1024U,
+                    0U,
+                    512U * 1024U * 1024U,
+                    2ULL * 1024ULL * 1024ULL * 1024ULL};
         }
         if (profile == PerformanceBudgetProfile::Maximum) {
-            return {33.33, 3.0, 5.0,  4.0, 3.0, 2.5, 12.0, 1.5, 2.0,
-                    8192U, 32768U, 2048U, 32768U, 250000U, 4096U, 32768U, 128U,
-                    1024ULL * 1024ULL * 1024ULL, 2ULL * 1024ULL * 1024ULL * 1024ULL, 0U,
+            return {33.33,
+                    3.0,
+                    5.0,
+                    4.0,
+                    3.0,
+                    2.5,
+                    12.0,
+                    1.5,
+                    2.0,
+                    8192U,
+                    32768U,
+                    2048U,
+                    32768U,
+                    250000U,
+                    4096U,
+                    32768U,
+                    128U,
+                    1024ULL * 1024ULL * 1024ULL,
+                    2ULL * 1024ULL * 1024ULL * 1024ULL,
+                    0U,
                     4ULL * 1024ULL * 1024ULL * 1024ULL,
                     16ULL * 1024ULL * 1024ULL * 1024ULL};
         }
@@ -95,21 +130,75 @@ performanceBudgetPreset(const PerformanceTarget target,
     }
 
     if (profile == PerformanceBudgetProfile::Safe) {
-        return {16.67, 1.0,  2.0,  1.5, 1.0, 0.75, 7.0, 0.5, 0.5,
-                96U,   384U, 32U,  256U, 256U, 64U, 256U, 4U,
-                128U * 1024U, 160U * 1024U, 0U, 2U * 1024U * 1024U,
+        return {16.67,
+                1.0,
+                2.0,
+                1.5,
+                1.0,
+                0.75,
+                7.0,
+                0.5,
+                0.5,
+                96U,
+                384U,
+                32U,
+                256U,
+                256U,
+                64U,
+                256U,
+                4U,
+                128U * 1024U,
+                160U * 1024U,
+                0U,
+                2U * 1024U * 1024U,
                 16U * 1024U * 1024U};
     }
     if (profile == PerformanceBudgetProfile::Maximum) {
-        return {50.0,  4.0,   7.0,   5.0, 4.0, 3.0, 22.0, 1.5, 2.5,
-                768U,  3072U, 192U, 1536U, 2048U, 384U, 2048U, 12U,
-                3U * 1024U * 1024U, 256U * 1024U, 4U * 1024U * 1024U,
-                4U * 1024U * 1024U, 256U * 1024U * 1024U};
+        return {50.0,
+                4.0,
+                7.0,
+                5.0,
+                4.0,
+                3.0,
+                22.0,
+                1.5,
+                2.5,
+                768U,
+                3072U,
+                192U,
+                1536U,
+                2048U,
+                384U,
+                2048U,
+                12U,
+                3U * 1024U * 1024U,
+                256U * 1024U,
+                4U * 1024U * 1024U,
+                4U * 1024U * 1024U,
+                256U * 1024U * 1024U};
     }
-    return {33.33, 2.0,  4.0,  3.0, 2.0, 1.5, 14.0, 1.0, 1.0,
-            256U,  1024U, 96U, 768U, 1024U, 192U, 1024U, 8U,
-            512U * 1024U, 192U * 1024U, 4U * 1024U * 1024U,
-            4U * 1024U * 1024U, 64U * 1024U * 1024U};
+    return {33.33,
+            2.0,
+            4.0,
+            3.0,
+            2.0,
+            1.5,
+            14.0,
+            1.0,
+            1.0,
+            256U,
+            1024U,
+            96U,
+            768U,
+            1024U,
+            192U,
+            1024U,
+            8U,
+            512U * 1024U,
+            192U * 1024U,
+            4U * 1024U * 1024U,
+            4U * 1024U * 1024U,
+            64U * 1024U * 1024U};
 }
 
 struct PerformanceBudgetSettings final {
@@ -130,8 +219,8 @@ struct PerformanceBudgetSettings final {
 [[nodiscard]] constexpr PerformanceBudgetValues
 selectedPerformanceBudget(const PerformanceBudgetSettings& settings,
                           const PerformanceTarget target) noexcept {
-    const auto profile = target == PerformanceTarget::Pc ? settings.pcProfile
-                                                          : settings.esp32Profile;
+    const auto profile =
+        target == PerformanceTarget::Pc ? settings.pcProfile : settings.esp32Profile;
     if (profile == PerformanceBudgetProfile::Custom) {
         return target == PerformanceTarget::Pc ? settings.pcCustom : settings.esp32Custom;
     }
@@ -179,14 +268,14 @@ parsePerformanceBudgetProfile(const std::string_view id,
     const auto validTime = [](const double value) {
         return std::isfinite(value) && value > 0.0 && value <= 10000.0;
     };
-    return validTime(budget.frameTotalMilliseconds) &&
-           validTime(budget.fixedUpdateMilliseconds) && validTime(budget.updateMilliseconds) &&
-           validTime(budget.physicsMilliseconds) && validTime(budget.animationMilliseconds) &&
-           validTime(budget.aiMilliseconds) && validTime(budget.renderMilliseconds) &&
-           validTime(budget.audioMilliseconds) && validTime(budget.assetStreamingMilliseconds) &&
-           budget.entities > 0U && budget.components > 0U && budget.drawCalls > 0U &&
-           budget.sprites > 0U && budget.triangles > 0U && budget.rays > 0U &&
-           budget.particles > 0U && budget.audioVoices > 0U && budget.assetResidentBytes > 0U &&
+    return validTime(budget.frameTotalMilliseconds) && validTime(budget.fixedUpdateMilliseconds) &&
+           validTime(budget.updateMilliseconds) && validTime(budget.physicsMilliseconds) &&
+           validTime(budget.animationMilliseconds) && validTime(budget.aiMilliseconds) &&
+           validTime(budget.renderMilliseconds) && validTime(budget.audioMilliseconds) &&
+           validTime(budget.assetStreamingMilliseconds) && budget.entities > 0U &&
+           budget.components > 0U && budget.drawCalls > 0U && budget.sprites > 0U &&
+           budget.triangles > 0U && budget.rays > 0U && budget.particles > 0U &&
+           budget.audioVoices > 0U && budget.assetResidentBytes > 0U &&
            budget.internalRamBytes > 0U && budget.flashBytes > 0U;
 }
 
@@ -206,7 +295,7 @@ struct PerformanceBudgetDiagnostic final {
 };
 
 [[nodiscard]] constexpr double performanceBudgetLimit(const PerformanceBudgetValues& budget,
-                                                       const PerformanceMetric metric) noexcept {
+                                                      const PerformanceMetric metric) noexcept {
     switch (metric) {
     case PerformanceMetric::FrameTotalMilliseconds:
         return budget.frameTotalMilliseconds;
@@ -314,11 +403,11 @@ evaluatePerformanceBudget(const PerformanceBudgetValues& budget,
         const double limit = performanceBudgetLimit(budget, observation.metric);
         if (limit <= 0.0 || observation.value <= limit)
             continue;
-        diagnostics.push_back(
-            {observation.value > limit * 1.25 ? PerformanceBudgetSeverity::Error
-                                             : PerformanceBudgetSeverity::Warning,
-             observation.metric, observation.value, limit, observation.source,
-             performanceOptimizationRecommendation(observation.metric)});
+        diagnostics.push_back({observation.value > limit * 1.25
+                                   ? PerformanceBudgetSeverity::Error
+                                   : PerformanceBudgetSeverity::Warning,
+                               observation.metric, observation.value, limit, observation.source,
+                               performanceOptimizationRecommendation(observation.metric)});
     }
     return diagnostics;
 }

@@ -38,11 +38,10 @@ void drawSpriteNearest(Framebuffer& framebuffer, const Sprite& sprite, const int
         const auto sourceY = std::clamp(row * sprite.height / height, 0, sprite.height - 1);
         for (auto column = 0; column < width; ++column) {
             const auto sourceX = std::clamp(column * sprite.width / width, 0, sprite.width - 1);
-            const auto color =
-                tintColor(sprite.pixels[static_cast<std::size_t>(sourceY) *
-                                            static_cast<std::size_t>(sprite.width) +
-                                        static_cast<std::size_t>(sourceX)],
-                          tint);
+            const auto color = tintColor(sprite.pixels[static_cast<std::size_t>(sourceY) *
+                                                           static_cast<std::size_t>(sprite.width) +
+                                                       static_cast<std::size_t>(sourceX)],
+                                         tint);
             if (color.a == 255U)
                 framebuffer.setPixel(x + column, y + row, color);
             else if (color.a != 0U)
@@ -191,8 +190,8 @@ RacerStats RacerRenderer::render(const RacerTrackAsset& track, const RacerCamera
                     framebuffer_.blendPixel(
                         column, y + row,
                         tintColor(sprite->pixels[static_cast<std::size_t>(sourceY) *
-                                                       static_cast<std::size_t>(sprite->width) +
-                                                   static_cast<std::size_t>(sourceX)],
+                                                     static_cast<std::size_t>(sprite->width) +
+                                                 static_cast<std::size_t>(sourceX)],
                                   layer.tint));
                 }
             }

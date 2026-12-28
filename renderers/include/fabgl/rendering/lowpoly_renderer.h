@@ -96,11 +96,11 @@ class LowPolyRenderer final {
   public:
     explicit LowPolyRenderer(Framebuffer& framebuffer) : framebuffer_(framebuffer) {}
 
-    [[nodiscard]] LowPolyStats
-    render(const LowPolyMesh& mesh, const Mat4& model, const LowPolyCamera& camera,
-           const LowPolyRenderSettings& settings = {},
-           const std::vector<LowPolyBillboard>& billboards = {},
-           const LowPolyMaterialBinding& material = {}) noexcept;
+    [[nodiscard]] LowPolyStats render(const LowPolyMesh& mesh, const Mat4& model,
+                                      const LowPolyCamera& camera,
+                                      const LowPolyRenderSettings& settings = {},
+                                      const std::vector<LowPolyBillboard>& billboards = {},
+                                      const LowPolyMaterialBinding& material = {}) noexcept;
 
   private:
     Framebuffer& framebuffer_;

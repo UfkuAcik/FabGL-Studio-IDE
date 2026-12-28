@@ -6,8 +6,8 @@
 #include <fabgl/scene/entity.h>
 #include <fabgl/scene/scene.h>
 
-#include <QDragEnterEvent>
 #include <QCursor>
+#include <QDragEnterEvent>
 #include <QElapsedTimer>
 #include <QFileInfo>
 #include <QFocusEvent>
@@ -27,8 +27,7 @@
 namespace fgl::studio {
 namespace {
 
-std::optional<fabgl::Vec3> inverseAffinePoint(const fabgl::Mat4& matrix,
-                                              const fabgl::Vec3 point) {
+std::optional<fabgl::Vec3> inverseAffinePoint(const fabgl::Mat4& matrix, const fabgl::Vec3 point) {
     const float a = matrix.at(0U, 0U);
     const float b = matrix.at(0U, 1U);
     const float c = matrix.at(0U, 2U);
@@ -38,25 +37,22 @@ std::optional<fabgl::Vec3> inverseAffinePoint(const fabgl::Mat4& matrix,
     const float g = matrix.at(2U, 0U);
     const float h = matrix.at(2U, 1U);
     const float i = matrix.at(2U, 2U);
-    const float determinant = a * (e * i - f * h) - b * (d * i - f * g) +
-                              c * (d * h - e * g);
+    const float determinant = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
     if (!std::isfinite(determinant) || std::fabs(determinant) < 0.000001F) {
         return std::nullopt;
     }
     const float inverseDeterminant = 1.0F / determinant;
-    const fabgl::Vec3 translated{point.x - matrix.at(0U, 3U),
-                                 point.y - matrix.at(1U, 3U),
+    const fabgl::Vec3 translated{point.x - matrix.at(0U, 3U), point.y - matrix.at(1U, 3U),
                                  point.z - matrix.at(2U, 3U)};
-    return fabgl::Vec3{
-        ((e * i - f * h) * translated.x + (c * h - b * i) * translated.y +
-         (b * f - c * e) * translated.z) *
-            inverseDeterminant,
-        ((f * g - d * i) * translated.x + (a * i - c * g) * translated.y +
-         (c * d - a * f) * translated.z) *
-            inverseDeterminant,
-        ((d * h - e * g) * translated.x + (b * g - a * h) * translated.y +
-         (a * e - b * d) * translated.z) *
-            inverseDeterminant};
+    return fabgl::Vec3{((e * i - f * h) * translated.x + (c * h - b * i) * translated.y +
+                        (b * f - c * e) * translated.z) *
+                           inverseDeterminant,
+                       ((f * g - d * i) * translated.x + (a * i - c * g) * translated.y +
+                        (c * d - a * f) * translated.z) *
+                           inverseDeterminant,
+                       ((d * h - e * g) * translated.x + (b * g - a * h) * translated.y +
+                        (a * e - b * d) * translated.z) *
+                           inverseDeterminant};
 }
 
 } // namespace
@@ -196,14 +192,12 @@ void SceneView::frameSelected() {
 
 void SceneView::zoomIn() {
     setZoomAround(m_pixelsPerUnit * 1.25F,
-                  QPointF(static_cast<double>(width()) / 2.0,
-                          static_cast<double>(height()) / 2.0));
+                  QPointF(static_cast<double>(width()) / 2.0, static_cast<double>(height()) / 2.0));
 }
 
 void SceneView::zoomOut() {
     setZoomAround(m_pixelsPerUnit / 1.25F,
-                  QPointF(static_cast<double>(width()) / 2.0,
-                          static_cast<double>(height()) / 2.0));
+                  QPointF(static_cast<double>(width()) / 2.0, static_cast<double>(height()) / 2.0));
 }
 
 void SceneView::paintEvent(QPaintEvent* event) {
@@ -321,10 +315,8 @@ void SceneView::paintEvent(QPaintEvent* event) {
                         const double pixels = radius * static_cast<double>(m_pixelsPerUnit);
                         painter.drawEllipse(point, pixels, pixels);
                     } else {
-                        const double widthPixels =
-                            static_cast<double>(size.x * m_pixelsPerUnit);
-                        const double heightPixels =
-                            static_cast<double>(size.y * m_pixelsPerUnit);
+                        const double widthPixels = static_cast<double>(size.x * m_pixelsPerUnit);
+                        const double heightPixels = static_cast<double>(size.y * m_pixelsPerUnit);
                         painter.drawRect(QRectF(point.x() - widthPixels * 0.5,
                                                 point.y() - heightPixels * 0.5, widthPixels,
                                                 heightPixels));
@@ -380,8 +372,7 @@ void SceneView::paintEvent(QPaintEvent* event) {
                     if (targetEntity != nullptr) {
                         painter.setPen(
                             QPen(QColor(QStringLiteral("#ffb74d")), 1.5, Qt::DashDotLine));
-                        painter.drawLine(point,
-                                         worldToScreen(entityWorldPosition(*targetEntity)));
+                        painter.drawLine(point, worldToScreen(entityWorldPosition(*targetEntity)));
                     }
                 }
             }
@@ -453,8 +444,7 @@ void SceneView::paintEvent(QPaintEvent* event) {
     }();
     const auto modeName = m_viewMode == ViewMode::TwoDimensional
                               ? tr("2D")
-                              : (m_viewMode == ViewMode::RaycastMap ? tr("Raycast Map")
-                                                                   : tr("3D"));
+                              : (m_viewMode == ViewMode::RaycastMap ? tr("Raycast Map") : tr("3D"));
     const auto spaceName = m_transformSpace == TransformSpace::Local ? tr("Local") : tr("World");
     painter.setPen(QColor(QStringLiteral("#9aa3ad")));
     painter.drawText(QRect(8, 32, width() - 16, 24), Qt::AlignLeft | Qt::AlignVCenter,
@@ -512,8 +502,8 @@ void SceneView::mousePressEvent(QMouseEvent* event) {
         if (entitySnapshot) {
             m_dragStartPosition = entitySnapshot->position;
             const auto* entity = m_document->scene().findEntity(*id);
-            m_dragStartWorldPosition = entity != nullptr ? entityWorldPosition(*entity)
-                                                         : entitySnapshot->position;
+            m_dragStartWorldPosition =
+                entity != nullptr ? entityWorldPosition(*entity) : entitySnapshot->position;
             m_dragStartRotation = entitySnapshot->rotation;
             m_dragStartScale = entitySnapshot->scale;
             m_interactionStartScreen = event->position();
@@ -555,8 +545,8 @@ void SceneView::mouseMoveEvent(QMouseEvent* event) {
         const auto* parent = parentId ? m_document->scene().findEntity(*parentId) : nullptr;
         if (m_transformSpace == TransformSpace::World && parent != nullptr) {
             const auto parentWorld = parent->transform().worldMatrix();
-            const auto converted = parentWorld ? inverseAffinePoint(parentWorld.value(), world)
-                                               : std::nullopt;
+            const auto converted =
+                parentWorld ? inverseAffinePoint(parentWorld.value(), world) : std::nullopt;
             if (converted) {
                 local = *converted;
             }
@@ -565,16 +555,16 @@ void SceneView::mouseMoveEvent(QMouseEvent* event) {
             const auto worldAtStart = screenToWorld(startScreen, m_dragStartWorldPosition);
             const auto worldAtPointer = screenToWorld(event->position(), m_dragStartWorldPosition);
             const fabgl::Vec3 worldDelta = worldAtPointer - worldAtStart;
-            const auto parentWorld = parent != nullptr ? parent->transform().worldMatrix()
-                                                       : fabgl::Result<fabgl::Mat4>::success(
-                                                             fabgl::Mat4::identity());
+            const auto parentWorld =
+                parent != nullptr ? parent->transform().worldMatrix()
+                                  : fabgl::Result<fabgl::Mat4>::success(fabgl::Mat4::identity());
             const auto convertedStart =
                 parentWorld ? inverseAffinePoint(parentWorld.value(), m_dragStartWorldPosition)
                             : std::nullopt;
             const auto convertedEnd =
-                parentWorld ? inverseAffinePoint(parentWorld.value(),
-                                                 m_dragStartWorldPosition + worldDelta)
-                            : std::nullopt;
+                parentWorld
+                    ? inverseAffinePoint(parentWorld.value(), m_dragStartWorldPosition + worldDelta)
+                    : std::nullopt;
             if (convertedStart && convertedEnd) {
                 local = m_dragStartPosition + (*convertedEnd - *convertedStart);
             }
@@ -582,17 +572,17 @@ void SceneView::mouseMoveEvent(QMouseEvent* event) {
         emit entityMovePreview(m_selectedGuid, local.x, local.y, local.z);
     } else if (m_tool == Tool::Rotate) {
         auto rotation = m_dragStartRotation;
-        rotation.z += static_cast<float>(event->position().x() - m_interactionStartScreen.x()) *
-                      0.5F;
+        rotation.z +=
+            static_cast<float>(event->position().x() - m_interactionStartScreen.x()) * 0.5F;
         if (m_snapEnabled) {
             constexpr float RotationStep = 15.0F;
             rotation.z = std::round(rotation.z / RotationStep) * RotationStep;
         }
         emit entityRotationPreview(m_selectedGuid, rotation.x, rotation.y, rotation.z);
     } else if (m_tool == Tool::Scale) {
-        float factor = 1.0F +
-                       static_cast<float>(event->position().x() - m_interactionStartScreen.x()) /
-                           100.0F;
+        float factor =
+            1.0F +
+            static_cast<float>(event->position().x() - m_interactionStartScreen.x()) / 100.0F;
         factor = std::max(0.05F, factor);
         if (m_snapEnabled) {
             constexpr float ScaleStep = 0.1F;
@@ -613,9 +603,8 @@ void SceneView::mouseReleaseEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton && m_boxSelecting && m_document != nullptr) {
         m_boxSelectionCurrent = event->position();
         const QRectF selection(m_boxSelectionStart, m_boxSelectionCurrent);
-        QStringList selected = event->modifiers().testFlag(Qt::ControlModifier)
-                                   ? m_selectedGuids
-                                   : QStringList{};
+        QStringList selected =
+            event->modifiers().testFlag(Qt::ControlModifier) ? m_selectedGuids : QStringList{};
         const auto bounds = selection.normalized();
         for (const auto* entity : m_document->scene().entities()) {
             const auto guid = SceneDocument::guidString(entity->id());
@@ -640,12 +629,10 @@ void SceneView::mouseReleaseEvent(QMouseEvent* event) {
             emit entityMoveCommitted(m_selectedGuid, m_dragStartPosition.x, m_dragStartPosition.y,
                                      m_dragStartPosition.z, current->position.x,
                                      current->position.y, current->position.z);
-        } else if (current && m_tool == Tool::Rotate &&
-                   current->rotation != m_dragStartRotation) {
+        } else if (current && m_tool == Tool::Rotate && current->rotation != m_dragStartRotation) {
             emit entityRotationCommitted(
-                m_selectedGuid, m_dragStartRotation.x, m_dragStartRotation.y,
-                m_dragStartRotation.z, current->rotation.x, current->rotation.y,
-                current->rotation.z);
+                m_selectedGuid, m_dragStartRotation.x, m_dragStartRotation.y, m_dragStartRotation.z,
+                current->rotation.x, current->rotation.y, current->rotation.z);
         } else if (current && m_tool == Tool::Scale && current->scale != m_dragStartScale) {
             emit entityScaleCommitted(m_selectedGuid, m_dragStartScale.x, m_dragStartScale.y,
                                       m_dragStartScale.z, current->scale.x, current->scale.y,
@@ -770,8 +757,7 @@ QString SceneView::pickEntity(const QPointF position) const {
     return {};
 }
 
-GameView::GameView(QWidget* parent)
-    : QWidget(parent), m_framebuffer(320, 180) {
+GameView::GameView(QWidget* parent) : QWidget(parent), m_framebuffer(320, 180) {
     setMinimumSize(360, 240);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     setFocusPolicy(Qt::StrongFocus);
@@ -781,8 +767,7 @@ GameView::GameView(QWidget* parent)
     m_presentClock.start();
 }
 
-void GameView::setPresentationResources(
-    fabgl::rendering::ScenePresentationResources resources) {
+void GameView::setPresentationResources(fabgl::rendering::ScenePresentationResources resources) {
     m_presentationResources = std::move(resources);
 }
 
@@ -791,19 +776,22 @@ FrameRenderStats GameView::renderScene(const fabgl::Scene& scene, const double e
     const qint64 presentNanoseconds = m_presentClock.nsecsElapsed();
     if (presentNanoseconds > 0) {
         const double currentFps = 1.0e9 / static_cast<double>(presentNanoseconds);
-        m_measuredFps = m_measuredFps <= 0.0 ? currentFps : m_measuredFps * 0.85 + currentFps * 0.15;
+        m_measuredFps =
+            m_measuredFps <= 0.0 ? currentFps : m_measuredFps * 0.85 + currentFps * 0.15;
     }
     m_presentClock.restart();
     QElapsedTimer timer;
     timer.start();
     fabgl::rendering::ScenePresenter presenter(m_framebuffer, m_presentationResources);
-    const auto presentation =
-        presenter.render(scene, runtime, static_cast<float>(elapsedSeconds));
+    const auto presentation = presenter.render(scene, runtime, static_cast<float>(elapsedSeconds));
 
     uploadFramebuffer();
     update();
-    return {static_cast<double>(timer.nsecsElapsed()) / 1'000'000.0, presentation.drawCalls,
-            presentation.sprites, presentation.triangles, presentation.rays,
+    return {static_cast<double>(timer.nsecsElapsed()) / 1'000'000.0,
+            presentation.drawCalls,
+            presentation.sprites,
+            presentation.triangles,
+            presentation.rays,
             presentation.particles};
 }
 
@@ -1065,13 +1053,11 @@ void GameView::wheelEvent(QWheelEvent* event) {
     const QPoint delta = event->angleDelta();
     if (delta.x() != 0) {
         emit runtimeControlChanged(QStringLiteral("Mouse.WheelX"),
-                                   std::clamp(static_cast<float>(delta.x()) / 120.0F, -1.0F,
-                                              1.0F));
+                                   std::clamp(static_cast<float>(delta.x()) / 120.0F, -1.0F, 1.0F));
     }
     if (delta.y() != 0) {
         emit runtimeControlChanged(QStringLiteral("Mouse.WheelY"),
-                                   std::clamp(static_cast<float>(delta.y()) / 120.0F, -1.0F,
-                                              1.0F));
+                                   std::clamp(static_cast<float>(delta.y()) / 120.0F, -1.0F, 1.0F));
     }
     event->accept();
 }

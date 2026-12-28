@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -64,15 +65,15 @@ class Error final {
 template <typename T> class [[nodiscard]] Result final {
   public:
     static Result success(T value) {
-        return Result(std::in_place_index<0>, std::move(value));
+        return Result(SuccessTag{}, std::move(value));
     }
 
     static Result failure(Error error) {
-        return Result(std::in_place_index<1>, std::move(error));
+        return Result(FailureTag{}, std::move(error));
     }
 
     [[nodiscard]] bool hasValue() const noexcept {
-        return storage_.index() == 0;
+        return value_.has_value();
     }
     [[nodiscard]] explicit operator bool() const noexcept {
         return hasValue();
@@ -80,33 +81,35 @@ template <typename T> class [[nodiscard]] Result final {
 
     T& value() & {
         ensureValue();
-        return std::get<0>(storage_);
+        return *value_;
     }
 
     const T& value() const& {
         ensureValue();
-        return std::get<0>(storage_);
+        return *value_;
     }
 
     T&& value() && {
         ensureValue();
-        return std::move(std::get<0>(storage_));
+        return std::move(*value_);
     }
 
     Error& error() & {
         ensureError();
-        return std::get<1>(storage_);
+        return error_;
     }
 
     const Error& error() const& {
         ensureError();
-        return std::get<1>(storage_);
+        return error_;
     }
 
   private:
-    template <std::size_t Index, typename Value>
-    Result(std::in_place_index_t<Index> index, Value&& value)
-        : storage_(index, std::forward<Value>(value)) {}
+    struct SuccessTag final {};
+    struct FailureTag final {};
+
+    Result(SuccessTag, T value) : value_(std::move(value)) {}
+    Result(FailureTag, Error error) : error_(std::move(error)) {}
 
     void ensureValue() const {
         if (!hasValue()) {
@@ -120,7 +123,8 @@ template <typename T> class [[nodiscard]] Result final {
         }
     }
 
-    std::variant<T, Error> storage_;
+    std::optional<T> value_;
+    Error error_;
 };
 
 template <> class [[nodiscard]] Result<void> final {

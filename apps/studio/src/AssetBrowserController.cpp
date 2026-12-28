@@ -1090,8 +1090,8 @@ class AssetBrowserController::Implementation final {
             normalizeDependencies(mapping.dependencies);
             auto descriptor = assetBrowserImporterFor(mapping.relativePath, mapping.type);
             if (extensionImporterHooks_.probe) {
-                auto probed = extensionImporterHooks_.probe(
-                    mapping.relativePath, mapping.type, mapping.normalizedSettings);
+                auto probed = extensionImporterHooks_.probe(mapping.relativePath, mapping.type,
+                                                            mapping.normalizedSettings);
                 if (!probed)
                     return fabgl::Result<void>::failure(probed.error());
                 if (probed.value()) {
@@ -1100,12 +1100,13 @@ class AssetBrowserController::Implementation final {
                         descriptor.version == 0U || descriptor.extensionServiceId.empty()) {
                         return failure(
                             fabgl::ErrorCode::InvalidFormat,
-                            QStringLiteral("extension importer probe returned an invalid descriptor"),
+                            QStringLiteral(
+                                "extension importer probe returned an invalid descriptor"),
                             mapping.relativePath);
                     }
                     if (!descriptor.normalizedSettings.empty()) {
-                        auto canonical = normalizedSettings(
-                            QString::fromUtf8(descriptor.normalizedSettings));
+                        auto canonical =
+                            normalizedSettings(QString::fromUtf8(descriptor.normalizedSettings));
                         if (!canonical)
                             return fabgl::Result<void>::failure(canonical.error());
                         mapping.normalizedSettings = canonical.value();
@@ -1269,8 +1270,8 @@ class AssetBrowserController::Implementation final {
                 continue;
             }
 
-            const auto runImporter = [this, &descriptor, &mapping](
-                                         const fabgl::assets::AssetImportRequest& request) {
+            const auto runImporter = [this, &descriptor,
+                                      &mapping](const fabgl::assets::AssetImportRequest& request) {
                 if (descriptor.extensionServiceId.empty())
                     return importAssetForBrowser(descriptor, request, mapping.type);
                 if (!extensionImporterHooks_.import) {

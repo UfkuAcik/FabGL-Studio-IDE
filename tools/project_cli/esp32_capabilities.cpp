@@ -17,15 +17,21 @@ namespace fabgl::project {
 namespace {
 
 constexpr std::array<std::string_view, 11U> SupportedComponents{
-    "fabgl.Transform",          "fabgl.Camera",       "fabgl.SpriteRenderer",
-    "fabgl.CharacterBody2D",   "fabgl.VehicleController",
-    "fabgl.RaycastMap",         "fabgl.FirstPersonController",
-    "fabgl.Collider2D",         "fabgl.Rigidbody2D",
-    "fabgl.ParticleEmitter",    "fabgl.UITransform",
+    "fabgl.Transform",
+    "fabgl.Camera",
+    "fabgl.SpriteRenderer",
+    "fabgl.CharacterBody2D",
+    "fabgl.VehicleController",
+    "fabgl.RaycastMap",
+    "fabgl.FirstPersonController",
+    "fabgl.Collider2D",
+    "fabgl.Rigidbody2D",
+    "fabgl.ParticleEmitter",
+    "fabgl.UITransform",
 };
 
-constexpr std::array<std::string_view, 4U> SupportedAssetTypes{
-    "binary", "image", "racer.track", "raycast.map"};
+constexpr std::array<std::string_view, 4U> SupportedAssetTypes{"binary", "image", "racer.track",
+                                                               "raycast.map"};
 
 [[nodiscard]] std::string_view normalizedComponentName(std::string_view name) noexcept {
     if (name == "Transform")
@@ -43,8 +49,7 @@ constexpr std::array<std::string_view, 4U> SupportedAssetTypes{
     return path.substr(dot + 1U);
 }
 
-[[nodiscard]] bool extensionEquals(std::string_view extension,
-                                   std::string_view expected) noexcept {
+[[nodiscard]] bool extensionEquals(std::string_view extension, std::string_view expected) noexcept {
     return extension.size() == expected.size() &&
            std::equal(extension.begin(), extension.end(), expected.begin(),
                       [](const char left, const char right) {
@@ -64,15 +69,14 @@ constexpr std::array<std::string_view, 4U> SupportedAssetTypes{
     });
 }
 
-[[nodiscard]] Error targetError(const ErrorCode code, std::string message,
-                                std::string feature) {
+[[nodiscard]] Error targetError(const ErrorCode code, std::string message, std::string feature) {
     return Error(code, std::move(message))
         .addContext("target", std::string(Esp32RuntimeProfileId))
         .addContext("feature", std::move(feature));
 }
 
-[[nodiscard]] Error entityError(const ErrorCode code, std::string message,
-                                std::string feature, const Entity& entity) {
+[[nodiscard]] Error entityError(const ErrorCode code, std::string message, std::string feature,
+                                const Entity& entity) {
     return targetError(code, std::move(message), std::move(feature))
         .addContext("entity", entity.name())
         .addContext("entity_guid", entity.id().toString());
@@ -155,8 +159,7 @@ template <typename T>
     return Result<T>::success(*typed);
 }
 
-[[nodiscard]] Result<void> unsupportedValue(const Component& component,
-                                            const Entity& entity,
+[[nodiscard]] Result<void> unsupportedValue(const Component& component, const Entity& entity,
                                             const std::string_view property,
                                             const std::string_view supported) {
     return Result<void>::failure(
@@ -224,8 +227,7 @@ template <typename T>
 
 [[nodiscard]] Result<void> validateSupportedComponent(const Manifest& manifest,
                                                       const Component& component,
-                                                      std::string_view name,
-                                                      const Entity& entity) {
+                                                      std::string_view name, const Entity& entity) {
     if (name == "fabgl.SpriteRenderer")
         return validateAssetReference(manifest, component, "sprite", "image", entity);
     if (name == "fabgl.RaycastMap")
@@ -289,8 +291,7 @@ template <typename T>
             return Result<void>::failure(cull.error());
         if (maximum.value() == 0U || maximum.value() > 128U)
             return unsupportedValue(component, entity, "maxParticles", "1..128");
-        if (std::fabs(startSize.value() - 1.0) > 0.000001 ||
-            std::fabs(endSize.value()) > 0.000001)
+        if (std::fabs(startSize.value() - 1.0) > 0.000001 || std::fabs(endSize.value()) > 0.000001)
             return unsupportedValue(component, entity, "startSize/endSize", "1.0/0.0");
         if (std::fabs(startRotation.value()) > 0.000001 ||
             std::fabs(endRotation.value()) > 0.000001)
@@ -325,8 +326,7 @@ template <typename T>
 
 } // namespace
 
-Esp32ComponentCapability
-classifyEsp32RuntimeComponent(const std::string_view componentName) {
+Esp32ComponentCapability classifyEsp32RuntimeComponent(const std::string_view componentName) {
     const auto normalized = normalizedComponentName(componentName);
     if (std::find(SupportedComponents.begin(), SupportedComponents.end(), normalized) !=
         SupportedComponents.end()) {
@@ -351,8 +351,7 @@ Esp32AssetCapability classifyEsp32RuntimeAsset(const std::string_view assetType,
         SupportedAssetTypes.end()) {
         return Esp32AssetCapability::Unsupported;
     }
-    if (assetType == "image" &&
-        oneOfExtensions(extension, {"fgli", "png", "jpg", "jpeg", "bmp"})) {
+    if (assetType == "image" && oneOfExtensions(extension, {"fgli", "png", "jpg", "jpeg", "bmp"})) {
         return Esp32AssetCapability::Supported;
     }
     if (assetType == "raycast.map" && extensionEquals(extension, "fglray"))
@@ -365,7 +364,7 @@ Esp32AssetCapability classifyEsp32RuntimeAsset(const std::string_view assetType,
 }
 
 Result<Esp32CapabilitySummary> validateEsp32TargetCapabilities(const Manifest& manifest,
-                                                              const Scene& startupScene) {
+                                                               const Scene& startupScene) {
     if (manifest.targetProfiles.esp32 != Esp32RuntimeProfileId) {
         return Result<Esp32CapabilitySummary>::failure(
             targetError(ErrorCode::InvalidArgument,
@@ -444,8 +443,7 @@ Result<Esp32CapabilitySummary> validateEsp32TargetCapabilities(const Manifest& m
                                     "project defines more input values than the ESP32 runtime can "
                                     "index",
                                     "input_values")
-                            .addContext("maximum",
-                                        std::to_string(Esp32RuntimeMaximumInputValues)));
+                            .addContext("maximum", std::to_string(Esp32RuntimeMaximumInputValues)));
                 }
                 if (value.name.size() > 31U) {
                     return Result<void>::failure(
@@ -469,9 +467,10 @@ Result<Esp32CapabilitySummary> validateEsp32TargetCapabilities(const Manifest& m
                     }
                     if (binding.control.size() > 31U) {
                         return Result<void>::failure(
-                            targetError(ErrorCode::CapacityExceeded,
-                                        "input control name exceeds the ESP32 runtime text capacity",
-                                        "input_binding")
+                            targetError(
+                                ErrorCode::CapacityExceeded,
+                                "input control name exceeds the ESP32 runtime text capacity",
+                                "input_binding")
                                 .addContext("context", context.name)
                                 .addContext("value", value.name)
                                 .addContext("control", binding.control)
@@ -526,10 +525,9 @@ Result<Esp32CapabilitySummary> validateEsp32TargetCapabilities(const Manifest& m
         const auto scale = entity->transform().localScale();
         if (std::fabs(rotation.x) > 0.000001F || std::fabs(rotation.y) > 0.000001F ||
             std::fabs(scale.z - 1.0F) > 0.000001F) {
-            return Result<Esp32CapabilitySummary>::failure(
-                entityError(ErrorCode::InvalidState,
-                            "ESP32 runtime supports only Z rotation and XY scale",
-                            "transform_dimensions", *entity));
+            return Result<Esp32CapabilitySummary>::failure(entityError(
+                ErrorCode::InvalidState, "ESP32 runtime supports only Z rotation and XY scale",
+                "transform_dimensions", *entity));
         }
         const auto components = entity->components();
         if (components.size() > Esp32RuntimeMaximumComponentsPerEntity) {
@@ -538,8 +536,7 @@ Result<Esp32CapabilitySummary> validateEsp32TargetCapabilities(const Manifest& m
                             "entity has more components than the ESP32 scene reader accepts",
                             "entity_components", *entity)
                     .addContext("count", std::to_string(components.size()))
-                    .addContext("maximum",
-                                std::to_string(Esp32RuntimeMaximumComponentsPerEntity)));
+                    .addContext("maximum", std::to_string(Esp32RuntimeMaximumComponentsPerEntity)));
         }
         for (const auto* component : components) {
             ++summary.componentCount;

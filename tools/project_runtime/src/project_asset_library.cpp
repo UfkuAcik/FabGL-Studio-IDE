@@ -268,9 +268,8 @@ tilemapFrom(const assets::Tilemap& source, const std::size_t maximumTileKinds,
     for (std::size_t index = 0U; index < source.positions.size(); ++index) {
         const auto& position = source.positions[index];
         const auto tone = static_cast<std::uint8_t>(80U + (index * 37U) % 160U);
-        const auto uv = source.textureCoordinates.empty()
-                            ? assets::MeshTextureCoordinate{}
-                            : source.textureCoordinates[index];
+        const auto uv = source.textureCoordinates.empty() ? assets::MeshTextureCoordinate{}
+                                                          : source.textureCoordinates[index];
         result.vertices.push_back({{position.x, position.y, position.z},
                                    {tone, static_cast<std::uint8_t>(255U - tone / 2U),
                                     static_cast<std::uint8_t>(100U + tone / 3U), 255U},
@@ -583,14 +582,14 @@ ProjectAssetLibrary::directDependencies(const std::string& projectRoot, const Ma
                 Error(ErrorCode::InvalidFormat, "material GUID does not match manifest")
                     .addContext("assetPath", entry->path));
         if (decoded.value().material.baseTexture) {
-            auto added = append(*decoded.value().material.baseTexture, "image",
-                                "material.baseTexture");
+            auto added =
+                append(*decoded.value().material.baseTexture, "image", "material.baseTexture");
             if (!added)
                 return Result<std::vector<AssetGuid>>::failure(added.error());
         }
         if (decoded.value().material.paletteAsset) {
-            auto added = append(*decoded.value().material.paletteAsset, {},
-                                "material.paletteAsset");
+            auto added =
+                append(*decoded.value().material.paletteAsset, {}, "material.paletteAsset");
             if (!added)
                 return Result<std::vector<AssetGuid>>::failure(added.error());
         }
@@ -733,16 +732,16 @@ ProjectAssetLibrary::loadInternal(const std::string& projectRoot, const Manifest
                     Error(ErrorCode::InvalidFormat, "material GUID does not match manifest")
                         .addContext("assetPath", entry.path));
             if (decoded.value().material.baseTexture) {
-                auto validReference = validateManifestReference(
-                    manifest, *decoded.value().material.baseTexture, "image",
-                    "material.baseTexture", entry);
+                auto validReference =
+                    validateManifestReference(manifest, *decoded.value().material.baseTexture,
+                                              "image", "material.baseTexture", entry);
                 if (!validReference)
                     return Result<ProjectAssetLibrary>::failure(validReference.error());
             }
             if (decoded.value().material.paletteAsset) {
-                auto validReference = validateManifestReference(
-                    manifest, *decoded.value().material.paletteAsset, {},
-                    "material.paletteAsset", entry);
+                auto validReference =
+                    validateManifestReference(manifest, *decoded.value().material.paletteAsset, {},
+                                              "material.paletteAsset", entry);
                 if (!validReference)
                     return Result<ProjectAssetLibrary>::failure(validReference.error());
             }
@@ -759,8 +758,7 @@ ProjectAssetLibrary::loadInternal(const std::string& projectRoot, const Manifest
                         sizeof(Material) + decoded.value().name.size() +
                             decoded.value().material.palette.size() * sizeof(Color));
             state->materials.emplace(
-                entry.guid,
-                std::make_shared<Material>(std::move(decoded.value().material)));
+                entry.guid, std::make_shared<Material>(std::move(decoded.value().material)));
             ++state->stats.loadedMaterials;
         } else if (entry.type == "mesh") {
             auto decoded = assets::inspectLowPolyMesh(bytes.value());
@@ -897,8 +895,7 @@ rendering::ScenePresentationResources ProjectAssetLibrary::resources() const {
     };
     result.material = [state](const AssetGuid guid) {
         const auto found = state->materials.find(guid);
-        return found == state->materials.end() ? std::shared_ptr<const Material>{}
-                                               : found->second;
+        return found == state->materials.end() ? std::shared_ptr<const Material>{} : found->second;
     };
     result.tilemap = [state](const AssetGuid guid) {
         const auto found = state->tilemaps.find(guid);

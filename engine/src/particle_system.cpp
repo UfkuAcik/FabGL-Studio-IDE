@@ -13,8 +13,8 @@ namespace {
 
 [[nodiscard]] std::uint8_t interpolateChannel(std::uint8_t start, std::uint8_t end,
                                               float amount) noexcept {
-    const auto value = static_cast<float>(start) +
-                       (static_cast<float>(end) - static_cast<float>(start)) * amount;
+    const auto value =
+        static_cast<float>(start) + (static_cast<float>(end) - static_cast<float>(start)) * amount;
     return static_cast<std::uint8_t>(std::clamp(std::lround(value), 0L, 255L));
 }
 
@@ -196,16 +196,16 @@ ParticleEmitter::~ParticleEmitter() {
 Result<void> ParticleEmitter::validate(const ParticleEmitterSettings& settings) {
     const auto& particle = settings.particle;
     const auto& bounds = settings.cullingBounds;
-    if (!finite(particle.position) || !finite(particle.velocity) || !finite(particle.acceleration) ||
-        !std::isfinite(particle.size) || particle.size < 0.0F ||
+    if (!finite(particle.position) || !finite(particle.velocity) ||
+        !finite(particle.acceleration) || !std::isfinite(particle.size) || particle.size < 0.0F ||
         !std::isfinite(particle.lifetimeSeconds) || particle.lifetimeSeconds <= 0.0F ||
         !std::isfinite(particle.rotationDegrees) ||
         !std::isfinite(particle.angularVelocityDegrees) || !std::isfinite(settings.spawnRate) ||
         settings.spawnRate < 0.0F || settings.maximumAlive == 0U ||
         !std::isfinite(settings.overLifetime.endSize) || settings.overLifetime.endSize < 0.0F ||
         !std::isfinite(settings.overLifetime.endRotationDegrees) || !std::isfinite(bounds.x) ||
-        !std::isfinite(bounds.y) || !std::isfinite(bounds.width) ||
-        !std::isfinite(bounds.height) || bounds.width < 0.0F || bounds.height < 0.0F) {
+        !std::isfinite(bounds.y) || !std::isfinite(bounds.width) || !std::isfinite(bounds.height) ||
+        bounds.width < 0.0F || bounds.height < 0.0F) {
         return Result<void>::failure(
             Error(ErrorCode::InvalidArgument, "particle emitter settings are invalid"));
     }
@@ -238,8 +238,7 @@ std::size_t ParticleEmitter::emit(std::size_t count) {
         auto result = system_->spawn(initial);
         if (!result)
             break;
-        owned_.push_back(
-            {result.value(), initial.color, initial.size, initial.rotationDegrees});
+        owned_.push_back({result.value(), initial.color, initial.size, initial.rotationDegrees});
     }
     emitted_ += spawned;
     rejected_ += requested - spawned;
@@ -265,8 +264,8 @@ void ParticleEmitter::refreshOwnedParticles() noexcept {
                 interpolateColor(owned.startColor, settings_.overLifetime.endColor, amount);
         }
         if (settings_.overLifetime.sizeEnabled) {
-            particle->size = owned.startSize +
-                             (settings_.overLifetime.endSize - owned.startSize) * amount;
+            particle->size =
+                owned.startSize + (settings_.overLifetime.endSize - owned.startSize) * amount;
         }
         if (settings_.overLifetime.rotationEnabled) {
             particle->rotationDegrees =
@@ -294,8 +293,8 @@ Result<std::size_t> ParticleEmitter::update(float deltaSeconds) {
     if (!emitting_ || settings_.spawnRate == 0.0F)
         return Result<std::size_t>::success(0U);
 
-    spawnAccumulator_ += static_cast<double>(settings_.spawnRate) *
-                         static_cast<double>(deltaSeconds);
+    spawnAccumulator_ +=
+        static_cast<double>(settings_.spawnRate) * static_cast<double>(deltaSeconds);
     const auto whole = std::floor(spawnAccumulator_);
     const auto maximum = static_cast<double>(std::numeric_limits<std::size_t>::max());
     if (!std::isfinite(whole) || whole > maximum) {

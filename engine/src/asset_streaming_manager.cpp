@@ -153,8 +153,7 @@ struct AssetStreamingManager::State final {
         return {visited.begin(), visited.end()};
     }
 
-    [[nodiscard]] Result<void> incrementReferences(const AssetGuid root,
-                                                   const bool pending) {
+    [[nodiscard]] Result<void> incrementReferences(const AssetGuid root, const bool pending) {
         const auto assets = closure(root);
         for (const auto asset : assets) {
             const auto& record = records.at(asset);
@@ -245,16 +244,13 @@ struct AssetStreamingManager::State final {
         transitionStatus = AssetTransitionState::Ready;
     }
 
-    [[nodiscard]] bool makeRoom(const std::size_t requiredBytes,
-                                const AssetGuid protectedAsset) {
+    [[nodiscard]] bool makeRoom(const std::size_t requiredBytes, const AssetGuid protectedAsset) {
         const auto exceedsBytes = [&] {
             return limits.maximumResidentBytes != 0U &&
                    (requiredBytes > limits.maximumResidentBytes ||
                     residentBytes > limits.maximumResidentBytes - requiredBytes);
         };
-        const auto exceedsEntries = [&] {
-            return residentAssets >= limits.maximumResidentAssets;
-        };
+        const auto exceedsEntries = [&] { return residentAssets >= limits.maximumResidentAssets; };
         while (exceedsBytes() || exceedsEntries()) {
             auto victim = records.end();
             for (auto iterator = records.begin(); iterator != records.end(); ++iterator) {
@@ -262,8 +258,7 @@ struct AssetStreamingManager::State final {
                 if (iterator->first == protectedAsset ||
                     record.state != AssetStreamState::Resident || referenceCount(record) != 0U)
                     continue;
-                if (victim == records.end() ||
-                    record.lastAccess < victim->second.lastAccess ||
+                if (victim == records.end() || record.lastAccess < victim->second.lastAccess ||
                     (record.lastAccess == victim->second.lastAccess &&
                      iterator->first < victim->first)) {
                     victim = iterator;
@@ -282,9 +277,8 @@ struct AssetStreamingManager::State final {
         return true;
     }
 
-    [[nodiscard]] std::shared_ptr<void> getErased(const AssetGuid asset,
-                                                   const std::type_index requestedType,
-                                                   const bool countStats) {
+    [[nodiscard]] std::shared_ptr<void>
+    getErased(const AssetGuid asset, const std::type_index requestedType, const bool countStats) {
         const auto found = records.find(asset);
         if (found == records.end() || found->second.state != AssetStreamState::Resident ||
             found->second.type != requestedType || !found->second.resource) {
@@ -316,9 +310,8 @@ struct AssetStreamingManager::State final {
     std::uint64_t diagnosticSequence = 0U;
 };
 
-Result<AssetStreamingManager>
-AssetStreamingManager::create(AssetStreamingCallbacks callbacks,
-                              const AssetStreamingLimits& limits) {
+Result<AssetStreamingManager> AssetStreamingManager::create(AssetStreamingCallbacks callbacks,
+                                                            const AssetStreamingLimits& limits) {
     if (!callbacks.dependencies || !callbacks.load || !validLimits(limits)) {
         return Result<AssetStreamingManager>::failure(
             Error(ErrorCode::InvalidArgument,
@@ -463,10 +456,9 @@ Result<std::size_t> AssetStreamingManager::pump(const std::size_t maximumLoads) 
         auto payload = state_->callbacks.load(asset, lookup);
         ++loaded;
         if (!payload || !payload.value().resource || payload.value().residentBytes == 0U) {
-            Error error = payload
-                              ? Error(ErrorCode::InvalidState,
-                                      "asset loader returned an empty or zero-sized resource")
-                              : payload.error();
+            Error error = payload ? Error(ErrorCode::InvalidState,
+                                          "asset loader returned an empty or zero-sized resource")
+                                  : payload.error();
             error = assetContext(std::move(error), asset);
             record.state = AssetStreamState::Failed;
             record.lastError = error;
@@ -480,15 +472,13 @@ Result<std::size_t> AssetStreamingManager::pump(const std::size_t maximumLoads) 
             return Result<std::size_t>::failure(error);
         }
         if (!state_->makeRoom(payload.value().residentBytes, asset)) {
-            auto error = Error(ErrorCode::CapacityExceeded,
-                               "referenced assets leave no room in the residency budget")
-                             .addContext("asset", asset.toString())
-                             .addContext("assetBytes",
-                                         std::to_string(payload.value().residentBytes))
-                             .addContext("residentBytes",
-                                         std::to_string(state_->residentBytes))
-                             .addContext("budgetBytes",
-                                         std::to_string(state_->limits.maximumResidentBytes));
+            auto error =
+                Error(ErrorCode::CapacityExceeded,
+                      "referenced assets leave no room in the residency budget")
+                    .addContext("asset", asset.toString())
+                    .addContext("assetBytes", std::to_string(payload.value().residentBytes))
+                    .addContext("residentBytes", std::to_string(state_->residentBytes))
+                    .addContext("budgetBytes", std::to_string(state_->limits.maximumResidentBytes));
             record.state = AssetStreamState::Failed;
             record.lastError = error;
             ++state_->statistics.loadFailures;
@@ -517,7 +507,7 @@ Result<std::size_t> AssetStreamingManager::pump(const std::size_t maximumLoads) 
 }
 
 std::shared_ptr<void> AssetStreamingManager::getErased(const AssetGuid asset,
-                                                        const std::type_index requestedType) {
+                                                       const std::type_index requestedType) {
     return state_->getErased(asset, requestedType, true);
 }
 
@@ -640,14 +630,14 @@ std::optional<AssetStreamStatus> AssetStreamingManager::status(const AssetGuid a
 AssetStreamingStats AssetStreamingManager::stats() const noexcept {
     auto result = state_->statistics;
     result.trackedAssets = state_->records.size();
-    result.queuedAssets = static_cast<std::size_t>(std::count_if(
-        state_->records.begin(), state_->records.end(), [](const auto& item) {
+    result.queuedAssets = static_cast<std::size_t>(
+        std::count_if(state_->records.begin(), state_->records.end(), [](const auto& item) {
             return item.second.state == AssetStreamState::Queued ||
                    item.second.state == AssetStreamState::Loading;
         }));
     result.residentAssets = state_->residentAssets;
-    result.referencedAssets = static_cast<std::size_t>(std::count_if(
-        state_->records.begin(), state_->records.end(), [this](const auto& item) {
+    result.referencedAssets = static_cast<std::size_t>(
+        std::count_if(state_->records.begin(), state_->records.end(), [this](const auto& item) {
             return state_->referenceCount(item.second) != 0U;
         }));
     result.residentBytes = state_->residentBytes;

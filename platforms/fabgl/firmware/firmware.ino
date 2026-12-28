@@ -55,8 +55,8 @@
 #endif
 
 #if FABGL_STUDIO_HAS_PROJECT_PAYLOAD
-extern "C" bool fabglProjectGetEsp32ScriptsV1(
-    fabgl_project_scripts::ModuleView* output) noexcept __attribute__((weak));
+extern "C" bool fabglProjectGetEsp32ScriptsV1(fabgl_project_scripts::ModuleView* output) noexcept
+    __attribute__((weak));
 #endif
 
 #ifndef FABGL_STUDIO_SOAK_DIAGNOSTICS
@@ -130,13 +130,13 @@ constexpr std::size_t kExternalAssetWindowBytes =
 fabgl_firmware_lifecycle::RuntimeController<ProgramPayloadReader, kExternalAssetWindowBytes>
     projectLifecycle;
 fabgl_project_save::SdStorageAdapter projectSaveStorage(SD);
-fabgl_project_save::SaveService projectSaveService(
-    projectSaveStorage.callbacks(), "/fabglstudio/saves",
-    fabgl_project_save::kDefaultSchemaVersion);
+fabgl_project_save::SaveService projectSaveService(projectSaveStorage.callbacks(),
+                                                   "/fabglstudio/saves",
+                                                   fabgl_project_save::kDefaultSchemaVersion);
 // Keep both the save document and scratch codec buffer in RTC slow memory (8 KiB total) so
 // internal DMA-capable DRAM remains available for FabGL's 320x192 VGA framebuffer.
-RTC_NOINIT_ATTR alignas(fabgl_project_save::Document)
-    std::uint8_t projectSaveDocumentStorage[sizeof(fabgl_project_save::Document)];
+RTC_NOINIT_ATTR alignas(fabgl_project_save::Document) std::uint8_t
+    projectSaveDocumentStorage[sizeof(fabgl_project_save::Document)];
 RTC_NOINIT_ATTR std::uint8_t projectSaveBuffer[fabgl_project_save::kMaximumFileBytes];
 fabgl_project_save::Error projectSaveError = fabgl_project_save::Error::None;
 std::uint32_t projectSaveSequence = 1U;
@@ -375,28 +375,41 @@ fabgl::RGB888 projectColor(const fabgl_project_runtime::Color color) {
 const char* keyControlName(const fabgl::VirtualKey key) {
     switch (key) {
     case fabgl::VK_a:
-    case fabgl::VK_A: return "Key.A";
+    case fabgl::VK_A:
+        return "Key.A";
     case fabgl::VK_d:
-    case fabgl::VK_D: return "Key.D";
+    case fabgl::VK_D:
+        return "Key.D";
     case fabgl::VK_e:
-    case fabgl::VK_E: return "Key.E";
+    case fabgl::VK_E:
+        return "Key.E";
     case fabgl::VK_r:
-    case fabgl::VK_R: return "Key.R";
+    case fabgl::VK_R:
+        return "Key.R";
     case fabgl::VK_s:
-    case fabgl::VK_S: return "Key.S";
+    case fabgl::VK_S:
+        return "Key.S";
     case fabgl::VK_w:
-    case fabgl::VK_W: return "Key.W";
-    case fabgl::VK_SPACE: return "Key.Space";
-    case fabgl::VK_ESCAPE: return "Key.Escape";
+    case fabgl::VK_W:
+        return "Key.W";
+    case fabgl::VK_SPACE:
+        return "Key.Space";
+    case fabgl::VK_ESCAPE:
+        return "Key.Escape";
     case fabgl::VK_LEFT:
-    case fabgl::VK_KP_LEFT: return "Key.Left";
+    case fabgl::VK_KP_LEFT:
+        return "Key.Left";
     case fabgl::VK_RIGHT:
-    case fabgl::VK_KP_RIGHT: return "Key.Right";
+    case fabgl::VK_KP_RIGHT:
+        return "Key.Right";
     case fabgl::VK_UP:
-    case fabgl::VK_KP_UP: return "Key.Up";
+    case fabgl::VK_KP_UP:
+        return "Key.Up";
     case fabgl::VK_DOWN:
-    case fabgl::VK_KP_DOWN: return "Key.Down";
-    default: return nullptr;
+    case fabgl::VK_KP_DOWN:
+        return "Key.Down";
+    default:
+        return nullptr;
     }
 }
 
@@ -427,11 +440,9 @@ const char* projectRenderMode() {
     return "2d";
 }
 
-void drawIndexedSprite(const fabgl_project_runtime::Entity& entity,
-                       const std::size_t entityIndex) {
+void drawIndexedSprite(const fabgl_project_runtime::Entity& entity, const std::size_t entityIndex) {
     const auto* asset = projectRuntime.findAsset(entity.sprite);
-    if (asset != nullptr && asset->external() &&
-        !projectLifecycle.spritePrefetched(entityIndex)) {
+    if (asset != nullptr && asset->external() && !projectLifecycle.spritePrefetched(entityIndex)) {
         // Never trigger physical SD I/O from the rendering hot path.
         canvas.setBrushColor(projectColor(entity.tint));
         canvas.fillRectangle(static_cast<int>(entity.x), static_cast<int>(entity.y),
@@ -448,8 +459,9 @@ void drawIndexedSprite(const fabgl_project_runtime::Entity& entity,
                              static_cast<int>(entity.x) + 7, static_cast<int>(entity.y) + 7);
         return;
     }
-    const auto scale = std::max(1, std::min(8, static_cast<int>(
-        std::lround(std::max(std::fabs(entity.scaleX), std::fabs(entity.scaleY))))));
+    const auto scale =
+        std::max(1, std::min(8, static_cast<int>(std::lround(std::max(std::fabs(entity.scaleX),
+                                                                      std::fabs(entity.scaleY))))));
     auto runOffset = image.runsOffset;
     std::uint8_t runRemaining = 0U;
     std::uint8_t paletteIndex = 0U;
@@ -462,8 +474,8 @@ void drawIndexedSprite(const fabgl_project_runtime::Entity& entity,
         if (paletteIndex == image.transparentIndex)
             continue;
         const auto palette = image.paletteOffset + static_cast<std::uint32_t>(paletteIndex) * 4U;
-        const auto red = static_cast<std::uint8_t>(
-            static_cast<unsigned>(routed.byte(palette)) * entity.tint.red / 255U);
+        const auto red = static_cast<std::uint8_t>(static_cast<unsigned>(routed.byte(palette)) *
+                                                   entity.tint.red / 255U);
         const auto green = static_cast<std::uint8_t>(
             static_cast<unsigned>(routed.byte(palette + 1U)) * entity.tint.green / 255U);
         const auto blue = static_cast<std::uint8_t>(
@@ -489,17 +501,17 @@ void renderProjectParticles() {
         const float lifetime = std::max(0.001F, particle.lifetime);
         const float t = std::max(0.0F, std::min(1.0F, particle.age / lifetime));
         const auto lerpByte = [t](const std::uint8_t a, const std::uint8_t b) {
-            return static_cast<std::uint8_t>(
-                std::lround(static_cast<float>(a) + (static_cast<float>(b) - static_cast<float>(a)) * t));
+            return static_cast<std::uint8_t>(std::lround(
+                static_cast<float>(a) + (static_cast<float>(b) - static_cast<float>(a)) * t));
         };
         const int x = static_cast<int>(std::lround(particle.x));
         const int y = static_cast<int>(std::lround(particle.y));
         if (x < -1 || y < -1 || x >= width || y >= height)
             continue;
-        canvas.setBrushColor(fabgl::RGB888(
-            lerpByte(owner.particleStartColor.red, owner.particleEndColor.red),
-            lerpByte(owner.particleStartColor.green, owner.particleEndColor.green),
-            lerpByte(owner.particleStartColor.blue, owner.particleEndColor.blue)));
+        canvas.setBrushColor(
+            fabgl::RGB888(lerpByte(owner.particleStartColor.red, owner.particleEndColor.red),
+                          lerpByte(owner.particleStartColor.green, owner.particleEndColor.green),
+                          lerpByte(owner.particleStartColor.blue, owner.particleEndColor.blue)));
         canvas.fillRectangle(std::max(0, x), std::max(0, y), std::min(width - 1, x + 1),
                              std::min(height - 1, y + 1));
     }
@@ -511,14 +523,19 @@ void renderProjectUi() {
     canvas.selectFont(&fabgl::FONT_8x8);
     for (std::size_t index = 0U; index < projectRuntime.scene.entityCount; ++index) {
         const auto& entity = projectRuntime.scene.entities[index];
-        if (!entity.active || (entity.components & fabgl_project_runtime::Component::RuntimeUi) == 0U ||
+        if (!entity.active ||
+            (entity.components & fabgl_project_runtime::Component::RuntimeUi) == 0U ||
             !entity.uiVisible) {
             continue;
         }
-        const int left = std::max(0, std::min(width - 1, static_cast<int>(std::lround(entity.uiLeft))));
-        const int top = std::max(0, std::min(height - 1, static_cast<int>(std::lround(entity.uiTop))));
-        const int right = std::max(left, std::min(width - 1, static_cast<int>(std::lround(entity.uiRight))));
-        const int bottom = std::max(top, std::min(height - 1, static_cast<int>(std::lround(entity.uiBottom))));
+        const int left =
+            std::max(0, std::min(width - 1, static_cast<int>(std::lround(entity.uiLeft))));
+        const int top =
+            std::max(0, std::min(height - 1, static_cast<int>(std::lround(entity.uiTop))));
+        const int right =
+            std::max(left, std::min(width - 1, static_cast<int>(std::lround(entity.uiRight))));
+        const int bottom =
+            std::max(top, std::min(height - 1, static_cast<int>(std::lround(entity.uiBottom))));
         if (entity.uiWidgetType == 0) {
             canvas.setBrushColor(fabgl::RGB888(28, 36, 52));
             canvas.fillRectangle(left, top, right, bottom);
@@ -531,8 +548,10 @@ void renderProjectUi() {
             canvas.setBrushColor(fabgl::RGB888(24, 28, 36));
             canvas.fillRectangle(left, top, right, bottom);
             const float span = std::max(0.0001F, entity.uiMaximum - entity.uiMinimum);
-            const float ratio = std::max(0.0F, std::min(1.0F, (entity.uiValue - entity.uiMinimum) / span));
-            const int innerRight = left + static_cast<int>(std::lround(static_cast<float>(right - left) * ratio));
+            const float ratio =
+                std::max(0.0F, std::min(1.0F, (entity.uiValue - entity.uiMinimum) / span));
+            const int innerRight =
+                left + static_cast<int>(std::lround(static_cast<float>(right - left) * ratio));
             if (innerRight > left) {
                 canvas.setBrushColor(fabgl::BrightGreen);
                 canvas.fillRectangle(left, top, innerRight, bottom);
@@ -576,9 +595,9 @@ void renderProjectRaycast() {
     canvas.fillRectangle(0, height / 2, width - 1, height - 1);
     constexpr float fieldOfView = 1.0471975512F;
     for (int column = 0; column < width; column += 2) {
-        const auto rayAngle = camera->rotationZ - fieldOfView * 0.5F +
-                              fieldOfView * static_cast<float>(column) /
-                                  static_cast<float>(std::max(1, width - 1));
+        const auto rayAngle =
+            camera->rotationZ - fieldOfView * 0.5F +
+            fieldOfView * static_cast<float>(column) / static_cast<float>(std::max(1, width - 1));
         const auto rayX = std::cos(rayAngle);
         const auto rayY = std::sin(rayAngle);
         float distance = 0.04F;
@@ -594,7 +613,8 @@ void renderProjectRaycast() {
             distance += 0.04F;
         }
         distance *= std::max(0.2F, std::cos(rayAngle - camera->rotationZ));
-        const auto wallHeight = std::min(height, static_cast<int>(height / std::max(0.12F, distance)));
+        const auto wallHeight =
+            std::min(height, static_cast<int>(height / std::max(0.12F, distance)));
         const auto top = (height - wallHeight) / 2;
         const auto paletteIndex = std::min<std::size_t>(cell, map.paletteCount - 1U);
         canvas.setBrushColor(projectColor(map.palette[paletteIndex]));
@@ -616,19 +636,19 @@ void renderProjectRacer() {
     canvas.setBrushColor(projectColor(track.segments[0].grass));
     canvas.fillRectangle(0, height / 2, width - 1, height - 1);
     float curveOffset = -vehicle->x * 34.0F;
-    const auto baseSegment = static_cast<std::size_t>(vehicle->z / track.segmentLength) %
-                             track.segmentCount;
+    const auto baseSegment =
+        static_cast<std::size_t>(vehicle->z / track.segmentLength) % track.segmentCount;
     constexpr int slices = 34;
     for (int slice = slices - 1; slice >= 0; --slice) {
-        const auto& segment = track.segments[(baseSegment + static_cast<std::size_t>(slice)) %
-                                             track.segmentCount];
+        const auto& segment =
+            track.segments[(baseSegment + static_cast<std::size_t>(slice)) % track.segmentCount];
         curveOffset += segment.curve * static_cast<float>(slice + 1) * 0.05F;
         const auto nearY = height - 1 - slice * (height / 2) / slices;
         const auto farY = height - 1 - (slice + 1) * (height / 2) / slices;
-        const auto nearHalf = static_cast<int>((width * 0.48F * segment.width) /
-                                               (1.0F + slice * 0.12F));
-        const auto farHalf = static_cast<int>((width * 0.48F * segment.width) /
-                                              (1.0F + (slice + 1) * 0.12F));
+        const auto nearHalf =
+            static_cast<int>((width * 0.48F * segment.width) / (1.0F + slice * 0.12F));
+        const auto farHalf =
+            static_cast<int>((width * 0.48F * segment.width) / (1.0F + (slice + 1) * 0.12F));
         const auto center = width / 2 + static_cast<int>(curveOffset);
         canvas.setBrushColor(projectColor(segment.road));
         canvas.fillRectangle(std::max(0, center - nearHalf), farY,
@@ -736,23 +756,21 @@ void renderInitialVgaFrame(const bool vgaReady) {
         snprintf(projectDetail, sizeof(projectDetail),
                  "mode=%s;entities=%u;sprites=%u;characters=%u;vehicles=%u;"
                  "raycastMaps=%u;firstPerson=%u;trackSegments=%u;renders=%lu;visual=manual",
-                 projectRenderMode(),
-                 static_cast<unsigned int>(projectRuntime.scene.entityCount),
-                 static_cast<unsigned int>(countProjectComponents(
-                     fabgl_project_runtime::Component::Sprite)),
-                 static_cast<unsigned int>(countProjectComponents(
-                     fabgl_project_runtime::Component::Character)),
-                 static_cast<unsigned int>(countProjectComponents(
-                     fabgl_project_runtime::Component::Vehicle)),
-                 static_cast<unsigned int>(countProjectComponents(
-                     fabgl_project_runtime::Component::RaycastMap)),
-                 static_cast<unsigned int>(countProjectComponents(
-                     fabgl_project_runtime::Component::FirstPerson)),
+                 projectRenderMode(), static_cast<unsigned int>(projectRuntime.scene.entityCount),
+                 static_cast<unsigned int>(
+                     countProjectComponents(fabgl_project_runtime::Component::Sprite)),
+                 static_cast<unsigned int>(
+                     countProjectComponents(fabgl_project_runtime::Component::Character)),
+                 static_cast<unsigned int>(
+                     countProjectComponents(fabgl_project_runtime::Component::Vehicle)),
+                 static_cast<unsigned int>(
+                     countProjectComponents(fabgl_project_runtime::Component::RaycastMap)),
+                 static_cast<unsigned int>(
+                     countProjectComponents(fabgl_project_runtime::Component::FirstPerson)),
                  static_cast<unsigned int>(projectRuntime.racerTrack.segmentCount),
                  static_cast<unsigned long>(projectRenderCount));
         emitCheck("project_renderer", projectRenderCount > 0U, projectDetail);
-        emitCheck("renderer_2d", true,
-                  "source=embedded-scene;fallback=diagnostics;visual=manual");
+        emitCheck("renderer_2d", true, "source=embedded-scene;fallback=diagnostics;visual=manual");
 #endif
     } else {
         drawStaticDiagnostics();
@@ -803,15 +821,14 @@ bool saveProjectSlot(void*, fabgl_project_runtime::RuntimeProject& runtime, cons
         document.playerFieldCount = 0U;
     }
     const auto captured = fabgl_project_save::captureRuntime(
-        runtime, player, document, fabgl_project_save::kDefaultSchemaVersion,
-        projectSaveSequence);
+        runtime, player, document, fabgl_project_save::kDefaultSchemaVersion, projectSaveSequence);
     if (!captured) {
         projectSaveError = captured.error;
         emitRecord("FAIL", "project_save", "reason=capture-failed;write=false");
         return false;
     }
-    const auto saved = projectSaveService.save(slot, document, projectSaveBuffer,
-                                               sizeof(projectSaveBuffer));
+    const auto saved =
+        projectSaveService.save(slot, document, projectSaveBuffer, sizeof(projectSaveBuffer));
     projectSaveError = saved.error;
     char detail[144]{};
     snprintf(detail, sizeof(detail), "slot=%.24s;bytes=%u;sequence=%lu;error=%u;explicit=true",
@@ -841,8 +858,7 @@ bool loadProjectSlot(void*, fabgl_project_runtime::RuntimeProject& runtime, cons
     if (!loaded) {
         projectSaveError = loaded.error;
         char detail[112]{};
-        snprintf(detail, sizeof(detail), "slot=%.24s;error=%u",
-                 slot == nullptr ? "(null)" : slot,
+        snprintf(detail, sizeof(detail), "slot=%.24s;error=%u", slot == nullptr ? "(null)" : slot,
                  static_cast<unsigned int>(loaded.error));
         emitRecord("FAIL", "project_load", detail);
         return false;
@@ -850,12 +866,11 @@ bool loadProjectSlot(void*, fabgl_project_runtime::RuntimeProject& runtime, cons
     const auto restored = fabgl_project_save::restoreRuntime(document, runtime, player);
     projectSaveError = restored.error;
     char detail[160]{};
-    snprintf(detail, sizeof(detail),
-             "slot=%.24s;bytes=%u;sequence=%lu;backup=%s;error=%u;explicit=true",
-             slot == nullptr ? "(null)" : slot, static_cast<unsigned int>(loaded.bytes),
-             static_cast<unsigned long>(document.sequence),
-             info.recoveredFromBackup ? "true" : "false",
-             static_cast<unsigned int>(restored.error));
+    snprintf(
+        detail, sizeof(detail), "slot=%.24s;bytes=%u;sequence=%lu;backup=%s;error=%u;explicit=true",
+        slot == nullptr ? "(null)" : slot, static_cast<unsigned int>(loaded.bytes),
+        static_cast<unsigned long>(document.sequence), info.recoveredFromBackup ? "true" : "false",
+        static_cast<unsigned int>(restored.error));
     emitRecord(restored ? "PASS" : "FAIL", "project_load", detail);
     if (restored)
         projectSaveSequence = std::max(projectSaveSequence, document.sequence + 1U);
@@ -957,8 +972,7 @@ bool initializeProjectLifecycle() {
 
     const bool scriptsOk = projectRuntime.loaded && !projectLifecycle.scriptInitFailed();
     char scriptDetail[160]{};
-    snprintf(scriptDetail, sizeof(scriptDetail),
-             "required=%s;files=%u;scripts=%u;error=%u;abi=%u",
+    snprintf(scriptDetail, sizeof(scriptDetail), "required=%s;files=%u;scripts=%u;error=%u;abi=%u",
              FABGL_STUDIO_HAS_PROJECT_SCRIPTS != 0 ? "true" : "false",
              static_cast<unsigned int>(FABGL_STUDIO_PROJECT_SCRIPT_FILE_COUNT),
              static_cast<unsigned int>(projectScriptRuntime.count()),
@@ -1037,9 +1051,8 @@ void advanceSoakWorkload() {
         char failure[192]{};
         snprintf(failure, sizeof(failure),
                  "iteration=%lu;scene=%s;asset=%s;invariant=%s;runtimeCode=%u",
-                 static_cast<unsigned long>(soakWorkload.iterations),
-                 sceneReady ? "ok" : "failed", assetReady ? "ok" : "failed",
-                 soakWorkload.invariantHolds() ? "ok" : "failed",
+                 static_cast<unsigned long>(soakWorkload.iterations), sceneReady ? "ok" : "failed",
+                 assetReady ? "ok" : "failed", soakWorkload.invariantHolds() ? "ok" : "failed",
                  static_cast<unsigned int>(projectFailure.code));
         emitRecord("FAIL", "soak_workload", failure);
     }
@@ -1140,10 +1153,12 @@ void pollInput() {
         emitCheck("mouse_event", received, detail);
 #if FABGL_STUDIO_HAS_PROJECT_PAYLOAD
         if (projectMode && received) {
-            projectRuntime.setControl("Mouse.X", std::max(-1.0F, std::min(1.0F,
-                static_cast<float>(delta.deltaX) / 32.0F)), true);
-            projectRuntime.setControl("Mouse.Y", std::max(-1.0F, std::min(1.0F,
-                static_cast<float>(delta.deltaY) / 32.0F)), true);
+            projectRuntime.setControl(
+                "Mouse.X",
+                std::max(-1.0F, std::min(1.0F, static_cast<float>(delta.deltaX) / 32.0F)), true);
+            projectRuntime.setControl(
+                "Mouse.Y",
+                std::max(-1.0F, std::min(1.0F, static_cast<float>(delta.deltaY) / 32.0F)), true);
             projectRuntime.setControl("Mouse.Left", delta.buttons.left ? 1.0F : 0.0F);
             projectRuntime.setControl("Mouse.Middle", delta.buttons.middle ? 1.0F : 0.0F);
             projectRuntime.setControl("Mouse.Right", delta.buttons.right ? 1.0F : 0.0F);
@@ -1175,18 +1190,18 @@ void animate2dAndReportMetrics() {
     } else
 #endif
     {
-    constexpr int spriteY = 148;
-    constexpr int spriteSize = 12;
-    canvas.setBrushColor(fabgl::Black);
-    canvas.fillRectangle(spriteX, spriteY, spriteX + spriteSize, spriteY + spriteSize);
-    spriteX += spriteDirection * 3;
-    if (spriteX <= 2 || spriteX + spriteSize >= canvas.getWidth() - 2) {
-        spriteDirection = -spriteDirection;
-    }
-    canvas.setBrushColor(fabgl::BrightYellow);
-    canvas.fillRectangle(spriteX, spriteY, spriteX + spriteSize, spriteY + spriteSize);
-    canvas.waitCompletion(false);
-    ++frameCount;
+        constexpr int spriteY = 148;
+        constexpr int spriteSize = 12;
+        canvas.setBrushColor(fabgl::Black);
+        canvas.fillRectangle(spriteX, spriteY, spriteX + spriteSize, spriteY + spriteSize);
+        spriteX += spriteDirection * 3;
+        if (spriteX <= 2 || spriteX + spriteSize >= canvas.getWidth() - 2) {
+            spriteDirection = -spriteDirection;
+        }
+        canvas.setBrushColor(fabgl::BrightYellow);
+        canvas.fillRectangle(spriteX, spriteY, spriteX + spriteSize, spriteY + spriteSize);
+        canvas.waitCompletion(false);
+        ++frameCount;
     }
 
     const std::uint32_t now = millis();
@@ -1283,8 +1298,7 @@ void setup() {
     diagnoseMemoryProfile();
 
     metricWindowStart = millis();
-    emitRecord("READY", "diagnostics",
-               "interactive=true;upload-command=absent;sd-write=false");
+    emitRecord("READY", "diagnostics", "interactive=true;upload-command=absent;sd-write=false");
 #if FABGL_STUDIO_HAS_PROJECT_PAYLOAD
     if (projectMode) {
         char detail[144]{};

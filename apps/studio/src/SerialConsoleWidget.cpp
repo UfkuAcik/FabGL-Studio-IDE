@@ -99,8 +99,7 @@ SerialConsoleWidget::SerialConsoleWidget(QWidget* parent) : QWidget(parent) {
 
     connect(m_filterEdit, &QLineEdit::textChanged, this,
             [this](const QString&) { rebuildVisibleLog(); });
-    connect(m_timestamps, &QCheckBox::toggled, this,
-            [this](const bool) { rebuildVisibleLog(); });
+    connect(m_timestamps, &QCheckBox::toggled, this, [this](const bool) { rebuildVisibleLog(); });
     connect(findButton, &QPushButton::clicked, this, &SerialConsoleWidget::findNext);
     connect(m_searchEdit, &QLineEdit::returnPressed, this, &SerialConsoleWidget::findNext);
     connect(clearButton, &QPushButton::clicked, this, &SerialConsoleWidget::clearLog);
@@ -157,9 +156,9 @@ void SerialConsoleWidget::setConnected(const bool connected) {
     m_inputEdit->setEnabled(connected);
     m_lineEndingCombo->setEnabled(connected);
     m_sendButton->setEnabled(connected);
-    m_inputEdit->setPlaceholderText(
-        connected ? tr("Text to send to the connected device")
-                  : tr("Connect the serial monitor before sending text"));
+    m_inputEdit->setPlaceholderText(connected
+                                        ? tr("Text to send to the connected device")
+                                        : tr("Connect the serial monitor before sending text"));
 }
 
 void SerialConsoleWidget::appendLine(QString line, const bool standardError) {
@@ -243,8 +242,8 @@ void SerialConsoleWidget::saveLog() {
     }
     const auto bytes = m_output->toPlainText().toUtf8();
     if (file.write(bytes) != bytes.size() || !file.commit()) {
-        emit statusMessage(tr("Could not completely save the serial log: %1")
-                               .arg(file.errorString()));
+        emit statusMessage(
+            tr("Could not completely save the serial log: %1").arg(file.errorString()));
         return;
     }
     emit statusMessage(tr("Serial log saved to %1").arg(filePath));

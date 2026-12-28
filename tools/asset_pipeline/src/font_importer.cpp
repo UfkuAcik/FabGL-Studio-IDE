@@ -28,12 +28,12 @@ struct SourceGlyph final {
 }
 
 [[nodiscard]] std::string_view trim(std::string_view value) noexcept {
-    while (!value.empty() && (value.front() == ' ' || value.front() == '\t' ||
-                              value.front() == '\r')) {
+    while (!value.empty() &&
+           (value.front() == ' ' || value.front() == '\t' || value.front() == '\r')) {
         value.remove_prefix(1U);
     }
-    while (!value.empty() && (value.back() == ' ' || value.back() == '\t' ||
-                              value.back() == '\r')) {
+    while (!value.empty() &&
+           (value.back() == ' ' || value.back() == '\t' || value.back() == '\r')) {
         value.remove_suffix(1U);
     }
     return value;
@@ -139,8 +139,7 @@ struct SourceGlyph final {
 }
 
 [[nodiscard]] Result<SourceGlyph> parseGlyph(const std::vector<std::string_view>& lines,
-                                             std::size_t& index,
-                                             const BitmapFontLimits& limits) {
+                                             std::size_t& index, const BitmapFontLimits& limits) {
     SourceGlyph glyph;
     auto haveEncoding = false;
     auto haveAdvance = false;
@@ -153,12 +152,14 @@ struct SourceGlyph final {
         }
         if (line == "ENDCHAR") {
             if (!haveEncoding || !haveAdvance || !haveBox || !haveBitmap) {
-                return Result<SourceGlyph>::failure(formatError("BDF glyph is missing required fields"));
+                return Result<SourceGlyph>::failure(
+                    formatError("BDF glyph is missing required fields"));
             }
             return Result<SourceGlyph>::success(std::move(glyph));
         }
         if (haveBitmap) {
-            return Result<SourceGlyph>::failure(formatError("BDF bitmap must be followed by ENDCHAR"));
+            return Result<SourceGlyph>::failure(
+                formatError("BDF bitmap must be followed by ENDCHAR"));
         }
         if (const auto encodingValue = valueAfter(line, "ENCODING"); !encodingValue.empty()) {
             std::int32_t encoding = 0;
@@ -207,8 +208,7 @@ struct SourceGlyph final {
                 }
             }
             haveBitmap = true;
-        } else if (valueAfter(line, "SWIDTH").empty() &&
-                   valueAfter(line, "ATTRIBUTES").empty()) {
+        } else if (valueAfter(line, "SWIDTH").empty() && valueAfter(line, "ATTRIBUTES").empty()) {
             return Result<SourceGlyph>::failure(formatError("BDF glyph field is unsupported"));
         }
     }
@@ -248,8 +248,7 @@ void appendU32(std::vector<std::uint8_t>& output, const std::uint32_t value) {
     return value;
 }
 
-[[nodiscard]] bool rectanglesOverlap(const BitmapGlyph& left,
-                                     const BitmapGlyph& right) noexcept {
+[[nodiscard]] bool rectanglesOverlap(const BitmapGlyph& left, const BitmapGlyph& right) noexcept {
     return left.x < static_cast<std::uint32_t>(right.x) + right.width &&
            right.x < static_cast<std::uint32_t>(left.x) + left.width &&
            left.y < static_cast<std::uint32_t>(right.y) + right.height &&
@@ -272,8 +271,7 @@ bool BitmapFont::valid(const BitmapFontLimits& limits) const noexcept {
         const auto& glyph = glyphs[index];
         if (glyph.codepoint > 0x10FFFFU ||
             (glyph.codepoint >= 0xD800U && glyph.codepoint <= 0xDFFFU) || glyph.width == 0U ||
-            glyph.height == 0U ||
-            glyph.width > limits.maximumGlyphDimension ||
+            glyph.height == 0U || glyph.width > limits.maximumGlyphDimension ||
             glyph.height > limits.maximumGlyphDimension ||
             static_cast<std::uint32_t>(glyph.x) + glyph.width > atlasWidth ||
             static_cast<std::uint32_t>(glyph.y) + glyph.height > atlasHeight ||
@@ -289,7 +287,8 @@ bool BitmapFont::valid(const BitmapFontLimits& limits) const noexcept {
     if ((atlasWidth % 8U) != 0U) {
         const auto unusedMask = static_cast<std::uint8_t>((1U << (8U - atlasWidth % 8U)) - 1U);
         for (std::uint16_t row = 0; row < atlasHeight; ++row) {
-            if ((atlasBits[static_cast<std::size_t>(row) * stride + stride - 1U] & unusedMask) != 0U) {
+            if ((atlasBits[static_cast<std::size_t>(row) * stride + stride - 1U] & unusedMask) !=
+                0U) {
                 return false;
             }
         }
@@ -297,8 +296,7 @@ bool BitmapFont::valid(const BitmapFontLimits& limits) const noexcept {
     return true;
 }
 
-Result<BitmapFont> importBdfFont(const std::string_view source,
-                                 const BdfImportSettings& settings) {
+Result<BitmapFont> importBdfFont(const std::string_view source, const BdfImportSettings& settings) {
     if (source.empty() || source.size() > 16U * 1024U * 1024U || settings.padding > 16U ||
         settings.maximumAtlasWidth == 0U ||
         settings.maximumAtlasWidth > settings.limits.maximumAtlasWidth ||
@@ -336,7 +334,8 @@ Result<BitmapFont> importBdfFont(const std::string_view source,
                 return Result<BitmapFont>::failure(formatError("BDF FONT_ASCENT is invalid"));
             }
             haveAscent = true;
-        } else if (const auto descentValue = valueAfter(line, "FONT_DESCENT"); !descentValue.empty()) {
+        } else if (const auto descentValue = valueAfter(line, "FONT_DESCENT");
+                   !descentValue.empty()) {
             if (haveDescent || !parseInteger(descentValue, descent) || descent < 0 ||
                 descent > std::numeric_limits<std::int16_t>::max()) {
                 return Result<BitmapFont>::failure(formatError("BDF FONT_DESCENT is invalid"));
@@ -351,7 +350,8 @@ Result<BitmapFont> importBdfFont(const std::string_view source,
             haveCharacterCount = true;
         } else if (!valueAfter(line, "STARTCHAR").empty()) {
             if (!haveCharacterCount || sourceGlyphs.size() >= settings.limits.maximumGlyphs) {
-                return Result<BitmapFont>::failure(formatError("BDF glyph count exceeds CHARS or limits"));
+                return Result<BitmapFont>::failure(
+                    formatError("BDF glyph count exceeds CHARS or limits"));
             }
             auto glyph = parseGlyph(lines, index, settings.limits);
             if (!glyph) {
@@ -370,10 +370,12 @@ Result<BitmapFont> importBdfFont(const std::string_view source,
             return Result<BitmapFont>::failure(formatError("BDF has a duplicate STARTFONT"));
         }
     }
-    const auto declaredSize = static_cast<std::size_t>(static_cast<std::uint32_t>(declaredCharacters));
+    const auto declaredSize =
+        static_cast<std::size_t>(static_cast<std::uint32_t>(declaredCharacters));
     if (!haveAscent || !haveDescent || !haveCharacterCount || !haveEndFont ||
         sourceGlyphs.size() != declaredSize) {
-        return Result<BitmapFont>::failure(formatError("BDF required metadata or glyph count is invalid"));
+        return Result<BitmapFont>::failure(
+            formatError("BDF required metadata or glyph count is invalid"));
     }
     std::sort(sourceGlyphs.begin(), sourceGlyphs.end(),
               [](const SourceGlyph& left, const SourceGlyph& right) {
@@ -388,13 +390,12 @@ Result<BitmapFont> importBdfFont(const std::string_view source,
 
     auto desiredWidth = static_cast<std::uint32_t>(settings.padding);
     for (const auto& glyph : sourceGlyphs) {
-        desiredWidth += static_cast<std::uint32_t>(glyph.width) +
-                        static_cast<std::uint32_t>(settings.padding);
+        desiredWidth +=
+            static_cast<std::uint32_t>(glyph.width) + static_cast<std::uint32_t>(settings.padding);
     }
     const auto widestGlyph = std::max_element(
-        sourceGlyphs.begin(), sourceGlyphs.end(), [](const SourceGlyph& left, const SourceGlyph& right) {
-            return left.width < right.width;
-        });
+        sourceGlyphs.begin(), sourceGlyphs.end(),
+        [](const SourceGlyph& left, const SourceGlyph& right) { return left.width < right.width; });
     const auto minimumWidth = static_cast<std::uint32_t>(widestGlyph->width) +
                               static_cast<std::uint32_t>(settings.padding) * 2U;
     if (minimumWidth > settings.maximumAtlasWidth) {
@@ -404,7 +405,8 @@ Result<BitmapFont> importBdfFont(const std::string_view source,
 
     BitmapFont result;
     result.atlasWidth = static_cast<std::uint16_t>(
-        std::max(minimumWidth, std::min(desiredWidth, static_cast<std::uint32_t>(settings.maximumAtlasWidth))));
+        std::max(minimumWidth,
+                 std::min(desiredWidth, static_cast<std::uint32_t>(settings.maximumAtlasWidth))));
     result.ascent = static_cast<std::int16_t>(ascent);
     result.descent = static_cast<std::int16_t>(descent);
     auto x = static_cast<std::uint32_t>(settings.padding);
@@ -432,8 +434,8 @@ Result<BitmapFont> importBdfFont(const std::string_view source,
              static_cast<std::uint32_t>(settings.padding);
         rowHeight = std::max(rowHeight, static_cast<std::uint32_t>(sourceGlyph.height));
     }
-    result.atlasHeight = static_cast<std::uint16_t>(
-        y + rowHeight + static_cast<std::uint32_t>(settings.padding));
+    result.atlasHeight =
+        static_cast<std::uint16_t>(y + rowHeight + static_cast<std::uint32_t>(settings.padding));
     const auto stride = (static_cast<std::size_t>(result.atlasWidth) + 7U) / 8U;
     result.atlasBits.assign(stride * result.atlasHeight, 0U);
     for (auto glyphIndex = std::size_t{0}; glyphIndex < sourceGlyphs.size(); ++glyphIndex) {
@@ -442,8 +444,8 @@ Result<BitmapFont> importBdfFont(const std::string_view source,
         const auto sourceStride = (static_cast<std::size_t>(sourceGlyph.width) + 7U) / 8U;
         for (std::uint16_t row = 0; row < sourceGlyph.height; ++row) {
             for (std::uint16_t column = 0; column < sourceGlyph.width; ++column) {
-                const auto sourceByte = sourceGlyph.bitmap[static_cast<std::size_t>(row) * sourceStride +
-                                                           column / 8U];
+                const auto sourceByte =
+                    sourceGlyph.bitmap[static_cast<std::size_t>(row) * sourceStride + column / 8U];
                 if ((sourceByte & static_cast<std::uint8_t>(0x80U >> (column % 8U))) != 0U) {
                     setAtlasPixel(result, static_cast<std::uint16_t>(targetGlyph.x + column),
                                   static_cast<std::uint16_t>(targetGlyph.y + row));
@@ -492,8 +494,8 @@ Result<std::vector<std::uint8_t>> encodeBitmapFont(const BitmapFont& font) {
 
 Result<BitmapFont> inspectBitmapFont(const std::vector<std::uint8_t>& bytes,
                                      const BitmapFontLimits& limits) {
-    if (bytes.size() < FontHeaderSize || bytes[0] != 'F' || bytes[1] != 'G' ||
-        bytes[2] != 'L' || bytes[3] != 'F') {
+    if (bytes.size() < FontHeaderSize || bytes[0] != 'F' || bytes[1] != 'G' || bytes[2] != 'L' ||
+        bytes[3] != 'F') {
         return Result<BitmapFont>::failure(formatError("font magic is invalid"));
     }
     if (readU16(bytes, 4U) != 1U) {
@@ -503,9 +505,9 @@ Result<BitmapFont> inspectBitmapFont(const std::vector<std::uint8_t>& bytes,
     const auto glyphCount = readU16(bytes, 12U);
     const auto bitmapBytes = readU32(bytes, 20U);
     const auto expectedSize = static_cast<std::uint64_t>(FontHeaderSize) +
-                              static_cast<std::uint64_t>(glyphCount) * GlyphRecordSize + bitmapBytes;
-    if (readU16(bytes, 6U) != 1U || readU16(bytes, 18U) != 0U ||
-        expectedSize != bytes.size()) {
+                              static_cast<std::uint64_t>(glyphCount) * GlyphRecordSize +
+                              bitmapBytes;
+    if (readU16(bytes, 6U) != 1U || readU16(bytes, 18U) != 0U || expectedSize != bytes.size()) {
         return Result<BitmapFont>::failure(formatError("font header or payload length is invalid"));
     }
     BitmapFont result;
@@ -526,7 +528,8 @@ Result<BitmapFont> inspectBitmapFont(const std::vector<std::uint8_t>& bytes,
         glyph.yOffset = static_cast<std::int16_t>(readU16(bytes, offset + 14U));
         glyph.advance = static_cast<std::int16_t>(readU16(bytes, offset + 16U));
         if (readU16(bytes, offset + 18U) != 0U) {
-            return Result<BitmapFont>::failure(formatError("font glyph reserved field is non-zero"));
+            return Result<BitmapFont>::failure(
+                formatError("font glyph reserved field is non-zero"));
         }
         result.glyphs.push_back(glyph);
         offset += GlyphRecordSize;
@@ -538,13 +541,21 @@ Result<BitmapFont> inspectBitmapFont(const std::vector<std::uint8_t>& bytes,
     return Result<BitmapFont>::success(std::move(result));
 }
 
-std::string_view BdfFontImporter::id() const noexcept { return "fabgl.font.bdf"; }
-std::uint32_t BdfFontImporter::version() const noexcept { return 1U; }
-AssetKind BdfFontImporter::kind() const noexcept { return AssetKind::Font; }
-std::vector<std::string> BdfFontImporter::extensions() const { return {"bdf"}; }
+std::string_view BdfFontImporter::id() const noexcept {
+    return "fabgl.font.bdf";
+}
+std::uint32_t BdfFontImporter::version() const noexcept {
+    return 1U;
+}
+AssetKind BdfFontImporter::kind() const noexcept {
+    return AssetKind::Font;
+}
+std::vector<std::string> BdfFontImporter::extensions() const {
+    return {"bdf"};
+}
 Result<ImportedAsset> BdfFontImporter::import(const AssetImportRequest& request) const {
-    const auto source = std::string_view(
-        reinterpret_cast<const char*>(request.sourceBytes.data()), request.sourceBytes.size());
+    const auto source = std::string_view(reinterpret_cast<const char*>(request.sourceBytes.data()),
+                                         request.sourceBytes.size());
     auto font = importBdfFont(source);
     if (!font) {
         return Result<ImportedAsset>::failure(font.error());
@@ -556,8 +567,8 @@ Result<ImportedAsset> BdfFontImporter::import(const AssetImportRequest& request)
     ImportedAsset output;
     output.payload = std::move(encoded.value());
     output.flashBytes = output.payload.size();
-    output.internalRamBytes = font.value().atlasBits.size() +
-                              font.value().glyphs.size() * sizeof(BitmapGlyph);
+    output.internalRamBytes =
+        font.value().atlasBits.size() + font.value().glyphs.size() * sizeof(BitmapGlyph);
     output.estimatedDecodeMicros = static_cast<std::uint32_t>(font.value().glyphs.size());
     return Result<ImportedAsset>::success(std::move(output));
 }

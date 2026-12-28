@@ -99,10 +99,9 @@ StudioPlaySession::create(std::unique_ptr<fabgl::Scene> scene, StudioPlaySession
         }
     }
 
-    auto session = std::unique_ptr<StudioPlaySession>(
-        new StudioPlaySession(std::move(scene), std::move(config), std::move(assets.value()),
-                              std::move(sceneAssetRoots.value()), std::move(inputMap.value()),
-                              std::move(scriptModules)));
+    auto session = std::unique_ptr<StudioPlaySession>(new StudioPlaySession(
+        std::move(scene), std::move(config), std::move(assets.value()),
+        std::move(sceneAssetRoots.value()), std::move(inputMap.value()), std::move(scriptModules)));
     auto audio = session->configureAudioBuses();
     if (!audio) {
         return fabgl::Result<std::unique_ptr<StudioPlaySession>>::failure(audio.error());
@@ -124,8 +123,7 @@ StudioPlaySession::StudioPlaySession(
     : scriptModules_(std::move(scriptModules)), scene_(std::move(scene)),
       config_(std::move(config)), assets_(std::move(assets)),
       sceneAssetRoots_(std::move(sceneAssetRoots)), inputMap_(std::move(inputMap)),
-      audioMixer_(audioConfig()),
-      audioDiscard_(AudioBlockFrames * 2U) {
+      audioMixer_(audioConfig()), audioDiscard_(AudioBlockFrames * 2U) {
     gameplay_ = std::make_unique<fabgl::frameworks::SceneGameplayRuntime>(*scene_);
     projectAudio_ = std::make_unique<fabgl::project::ProjectSceneAudioRuntime>(
         *scene_, [this](const fabgl::AssetGuid clip) { return assets_.audioClip(clip); },
@@ -173,8 +171,9 @@ fabgl::Result<void> StudioPlaySession::configureVisualRuntime() {
     hostServices.scene = scene_.get();
     hostServices.input = &inputMap_;
     hostServices.audio = &audioMixer_;
-    hostServices.audioClipResolver =
-        [this](const fabgl::AssetGuid clip) { return assets_.audioClip(clip); };
+    hostServices.audioClipResolver = [this](const fabgl::AssetGuid clip) {
+        return assets_.audioClip(clip);
+    };
     auto host = fabgl::project::ProjectVisualHost::create(std::move(hostServices));
     if (!host)
         return fabgl::Result<void>::failure(host.error());
@@ -213,9 +212,7 @@ fabgl::Result<void> StudioPlaySession::configureAudioBuses() {
 void StudioPlaySession::configureLoop() {
     fabgl::EngineLoopCallbacks callbacks;
     callbacks.initialize = success;
-    callbacks.loadResources = [this]() {
-        return assets_.loadTransitionBlocking(sceneAssetRoots_);
-    };
+    callbacks.loadResources = [this]() { return assets_.loadTransitionBlocking(sceneAssetRoots_); };
     callbacks.loadScene = [this]() {
         auto started = scene_->start();
         if (!started) {

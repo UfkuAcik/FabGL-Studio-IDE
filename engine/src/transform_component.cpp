@@ -62,7 +62,8 @@ TypeMetadata createTransformMetadata() {
     rotation.category = "Transform";
     rotation.reader = [](const void* instance) {
         const auto value = static_cast<const TransformComponent*>(instance)->localRotation();
-        return Result<PropertyValue>::success(PropertyValue(EulerAngles{value.x, value.y, value.z}));
+        return Result<PropertyValue>::success(
+            PropertyValue(EulerAngles{value.x, value.y, value.z}));
     };
     rotation.writer = [](void* instance, const PropertyValue& value) {
         return writeEulerProperty(instance, value, &TransformComponent::setLocalRotation,

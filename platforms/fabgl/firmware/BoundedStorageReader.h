@@ -11,8 +11,8 @@
 
 namespace fabgl_bounded_storage {
 
-using ReadCallback = std::size_t (*)(void* context, std::size_t offset,
-                                     std::uint8_t* output, std::size_t count) noexcept;
+using ReadCallback = std::size_t (*)(void* context, std::size_t offset, std::uint8_t* output,
+                                     std::size_t count) noexcept;
 
 struct Source final {
     void* context;
@@ -156,8 +156,7 @@ template <std::size_t WindowBytes> class DoubleWindowReader final {
     [[nodiscard]] Window* find(const std::size_t offset) const noexcept {
         for (std::size_t index = 0U; index < 2U; ++index) {
             Window& window = windows_[index];
-            if (window.valid && offset >= window.offset &&
-                offset - window.offset < window.length)
+            if (window.valid && offset >= window.offset && offset - window.offset < window.length)
                 return &window;
         }
         return nullptr;

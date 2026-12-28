@@ -189,10 +189,9 @@ FGL_TEST(reflection_validates_structured_property_values_and_editor_metadata) {
     PropertyMetadata animation;
     animation.name = "animation";
     animation.type = PropertyType::AnimationCurve;
-    FGL_CHECK(validatePropertyValue(
-        animation,
-        PropertyValue(PropertyAnimationCurve{{AnimationCurveKey{0.0, 0.0, 0.0, 0.0},
-                                               AnimationCurveKey{2.0, 1.0, -0.5, 0.5}}})));
+    FGL_CHECK(validatePropertyValue(animation, PropertyValue(PropertyAnimationCurve{
+                                                   {AnimationCurveKey{0.0, 0.0, 0.0, 0.0},
+                                                    AnimationCurveKey{2.0, 1.0, -0.5, 0.5}}})));
 
     TypeMetadata invalidSlider;
     invalidSlider.typeId = ComponentTypeGuid::fromStableName("tests.InvalidSlider");

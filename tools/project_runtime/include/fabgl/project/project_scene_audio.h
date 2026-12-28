@@ -17,8 +17,7 @@ class Scene;
 
 namespace fabgl::project {
 
-using ProjectAudioClipResolver =
-    std::function<std::shared_ptr<const ProjectAudioClip>(AssetGuid)>;
+using ProjectAudioClipResolver = std::function<std::shared_ptr<const ProjectAudioClip>(AssetGuid)>;
 
 struct ProjectSceneAudioStats final {
     std::uint32_t listeners = 0U;
@@ -31,8 +30,7 @@ struct ProjectSceneAudioStats final {
 // lightweight, non-owning AudioClipView.
 class ProjectSceneAudioRuntime final {
   public:
-    ProjectSceneAudioRuntime(Scene& scene, const ProjectAssetLibrary& assets,
-                             AudioMixer& mixer);
+    ProjectSceneAudioRuntime(Scene& scene, const ProjectAssetLibrary& assets, AudioMixer& mixer);
     ProjectSceneAudioRuntime(Scene& scene, ProjectAudioClipResolver clipResolver,
                              AudioMixer& mixer);
     ~ProjectSceneAudioRuntime();

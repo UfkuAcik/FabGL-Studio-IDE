@@ -33,9 +33,8 @@ class PreviewRestartController final {
         }
         target_ = activePreview;
         phase_ = Phase::StoppingPreview;
-        return target_ == PreviewKind::ExternalPlayer
-                   ? PreviewRestartAction::StopExternalPlayer
-                   : PreviewRestartAction::StopStudio;
+        return target_ == PreviewKind::ExternalPlayer ? PreviewRestartAction::StopExternalPlayer
+                                                      : PreviewRestartAction::StopStudio;
     }
 
     [[nodiscard]] PreviewRestartAction previewStopped() noexcept {

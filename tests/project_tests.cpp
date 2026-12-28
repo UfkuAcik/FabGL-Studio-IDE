@@ -755,8 +755,8 @@ FGL_TEST(project_prepare_and_esp32_export_share_canonical_crop_resize_and_storag
         static_cast<std::size_t>(envelope[6]) | (static_cast<std::size_t>(envelope[7]) << 8U);
     FGL_CHECK(asset->size == 8U + pathLength);
 
-    auto externalPack = fabgl::assets::inspectPack(
-        readTestBytes(joinTestPath(exportRoot, "ProjectAssets.fglpak")));
+    auto externalPack =
+        fabgl::assets::inspectPack(readTestBytes(joinTestPath(exportRoot, "ProjectAssets.fglpak")));
     FGL_CHECK(externalPack);
     const auto externalAsset = std::find_if(
         externalPack.value().index.cbegin(), externalPack.value().index.cend(),
@@ -772,8 +772,7 @@ FGL_TEST(project_prepare_and_esp32_export_share_canonical_crop_resize_and_storag
     FGL_CHECK(externalPathLength <= externalAsset->size - 8U);
     const auto imageOffset =
         static_cast<std::size_t>(externalAsset->offset) + 8U + externalPathLength;
-    const auto imageSize =
-        static_cast<std::size_t>(externalAsset->size) - 8U - externalPathLength;
+    const auto imageSize = static_cast<std::size_t>(externalAsset->size) - 8U - externalPathLength;
     std::vector<std::uint8_t> encodedImage(
         externalPack.value().bytes.begin() +
             static_cast<std::vector<std::uint8_t>::difference_type>(imageOffset),

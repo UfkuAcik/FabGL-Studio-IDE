@@ -174,9 +174,7 @@ FGL_TEST(physics2d_tile_collision_character_controller_and_debug_geometry_are_bo
     tiles.width = 4U;
     tiles.height = 3U;
     tiles.solidCells = {
-        0U, 0U, 0U, 0U,
-        0U, 0U, 0U, 0U,
-        1U, 1U, 1U, 1U,
+        0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 1U, 1U, 1U, 1U,
     };
     auto tileMapId = world.addTileCollisionMap(tiles);
     FGL_CHECK(tileMapId);

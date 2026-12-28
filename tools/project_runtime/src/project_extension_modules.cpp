@@ -86,7 +86,7 @@ Result<void> validateModulePath(const fs::path& packageRoot, const fs::path& mod
     for (const auto& segment : modulePath.relative_path()) {
         current /= segment;
         std::error_code error;
-        const auto status = fs::symlink_status(current, error);
+        (void)fs::symlink_status(current, error);
         if (error) {
             return Result<void>::failure(
                 Error(ErrorCode::IoError, "unable to inspect extension module path")
@@ -171,9 +171,9 @@ Result<void> validateLifecycleInvocation(const std::string_view capability,
 
 bool boundedDisplayName(std::string_view value) noexcept {
     return !value.empty() && std::none_of(value.cbegin(), value.cend(), [](const char raw) {
-               const auto character = static_cast<unsigned char>(raw);
-               return character < 0x20U || character == 0x7FU;
-           });
+        const auto character = static_cast<unsigned char>(raw);
+        return character < 0x20U || character == 0x7FU;
+    });
 }
 
 Result<std::string> boundedCString(const char* value, std::size_t maximumBytes,
@@ -197,9 +197,8 @@ Result<std::string> boundedCString(const char* value, std::size_t maximumBytes,
 using ModuleHandle = HMODULE;
 
 Result<ModuleHandle> openModule(const fs::path& path) {
-    const auto handle = LoadLibraryExW(path.c_str(), nullptr,
-                                       LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR |
-                                           LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+    const auto handle = LoadLibraryExW(
+        path.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (handle == nullptr) {
         return Result<ModuleHandle>::failure(
             Error(ErrorCode::IoError, "unable to load extension module")
@@ -324,10 +323,12 @@ struct ProjectExtensionModules::Implementation final {
     };
 
     Implementation(bool safeMode, bool extensionsEnabled, ProjectExtensionModuleLimits limitsValue)
-        : host(safeMode, extensionsEnabled, [this](const ExtensionIdentity& identity) {
-              const auto trusted = trustedDigests.find(identity.packageId);
-              return trusted != trustedDigests.end() && trusted->second == identity.contentSha256;
-          }),
+        : host(safeMode, extensionsEnabled,
+               [this](const ExtensionIdentity& identity) {
+                   const auto trusted = trustedDigests.find(identity.packageId);
+                   return trusted != trustedDigests.end() &&
+                          trusted->second == identity.contentSha256;
+               }),
           limits(std::move(limitsValue)) {}
 
     ~Implementation() {
@@ -357,12 +358,11 @@ struct ProjectExtensionModules::Implementation final {
                 Error(ErrorCode::InvalidFormat, "extension service descriptor is invalid")
                     .addContext("extension", state.extensionId));
         }
-        auto serviceId = boundedCString(descriptor->serviceId, limits.maximumServiceIdBytes,
-                                        "serviceId");
+        auto serviceId =
+            boundedCString(descriptor->serviceId, limits.maximumServiceIdBytes, "serviceId");
         auto displayName = boundedCString(descriptor->displayName,
                                           limits.maximumServiceDisplayNameBytes, "displayName");
-        auto dispatch = boundedCString(descriptor->dispatchCapability, 96U,
-                                       "dispatchCapability");
+        auto dispatch = boundedCString(descriptor->dispatchCapability, 96U, "dispatchCapability");
         if (!serviceId)
             return Result<void>::failure(serviceId.error());
         if (!displayName)
@@ -379,11 +379,11 @@ struct ProjectExtensionModules::Implementation final {
                     .addContext("service", serviceId.value())
                     .addContext("dispatch", dispatch.value()));
         }
-        const auto duplicate = std::find_if(
-            services.cbegin(), services.cend(), [&](const ProjectExtensionServiceInfo& service) {
-                return service.extensionId == state.extensionId &&
-                       service.serviceId == serviceId.value();
-            });
+        const auto duplicate = std::find_if(services.cbegin(), services.cend(),
+                                            [&](const ProjectExtensionServiceInfo& service) {
+                                                return service.extensionId == state.extensionId &&
+                                                       service.serviceId == serviceId.value();
+                                            });
         if (duplicate != services.cend()) {
             return Result<void>::failure(
                 Error(ErrorCode::AlreadyExists, "extension service ID is already registered")
@@ -462,8 +462,7 @@ ProjectExtensionModules::load(const std::string& projectManifestPath,
         return Result<ProjectExtensionModules>::failure(packages.error());
     auto implementation = std::make_unique<Implementation>(
         options.safeMode, options.extensionsEnabled, options.limits);
-    implementation->stats.discoveredPackages =
-        static_cast<std::uint32_t>(packages.value().size());
+    implementation->stats.discoveredPackages = static_cast<std::uint32_t>(packages.value().size());
 
     std::vector<PendingExtension> pending;
     std::set<std::string> modulePaths;
@@ -536,16 +535,15 @@ ProjectExtensionModules::load(const std::string& projectManifestPath,
             }
             for (std::size_t index = 0U; index < view.descriptorCount; ++index) {
                 const auto& descriptor = view.descriptors[index];
-                if (descriptor.structureSize != sizeof(descriptor) || descriptor.create == nullptr ||
-                    descriptor.destroy == nullptr) {
+                if (descriptor.structureSize != sizeof(descriptor) ||
+                    descriptor.create == nullptr || descriptor.destroy == nullptr) {
                     return Result<ProjectExtensionModules>::failure(
                         Error(ErrorCode::InvalidFormat, "extension module descriptor is invalid")
                             .addContext("path", pathText(modulePath))
                             .addContext("descriptor", std::to_string(index)));
                 }
-                auto extensionId = boundedCString(descriptor.extensionId,
-                                                  options.limits.maximumExtensionIdBytes,
-                                                  "extensionId");
+                auto extensionId = boundedCString(
+                    descriptor.extensionId, options.limits.maximumExtensionIdBytes, "extensionId");
                 if (!extensionId) {
                     return Result<ProjectExtensionModules>::failure(extensionId.error());
                 }
@@ -562,13 +560,12 @@ ProjectExtensionModules::load(const std::string& projectManifestPath,
                 identity.version = package.manifest.version;
                 identity.kind = entry.kind;
                 identity.contentSha256 = package.contentSha256;
-                auto proxy = std::make_unique<LoadedExtensionProxy>(
-                    std::move(identity), created, descriptor.destroy);
+                auto proxy = std::make_unique<LoadedExtensionProxy>(std::move(identity), created,
+                                                                    descriptor.destroy);
                 const auto qualifiedId = proxy->identity().qualifiedId();
                 implementation->extensionKinds.emplace(qualifiedId, entry.kind);
                 packageExtensionIds[packageId].push_back(qualifiedId);
-                pending.push_back(
-                    {packageId, package.manifest.dependencies, std::move(proxy)});
+                pending.push_back({packageId, package.manifest.dependencies, std::move(proxy)});
             }
             ++implementation->stats.loadedModules;
         }
@@ -623,10 +620,9 @@ void ProjectExtensionModules::deactivate() noexcept {
     }
 }
 
-Result<std::string>
-ProjectExtensionModules::invoke(const std::string_view qualifiedExtensionId,
-                                const std::string_view capability,
-                                const ExtensionInvocation& invocation) const {
+Result<std::string> ProjectExtensionModules::invoke(const std::string_view qualifiedExtensionId,
+                                                    const std::string_view capability,
+                                                    const ExtensionInvocation& invocation) const {
     if (!implementation_ || !implementation_->active) {
         return Result<std::string>::failure(
             Error(ErrorCode::InvalidState, "extension modules are not active"));
@@ -652,17 +648,15 @@ Result<void> ProjectExtensionModules::invokeAll(const std::string_view capabilit
             continue;
         auto invoked = implementation_->host.invoke(extensionId, capability, invocation);
         if (!invoked) {
-            return Result<void>::failure(
-                invoked.error()
-                    .withContext("extension", extensionId)
-                    .withContext("capability", std::string(capability)));
+            return Result<void>::failure(invoked.error()
+                                             .withContext("extension", extensionId)
+                                             .withContext("capability", std::string(capability)));
         }
     }
     return Result<void>::success();
 }
 
-Result<void>
-ProjectExtensionModules::registerServices(ProjectExtensionHostContext context) {
+Result<void> ProjectExtensionModules::registerServices(ProjectExtensionHostContext context) {
     if (!implementation_ || !implementation_->active) {
         return Result<void>::failure(
             Error(ErrorCode::InvalidState, "extension modules are not active"));
@@ -686,16 +680,15 @@ ProjectExtensionModules::registerServices(ProjectExtensionHostContext context) {
                 Error(ErrorCode::InternalError, "active extension kind is unavailable")
                     .addContext("extension", extensionId));
         }
-        const auto registrationCapability =
-            projectExtensionRegistrationCapability(kind->second);
+        const auto registrationCapability = projectExtensionRegistrationCapability(kind->second);
         if (!implementation_->host.hasHook(extensionId, registrationCapability))
             continue;
 
-        Implementation::ServiceRegistrationState state{
-            implementation_.get(), extensionId, kind->second, std::nullopt};
-        const ProjectExtensionHostServices services{
-            sizeof(ProjectExtensionHostServices), ProjectExtensionServiceApiVersion, &state,
-            &Implementation::registerService};
+        Implementation::ServiceRegistrationState state{implementation_.get(), extensionId,
+                                                       kind->second, std::nullopt};
+        const ProjectExtensionHostServices services{sizeof(ProjectExtensionHostServices),
+                                                    ProjectExtensionServiceApiVersion, &state,
+                                                    &Implementation::registerService};
         context.services = &services;
         auto invoked = implementation_->host.invoke(
             extensionId, registrationCapability,
@@ -709,17 +702,17 @@ ProjectExtensionModules::registerServices(ProjectExtensionHostContext context) {
                     .withContext("capability", std::string(registrationCapability)));
         }
     }
-    std::sort(implementation_->services.begin(), implementation_->services.end(),
-              [](const ProjectExtensionServiceInfo& left,
-                 const ProjectExtensionServiceInfo& right) {
-                  if (left.kind != right.kind)
-                      return left.kind < right.kind;
-                  if (left.priority != right.priority)
-                      return left.priority > right.priority;
-                  if (left.extensionId != right.extensionId)
-                      return left.extensionId < right.extensionId;
-                  return left.serviceId < right.serviceId;
-              });
+    std::sort(
+        implementation_->services.begin(), implementation_->services.end(),
+        [](const ProjectExtensionServiceInfo& left, const ProjectExtensionServiceInfo& right) {
+            if (left.kind != right.kind)
+                return left.kind < right.kind;
+            if (left.priority != right.priority)
+                return left.priority > right.priority;
+            if (left.extensionId != right.extensionId)
+                return left.extensionId < right.extensionId;
+            return left.serviceId < right.serviceId;
+        });
     implementation_->servicesRegistered = true;
     implementation_->stats.registeredServices =
         static_cast<std::uint32_t>(implementation_->services.size());
@@ -729,8 +722,7 @@ ProjectExtensionModules::registerServices(ProjectExtensionHostContext context) {
 Result<std::string>
 ProjectExtensionModules::invokeService(const std::string_view qualifiedServiceId,
                                        const ExtensionInvocation& invocation) const {
-    if (!implementation_ || !implementation_->active ||
-        !implementation_->servicesRegistered) {
+    if (!implementation_ || !implementation_->active || !implementation_->servicesRegistered) {
         return Result<std::string>::failure(
             Error(ErrorCode::InvalidState, "extension services are not active"));
     }
@@ -738,23 +730,22 @@ ProjectExtensionModules::invokeService(const std::string_view qualifiedServiceId
         return Result<std::string>::failure(
             Error(ErrorCode::InvalidArgument, "qualified extension service ID is invalid"));
     }
-    const auto service = std::find_if(
-        implementation_->services.cbegin(), implementation_->services.cend(),
-        [qualifiedServiceId](const ProjectExtensionServiceInfo& candidate) {
-            return candidate.qualifiedId() == qualifiedServiceId;
-        });
+    const auto service =
+        std::find_if(implementation_->services.cbegin(), implementation_->services.cend(),
+                     [qualifiedServiceId](const ProjectExtensionServiceInfo& candidate) {
+                         return candidate.qualifiedId() == qualifiedServiceId;
+                     });
     if (service == implementation_->services.cend()) {
         return Result<std::string>::failure(
             Error(ErrorCode::NotFound, "extension service was not registered")
                 .addContext("service", std::string(qualifiedServiceId)));
     }
-    auto invoked = implementation_->host.invoke(service->extensionId,
-                                                 service->dispatchCapability, invocation);
+    auto invoked =
+        implementation_->host.invoke(service->extensionId, service->dispatchCapability, invocation);
     if (!invoked) {
-        return Result<std::string>::failure(
-            invoked.error()
-                .withContext("extension", service->extensionId)
-                .withContext("service", service->serviceId));
+        return Result<std::string>::failure(invoked.error()
+                                                .withContext("extension", service->extensionId)
+                                                .withContext("service", service->serviceId));
     }
     return invoked;
 }
@@ -769,8 +760,7 @@ const std::vector<std::string>& ProjectExtensionModules::activeExtensionIds() co
     return implementation_ && implementation_->active ? implementation_->activationOrder : empty;
 }
 
-const std::vector<ProjectExtensionServiceInfo>&
-ProjectExtensionModules::services() const noexcept {
+const std::vector<ProjectExtensionServiceInfo>& ProjectExtensionModules::services() const noexcept {
     static const std::vector<ProjectExtensionServiceInfo> empty;
     return implementation_ && implementation_->active ? implementation_->services : empty;
 }

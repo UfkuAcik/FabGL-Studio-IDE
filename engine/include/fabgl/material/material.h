@@ -29,14 +29,16 @@ enum class RendererCompatibility : std::uint32_t {
 
 [[nodiscard]] constexpr RendererCompatibility operator|(RendererCompatibility lhs,
                                                         RendererCompatibility rhs) noexcept {
-    return static_cast<RendererCompatibility>(static_cast<std::uint32_t>(lhs) |
-                                              static_cast<std::uint32_t>(rhs));
+    return static_cast<RendererCompatibility>(
+        static_cast<std::uint32_t>(lhs) |
+        static_cast<std::uint32_t>(rhs)); // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
 }
 
 [[nodiscard]] constexpr RendererCompatibility operator&(RendererCompatibility lhs,
                                                         RendererCompatibility rhs) noexcept {
-    return static_cast<RendererCompatibility>(static_cast<std::uint32_t>(lhs) &
-                                              static_cast<std::uint32_t>(rhs));
+    return static_cast<RendererCompatibility>(
+        static_cast<std::uint32_t>(lhs) &
+        static_cast<std::uint32_t>(rhs)); // NOLINT(clang-analyzer-optin.core.EnumCastOutOfRange)
 }
 
 enum class MaterialColorMode : std::uint8_t {
@@ -110,8 +112,8 @@ struct MaterialValidationReport final {
     [[nodiscard]] bool hasWarnings() const noexcept;
 };
 
-[[nodiscard]] constexpr RendererCompatibility rendererCompatibilityBit(
-    RendererBackend renderer) noexcept {
+[[nodiscard]] constexpr RendererCompatibility
+rendererCompatibilityBit(RendererBackend renderer) noexcept {
     switch (renderer) {
     case RendererBackend::Renderer2D:
         return RendererCompatibility::Renderer2D;
@@ -145,7 +147,7 @@ struct MaterialCostEstimate final {
 
 // This is deliberately a deterministic upper-bound model, not a platform timer. It lets the
 // editor compare configurations without depending on the host CPU or ESP32 clock state.
-[[nodiscard]] MaterialCostEstimate estimateMaterialCost(const Material& material,
-                                                        const MaterialCostContext& context) noexcept;
+[[nodiscard]] MaterialCostEstimate
+estimateMaterialCost(const Material& material, const MaterialCostContext& context) noexcept;
 
 } // namespace fabgl

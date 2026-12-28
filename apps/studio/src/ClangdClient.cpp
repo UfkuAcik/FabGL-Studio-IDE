@@ -300,6 +300,7 @@ ClangdClient::ClangdClient(QObject* parent)
 ClangdClient::~ClangdClient() {
     m_destroying = true;
     m_pendingRestartRoot.clear();
+    disconnect(this, nullptr, nullptr, nullptr);
     stop();
     if (m_process->state() != QProcess::NotRunning && !m_process->waitForFinished(500)) {
         m_process->terminate();
@@ -854,6 +855,10 @@ bool ClangdClient::applyWorkspaceEdit(const QJsonObject& workspaceEdit, QString&
 }
 
 void ClangdClient::setState(const State state, const QString& status) {
+    if (m_destroying) {
+        m_state = state;
+        return;
+    }
     const bool wasReady = isReady();
     const bool changed = m_state != state;
     m_state = state;

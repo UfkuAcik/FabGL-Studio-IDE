@@ -47,19 +47,16 @@ struct AssetLoadPayload final {
     std::size_t residentBytes = 0U;
 
     template <typename T>
-    [[nodiscard]] static AssetLoadPayload make(std::shared_ptr<T> value,
-                                               const std::size_t bytes) {
+    [[nodiscard]] static AssetLoadPayload make(std::shared_ptr<T> value, const std::size_t bytes) {
         return {std::move(value), std::type_index(typeid(T)), bytes};
     }
 };
 
-using AssetDependencyResolver =
-    std::function<Result<std::vector<AssetGuid>>(AssetGuid asset)>;
+using AssetDependencyResolver = std::function<Result<std::vector<AssetGuid>>(AssetGuid asset)>;
 using AssetResourceLookup =
     std::function<std::shared_ptr<void>(AssetGuid asset, std::type_index requestedType)>;
-using AssetResourceLoader =
-    std::function<Result<AssetLoadPayload>(AssetGuid asset,
-                                           const AssetResourceLookup& dependencies)>;
+using AssetResourceLoader = std::function<Result<AssetLoadPayload>(
+    AssetGuid asset, const AssetResourceLookup& dependencies)>;
 
 struct AssetStreamingCallbacks final {
     AssetDependencyResolver dependencies;
@@ -148,8 +145,7 @@ class AssetStreamingManager final {
     struct State;
     explicit AssetStreamingManager(std::shared_ptr<State> state) : state_(std::move(state)) {}
 
-    [[nodiscard]] std::shared_ptr<void> getErased(AssetGuid asset,
-                                                   std::type_index requestedType);
+    [[nodiscard]] std::shared_ptr<void> getErased(AssetGuid asset, std::type_index requestedType);
 
     std::shared_ptr<State> state_;
 };
