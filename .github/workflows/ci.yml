@@ -90,17 +90,6 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: ctest --test-dir out/ci/linux --output-on-failure --parallel 2
 
-      - name: Capture failing Qt smoke test backtrace
-        if: failure()
-        shell: bash
-        run: |
-          set -uo pipefail
-          sudo apt-get install --yes --no-install-recommends gdb
-          QT_QPA_PLATFORM=offscreen gdb -batch \
-            -ex "run nativeSourceSaveRestartsPreviewAndCoalescesBuilds" \
-            -ex "bt 30" \
-            --args ./out/ci/linux/tests/fabgl_studio_smoke_tests || true
-
       - name: Launch the Qt GUI offscreen
         shell: bash
         run: |

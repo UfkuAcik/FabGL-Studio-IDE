@@ -202,6 +202,9 @@ if(TARGET fabgl_project_runtime)
         PREFIX ""
         OUTPUT_NAME "fabgl_extension_test_module")
     fgl_enable_warnings(fabgl_extension_test_module)
+    if(COMMAND fgl_enable_sanitizers)
+        fgl_enable_sanitizers(fabgl_extension_test_module)
+    endif()
 
     add_executable(fabgl_project_extension_module_tests
         project_extension_module_tests.cpp)
@@ -210,6 +213,9 @@ if(TARGET fabgl_project_runtime)
     target_include_directories(fabgl_project_extension_module_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR})
     fgl_enable_warnings(fabgl_project_extension_module_tests)
+    if(COMMAND fgl_enable_sanitizers)
+        fgl_enable_sanitizers(fabgl_project_extension_module_tests)
+    endif()
     add_dependencies(fabgl_project_extension_module_tests fabgl_extension_test_module)
     add_test(NAME fabgl_project_extension_module_tests
         COMMAND fabgl_project_extension_module_tests
@@ -228,11 +234,17 @@ if(TARGET fabgl_project_runtime)
         PREFIX ""
         OUTPUT_NAME "fabgl_native_script_test_module")
     fgl_enable_warnings(fabgl_native_script_test_module)
+    if(COMMAND fgl_enable_sanitizers)
+        fgl_enable_sanitizers(fabgl_native_script_test_module)
+    endif()
 
     add_executable(fabgl_native_script_module_tests native_script_module_tests.cpp)
     target_link_libraries(fabgl_native_script_module_tests PRIVATE fabgl_project_runtime)
     target_compile_features(fabgl_native_script_module_tests PRIVATE cxx_std_20)
     fgl_enable_warnings(fabgl_native_script_module_tests)
+    if(COMMAND fgl_enable_sanitizers)
+        fgl_enable_sanitizers(fabgl_native_script_module_tests)
+    endif()
     add_test(NAME fabgl_native_script_module_tests
         COMMAND fabgl_native_script_module_tests
             $<TARGET_FILE:fabgl_native_script_test_module>)
