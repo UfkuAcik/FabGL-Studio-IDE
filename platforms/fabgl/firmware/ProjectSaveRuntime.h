@@ -557,7 +557,8 @@ class Reader final {
         std::uint8_t high = 0U;
         if (!u8(low) || !u8(high))
             return false;
-        value = static_cast<std::uint16_t>(low) | (static_cast<std::uint16_t>(high) << 8U);
+        value = static_cast<std::uint16_t>(static_cast<unsigned int>(low) |
+                                           (static_cast<unsigned int>(high) << 8U));
         return true;
     }
     bool u32(std::uint32_t& value) noexcept {
@@ -758,8 +759,8 @@ bool readFields(Reader& reader, Field (&fields)[Capacity], std::size_t& count) n
 }
 
 inline std::uint16_t readU16At(const std::uint8_t* bytes, const std::size_t offset) noexcept {
-    return static_cast<std::uint16_t>(bytes[offset]) |
-           (static_cast<std::uint16_t>(bytes[offset + 1U]) << 8U);
+    return static_cast<std::uint16_t>(static_cast<unsigned int>(bytes[offset]) |
+                                      (static_cast<unsigned int>(bytes[offset + 1U]) << 8U));
 }
 
 inline std::uint32_t readU32At(const std::uint8_t* bytes, const std::size_t offset) noexcept {
