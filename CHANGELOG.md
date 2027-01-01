@@ -5,6 +5,31 @@ Semantic Versioning once public releases begin.
 
 ## [Unreleased]
 
+## [0.1.1] - 2027-01-01
+
+### Fixed
+
+- Achieved 6/6 green GitHub Actions CI across Windows desktop packaging, ESP32 firmware
+  compile, documentation/formatting, Linux Qt offscreen build/tests/GUI smoke, Linux ASan/UBSan
+  regression checks, and Clang build/`clang-tidy` static analysis.
+- Fixed destructor signal teardown UAF in `CodeEditorWidget` and `ClangdClient` by disconnecting
+  outgoing signals and guarding teardown state.
+- Queued `BuildRunner` `QProcess::finished` emission and stopped active `StudioPlaySession` inside
+  `MainWindow::~MainWindow()` to prevent re-entrant teardown faults.
+- Replaced in-place native gameplay module overwrite with atomic temp-file copy + `Move-Item` in
+  `StudioSmokeTests::nativeSourceSaveRestartsPreviewAndCoalescesBuilds()` to prevent glibc
+  `dlsym` corruption on Linux, and checked `pwsh` on non-Windows hosts.
+- Switched `Result<T>` internal storage from `std::variant<T, Error>` to `std::optional<T>` +
+  `Error`, added `NOLINTNEXTLINE` annotations on bitmask enum casts, and fixed dead-store and
+  null-pointer `clang-tidy` diagnostics.
+- Resolved GCC 13 `-Werror=array-bounds` on single-element vector initializer-list assignments,
+  fixed `uint16_t` bitwise conversion warnings in `ProjectSaveRuntime.h`, and added missing
+  `fgl_enable_sanitizers(...)` calls to `fabgl_toolchain_manager` and test module targets.
+- Normalized all 283 first-party C/C++ files with `clang-format` 18.1.8 while preserving
+  `<windows.h>` before `<mmsystem.h>` in `apps/player_pc/win32_audio.h`.
+
+## [0.1.0] - 2026-12-28
+
 ### Added
 
 - Greenfield C++20/CMake project foundation with dependency-free core build path.

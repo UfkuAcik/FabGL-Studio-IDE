@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 
 set(FGL_VERSION_OVERRIDE "" CACHE STRING
   "Release version override (must be a numeric semantic version without a leading v)")
-set(FGL_PROJECT_VERSION "0.1.0")
+set(FGL_PROJECT_VERSION "0.1.1")
 if(NOT FGL_VERSION_OVERRIDE STREQUAL "")
   if(NOT FGL_VERSION_OVERRIDE MATCHES "^[0-9]+\\.[0-9]+\\.[0-9]+$")
     message(FATAL_ERROR
