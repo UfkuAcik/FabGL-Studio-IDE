@@ -30,6 +30,6 @@ Security-sensitive implementation requirements:
 
 ## Disclosure
 
-Maintainers will acknowledge a complete private report, reproduce it, prepare regression
-tests where safe, and coordinate disclosure after a fix is available. No response-time promise
-is made before project governance and contact channels are finalized.
+A complete private report will be acknowledged, reproduced, covered with regression tests where
+safe, and coordinated for disclosure after a fix becomes available. No response-time promise is
+made before project governance and contact channels are finalized.

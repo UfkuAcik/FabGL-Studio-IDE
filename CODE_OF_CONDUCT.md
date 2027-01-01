@@ -1,8 +1,8 @@
 # Contributor Covenant Code of Conduct
 
-## Our pledge
+## Pledge
 
-We pledge to make participation in FabGL Studio welcoming and harassment-free for everyone,
+I pledge to make participation in FabGL Studio welcoming and harassment-free for everyone,
 regardless of age, body size, disability, ethnicity, sex characteristics, gender identity and
 expression, experience, education, socioeconomic status, nationality, appearance, race,
 religion, or sexual identity and orientation.
@@ -20,8 +20,8 @@ doxxing, and sustained disruption are unacceptable.
 
 ## Enforcement
 
-Project maintainers may edit, reject, or remove contributions and temporarily or permanently
-restrict participation when conduct threatens a safe, productive community. Reports should
+Contributions may be edited, rejected, or removed, and participation may be temporarily or
+permanently restricted when conduct threatens a safe, productive community. Reports should
 be sent privately to the security/contact address published by the repository host. Reports
 will be handled as confidentially as practical, with a fair opportunity for affected parties
 to provide context.
